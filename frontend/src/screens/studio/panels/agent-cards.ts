@@ -132,7 +132,7 @@ export function searchesIn(
 }
 
 /**
- * The next steps (Figma section 34) a person pressed, by id. Their line goes
+ * The next steps a person pressed, by id. Their line goes
  * past: the card they brought is below it.
  */
 export function waysTakenIn(turns: readonly AgentTurn[]): ReadonlySet<string> {

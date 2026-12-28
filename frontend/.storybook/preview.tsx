@@ -2,6 +2,7 @@ import type { Preview } from "@storybook/react-vite"
 
 import { TooltipProvider } from "../src/components/ui/tooltip"
 import { loadStateOutlines } from "../src/data/us-states"
+import { cn } from "../src/lib/utils"
 import "../src/index.css"
 
 /**
@@ -18,13 +19,15 @@ const WIDTHS = {
   "chat-wide": "w-180",
   // The centre at the 1728 screen: the map and its bar.
   map: "w-196",
+  // The whole window, for a whole screen.
+  screen: "w-full p-0",
   fit: "w-max",
 } as const
 
 export type StoryWidth = keyof typeof WIDTHS
 
 const preview: Preview = {
-  // A docs page per component: its props and every story, beside Figma.
+  // A docs page per component: its props and every story.
   tags: ["autodocs"],
   loaders: [() => loadStateOutlines()],
   // The app's one light theme, at the width the story asks for.
@@ -32,7 +35,10 @@ const preview: Preview = {
     (Story, { parameters }) => (
       <TooltipProvider>
         <div
-          className={`${WIDTHS[(parameters.width as StoryWidth) ?? "panel-left"]} bg-background p-3 text-foreground`}
+          className={cn(
+            "bg-background p-3 text-foreground",
+            WIDTHS[(parameters.width as StoryWidth) ?? "panel-left"]
+          )}
         >
           <Story />
         </div>
@@ -55,14 +61,23 @@ const preview: Preview = {
           ["Theme", "Icon"],
           "Buttons",
           ["All buttons", "Button", "IconButton"],
-          "Inputs",
+          "Forms",
           "Menus and pop-ups",
           "Labels",
           "Feedback",
           "Layout",
           "Sign in",
           "Studio",
-          ["Top bar", "List", "Map", "Table", "Details", "Agent", "Help"],
+          [
+            "Screen",
+            "Top bar",
+            "List",
+            "Map",
+            "Table",
+            "Details",
+            "Agent",
+            "Help",
+          ],
         ],
       },
     },

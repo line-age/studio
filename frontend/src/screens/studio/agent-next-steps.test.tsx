@@ -11,7 +11,7 @@ import { StudioScreen } from "./studio-screen"
 import { useCamera, useStudio } from "./studio-store"
 
 /*
- * A next step (Figma section 34), through the screen: a press is sent as an
+ * A next step, through the screen: a press is sent as an
  * action, and the card it brings follows the line, with no message of the
  * person's above it. On the invented test network.
  */

@@ -791,6 +791,93 @@ describe("a section's links to other sections", () => {
     ]
     expect(linksOf(ID_A, links)).toEqual([])
   })
+
+  it("reads a confirmed link to a line traced as gone, with the year of the map that leaves it out", () => {
+    const gone = storeRemovals()[0]
+    const feature = {
+      ...storeFeatures().find((f) => f.id === ID_A)!,
+      links: [link("l8", gone.id, ID_A, "same_as")],
+      inherited_claims: gone.claims.map((c) => ({
+        ...c,
+        inherited_from: gone.id,
+      })),
+    }
+    const year = Number(gone.dates?.time_end?.slice(0, 4))
+    expect(
+      toDetail(
+        feature,
+        { proposedEnds: [] },
+        { isSection: (x) => sections.has(x) }
+      ).links
+    ).toEqual([
+      {
+        id: "l8",
+        relation: "same_as",
+        otherSectionId: gone.id,
+        status: "confirmed",
+        gone: true,
+        goneYear: year,
+      },
+    ])
+  })
+
+  it("reads one whose map has no date without a year", () => {
+    const gone = storeRemovals()[0]
+    const feature = {
+      ...storeFeatures().find((f) => f.id === ID_A)!,
+      links: [link("l9", gone.id, ID_A, "overlaps")],
+      inherited_claims: gone.claims.map((c) => ({
+        ...c,
+        inherited_from: gone.id,
+        citations: c.citations.map((x) => ({ ...x, as_of_edtf: null })),
+      })),
+    }
+    expect(
+      toDetail(
+        feature,
+        { proposedEnds: [] },
+        { isSection: (x) => sections.has(x) }
+      ).links
+    ).toEqual([
+      {
+        id: "l9",
+        relation: "overlaps",
+        otherSectionId: gone.id,
+        status: "confirmed",
+        gone: true,
+      },
+    ])
+  })
+
+  it("leaves out a confirmed link to a feature that is not listed and lends no end", () => {
+    expect(linksOf(ID_A, [link("l10", ID_X, ID_A, "same_as")])).toEqual([])
+  })
+
+  it("takes the year only from an accepted end, not from a proposed or rejected one", () => {
+    const gone = storeRemovals()[0]
+    const ended = gone.claims.find((c) => c.attribute_key === "status")!
+    const early = {
+      ...ended,
+      id: "early",
+      status: "rejected",
+      citations: ended.citations.map((x) => ({ ...x, as_of_edtf: "1901" })),
+    }
+    const feature = {
+      ...storeFeatures().find((f) => f.id === ID_A)!,
+      links: [link("l11", gone.id, ID_A, "same_as")],
+      inherited_claims: [ended, early].map((c) => ({
+        ...c,
+        inherited_from: gone.id,
+      })),
+    }
+    expect(
+      toDetail(
+        feature,
+        { proposedEnds: [] },
+        { isSection: (x) => sections.has(x) }
+      ).links?.[0]?.goneYear
+    ).toBe(Number(gone.dates?.time_end?.slice(0, 4)))
+  })
 })
 
 describe("a quantity's number", () => {

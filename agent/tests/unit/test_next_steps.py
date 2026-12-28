@@ -1,4 +1,4 @@
-"""A next step (Figma section 34, src/flows/next_steps.py): an answer that leaves a fact
+"""A next step (src/flows/next_steps.py): an answer that leaves a fact
 Unknown, or names a pipeline a section may belong to, ends with buttons. A press spends
 and writes nothing; search and add bring the card that acts. On the invented world."""
 
@@ -224,7 +224,7 @@ def test_a_pipeline_lead_on_a_question_about_several_things_gets_no_way(world):
 
 
 # A lead the model told in its own words, not as a lead (seen live, 2026-12-06): the
-# lead's block (Figma section 34) comes from what code found, under the line that names
+# lead's block comes from what code found, under the line that names
 # the pipeline.
 
 

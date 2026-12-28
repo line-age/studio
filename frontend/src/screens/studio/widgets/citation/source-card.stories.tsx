@@ -6,7 +6,7 @@ import { JOURNAL_SOURCE, LEAD, WEB_SOURCE } from "@/test/citation-examples"
 import { SourceCard } from "./source-card"
 
 /**
- * One source found (Figma `132:644`): the Agent's proposal. Accept saves the
+ * One source found: the Agent's proposal. Accept saves the
  * ticked attributes to store, each cited to this page. Invented data.
  */
 const meta = {

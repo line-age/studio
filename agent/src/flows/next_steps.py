@@ -1,4 +1,4 @@
-"""A next step (Figma section 34): every line of an answer that leaves a fact Unknown, and
+"""A next step: every line of an answer that leaves a fact Unknown, and
 every lead naming a pipeline a section may belong to, ends with what can be done next.
 
 Code chooses the buttons and writes their words; no model. A press spends and writes
@@ -37,7 +37,7 @@ def _for_unknown(statement: Statement, read: Read, can_search: bool) -> list[Nex
 
 
 def _lead_block(section_id: str, lead_text: str, rests_on: list[str], read: Read):
-    """A pipeline lead as Figma section 34 draws it, apart from the answer's words: the
+    """A pipeline lead, apart from the answer's words: the
     line ("May be part of North line. A lead, not a fact."), why in grey, then Add and
     Show. None when it names no one pipeline: then it stays as it was said."""
     features = [read.features[i] for i in rests_on if i in read.features]

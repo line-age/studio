@@ -11,9 +11,9 @@ import {
 import { onPickKeys } from "@/lib/pick-keys"
 
 /**
- * Choose a value, or type a new one to add it (Figma ChooseOrAdd,
- * `13:1525`): the table's way to put a section in a pipeline, move it to
- * another, make a new one or take it out of any.
+ * Choose a value, or type a new one to add it: the table's
+ * way to put a section in a pipeline, move it to another, make a new one or
+ * take it out of any.
  */
 export function ChooseOrAdd({
   trigger,

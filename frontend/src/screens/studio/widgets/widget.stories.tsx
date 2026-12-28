@@ -126,9 +126,8 @@ function Live({
 }
 
 /**
- * The Agent's widgets (Figma "One shell, nine blocks" `115:1700`; the tools
- * `121:101`). One shell; the tool names its blocks and Studio draws them.
- * All data is invented.
+ * The Agent's widgets (the tools). One shell;
+ * the tool names its blocks and Studio draws them. All data is invented.
  */
 const meta = {
   title: "Studio/Agent/Widgets/Widget",
@@ -410,7 +409,7 @@ export const DataNobodyDesignedFor: Story = {
 }
 
 /**
- * Arriving (Figma `114:1422`): the frame rises in, rows follow 30 ms apart,
+ * Arriving: the frame rises in, rows follow 30 ms apart,
  * bars grow, the foot comes last; all within 400 ms. Reload the story to see
  * it again; under reduced motion a plain fade.
  */

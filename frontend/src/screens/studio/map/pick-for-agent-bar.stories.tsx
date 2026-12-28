@@ -5,7 +5,7 @@ import { useStudio } from "../studio-store"
 import { PickForAgentBar } from "./pick-for-agent-bar"
 
 /**
- * While sections are picked on the map for the question (Figma `122:291`):
+ * While sections are picked on the map for the question:
  * where the selection bar stands, what a click does, how many the question
  * carries, and Done. Shown inside a strip of map.
  */

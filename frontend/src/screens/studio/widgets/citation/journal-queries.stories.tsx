@@ -7,7 +7,7 @@ import { JournalQueries } from "./journal-queries"
 
 /**
  * What a search asked our journals, each question with what it matched
- * (Figma `623:1270`). Invented data.
+ *. Invented data.
  */
 const meta = {
   title: "Studio/Agent/Citation/JournalQueries",

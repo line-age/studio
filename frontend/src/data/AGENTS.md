@@ -72,7 +72,7 @@ Paths are written as in `frontend/AGENTS.md`: `src/...` is from `frontend/`; a b
   claim, for Details and History only (`ClaimEntry`; the owner, 2026-11-29); the proposer
   of a link is kept only when it is a tool. Keep it pure and test it with invented
   answers (`src/test/store-payloads.ts`, `src/test/fact-payloads.ts`).
-- A section's facts (studio#21, Figma section 30, `563:24267`; plan
+- A section's facts (studio#21; plan
   `2026-11-29-001`). One row per fact, as today; its value is what holds now: the
   latest accepted claim (in force latest, then written last), or every owner together
   (store's cardinality, from the rules file). A warning icon after the value
@@ -89,6 +89,9 @@ Paths are written as in `frontend/AGENTS.md`: `src/...` is from `frontend/`; a b
   construction in 1939", "In service by 1940"; never from a status store's list gives
   a map's date for. The sample's sections get the same rows when the file is read
   (`withDerivedRows` in `schema.ts`).
+- Which map scans can be shown is `src/data/scans.ts`: one index, read once per page and
+  keyed by the map source's `identifier`. No index, or one that does not fit, means no
+  scans, never an error; only a read that got no answer is tried again on the next call.
 - Evidence is worded in `src/data/evidence.ts`, nowhere else: the role ("Shown on",
   "Not on", "States"), a map's date ("1953 edition, as of 31 December 1953"), a period
   (`formatValid`: "by August 1929", "between 1929 and 1931") and a proposed end or cut.
@@ -99,13 +102,13 @@ Paths are written as in `frontend/AGENTS.md`: `src/...` is from `frontend/`; a b
 - A line traced as gone (a removal in store) is never a section: it is in no list and
   no count. A proposed `same_as` link to one is a proposed end, shown as a proposal on
   Last seen; a proposed `overlaps` link is a proposed cut, shown on Geometry
-  (`section.proposedEnds`, Figma `211:8081` and `211:8327`). Each says what is proposed,
+  (`section.proposedEnds`). Each says what is proposed,
   by which tool and the score, and counts toward "Proposals waiting". While that
   claim is open the map draws the line traced as gone, dashed. A proposed end would be
   decided in the Agent's inbox, which is switched off, so for now neither a proposed end
   nor a proposed cut has a button anywhere (store would take a confirm of a cut with its
   default cut). Last seen stays Unknown until a person confirms the link in store; then it is
-  cited to both maps (Figma `213:8036`).
+  cited to both maps.
 - Status (Not started, In progress, Sufficient, Done) is computed in
   `src/data/status.ts` from the claims and the rule, never stored. The rule is the
   network's own, not a setting (`requiredFor`: its size fact and when it was built), and

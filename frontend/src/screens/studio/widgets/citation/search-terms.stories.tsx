@@ -5,7 +5,7 @@ import { SearchTerms } from "./search-terms"
 
 /**
  * What a waiting search looks for, as chips to change on its card before
- * Search (Figma `592:939`). Invented data.
+ * Search. Invented data.
  */
 const meta = {
   title: "Studio/Agent/Citation/SearchTerms",

@@ -25,7 +25,7 @@ const SIZE: FoundFact = {
 }
 
 /**
- * What a search found, on its card (Figma `693:7530`). Invented data.
+ * What a search found, on its card. Invented data.
  */
 const meta = {
   title: "Studio/Agent/Citation/FoundFacts",

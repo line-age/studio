@@ -8,9 +8,9 @@ import { useStudio } from "../studio-store"
 import { AgentStatementView } from "./agent-statement"
 
 /**
- * The Edit form the Agent filled in from the person's words (Figma section
- * 36, board B): a line with one button, since opening the window writes
- * nothing. On the invented test network: S-0001 holds 12 in, S-0002 nothing.
+ * The Edit form the Agent filled in from the person's words: a line with one
+ * button, since opening the window writes nothing. On the invented test
+ * network: S-0001 holds 12 in, S-0002 nothing.
  */
 type Args = React.ComponentProps<typeof AgentStatementView> & CardStoryArgs
 

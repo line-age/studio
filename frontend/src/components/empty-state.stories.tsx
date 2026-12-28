@@ -4,8 +4,7 @@ import { expect } from "storybook/test"
 import { EmptyState } from "./empty-state"
 
 /**
- * What an empty place says: one sentence of three kinds (Figma section 41,
- * board G).
+ * What an empty place says: one sentence of three kinds.
  */
 const meta = {
   title: "Feedback/EmptyState",

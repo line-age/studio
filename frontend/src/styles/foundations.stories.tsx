@@ -5,8 +5,8 @@ import tokensCss from "./tokens.css?raw"
 
 /*
  * The theme as built: every colour, text style and size in the generated
- * tokens.css, read from that file, so a value re-read from Figma shows here
- * with nothing else to change. Compare it with the redesign file's variables.
+ * tokens.css, read from that file, so a changed value shows here with
+ * nothing else to change.
  */
 
 const ROOT = tokensCss.slice(

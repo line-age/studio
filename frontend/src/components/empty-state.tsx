@@ -18,7 +18,7 @@ type Kind =
 /**
  * What an empty place says: one sentence of three kinds, from
  * `empty-words.ts`, so the same emptiness reads the same everywhere (plan
- * 008, 2.1; Figma section 41, board G). A search's answer is announced.
+ * 008, 2.1). A search's answer is announced.
  */
 export function EmptyState(props: Kind & { className?: string }) {
   if (props.kind === "no-matches") {

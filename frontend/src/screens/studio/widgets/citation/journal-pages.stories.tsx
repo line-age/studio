@@ -6,8 +6,7 @@ import { PAGES } from "@/test/citation-examples"
 import { JournalPages } from "./journal-pages"
 
 /**
- * The pages of our journals a search listed, folded under its counts (Figma
- * `132:433`). Invented data.
+ * The pages of our journals a search listed, folded under its counts. Invented data.
  */
 const meta = {
   title: "Studio/Agent/Citation/JournalPages",

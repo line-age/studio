@@ -36,8 +36,8 @@ for _tool in TOOLS:
     _tool.description = cleandoc(_tool.description)
 BY_NAME = {t.name: t for t in TOOLS}
 
-# What Studio calls each tool on the working line (Figma "Agent: working states", board 2,
-# `127:368`): the Agent names the kind, Studio says the words and draws the icon, so a
+# What Studio calls each tool on the working line: the Agent names
+# the kind, Studio says the words and draws the icon, so a
 # tool's code name never reaches a person. Reads of store are Store; finding sections by
 # a rule is Filter; counting is Count.
 TOOL_KEYS: dict[str, ToolKey] = {

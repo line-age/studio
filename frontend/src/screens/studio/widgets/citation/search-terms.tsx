@@ -205,7 +205,7 @@ function YearsEditor({
 
 /**
  * What a waiting search looks for, as chips the person can change on the card
- * before Search (Figma `592:939`): facts, years and towns. A cross takes one
+ * before Search: facts, years and towns. A cross takes one
  * off, the plus adds one, a press on the years edits them in their row. Nothing
  * here spends anything: only Search does.
  */

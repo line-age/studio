@@ -12,8 +12,8 @@ import { AgentStatementView } from "./agent-statement"
 /*
  * The Agent colours the map (KTD9, R18): by a fact, or one set in a colour of
  * its own; made once when its answer arrives, then a live control in the chat
- * (Figma `121:105`) that re-colours with no model, with Undo. On the invented
- * test network North line is p-1 (s-1, s-2).
+ * that re-colours with no model, with Undo. On the invented test network North
+ * line is p-1 (s-1, s-2).
  */
 
 const view = (fields: Partial<ViewChange>, told = true): AgentStatement => ({

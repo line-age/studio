@@ -133,7 +133,7 @@ def section_cards(
     *,
     can_search: bool,
 ) -> tuple[list[Statement], Json]:
-    """The card of each section read for this question (Figma `122:140`), when the model
+    """The card of each section read for this question, when the model
     says the person asks about it as a whole (the draft's `card`). What is attached is
     read whatever is asked, so a section the model read beside it is the one asked about
     ("the nearest section to this one"), and only that one has a card. Each
@@ -164,7 +164,7 @@ def section_cards(
 
 
 def fact_histories(words: str, network: str | None, artifacts: list[Json]) -> list[Statement]:
-    """Who changed one fact of each section read for this question (Figma `128:429`), when
+    """Who changed one fact of each section read for this question, when
     the person asks it ("who set the owner?"); none for a question about what holds now.
     A section whose fact was never claimed has none: the answer says so in words."""
     key = read_flow.asks_history(words, network)

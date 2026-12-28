@@ -3,7 +3,7 @@ import { expect } from "storybook/test"
 
 import { ClaimLine } from "./claim-line"
 
-/** What heads a claim's sources, in a fact opened in Details (Figma `387:3378`). */
+/** What heads a claim's sources, in a fact opened in Details. */
 const meta = {
   title: "Studio/Details/ClaimLine",
   component: ClaimLine,

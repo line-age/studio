@@ -13,6 +13,7 @@ through the backend:
 | `/chats` | The person's own Agent chats: list, new, open, rename, delete (below). |
 | `POST /agent/threads/<thread>/commands` | A question, given to the Agent. The first one names the chat. |
 | `/agent/threads/<thread>/...` | The state, history and stream of the person's own chat, and stopping its answer, passed to the Agent carrying no identity: the Agent reads store with its own token. Everything else under `/agent` is 404. |
+| `/scans/*` | Passed to where the map scans' tiles are kept, for reading and with a session only, carrying no identity. |
 | `/healthz` | For probes. |
 | anything else | Studio's pages, from the frontend's nginx. |
 
@@ -96,6 +97,7 @@ section and the name) or from `appsettings*.json` and user secrets when run with
 | `Upstreams__Store` | yes | Where store answers, from the backend. |
 | `Upstreams__Frontend` | yes | Where the frontend's nginx answers, from the backend. |
 | `Upstreams__Agent` | no | Where the Agent answers. Unset: `/agent/*` is 404. |
+| `Upstreams__Scans` | no | Where the map scans' tiles and their `index.json` answer. Unset: `/scans/*` is 404 and Studio offers no scan. |
 | `Database__ConnectionString` | with the Agent | The list of chats, a PostgreSQL database; tested on 19 (`Host=...;Database=...;Username=...;Password=...`). Its tables are made as the backend starts. |
 | `DataProtection__Path` | yes | The key ring's folder (above). |
 | `GitHub__RevokeTimeoutSeconds` | no | How long Sign out waits for GitHub to revoke. Default 3. |
@@ -135,7 +137,7 @@ dotnet run --project Studio.Api
 ```
 
 `appsettings.Development.json` points it at the database on 47199, store on 47110, the Agent on 47190 and the
-frontend's dev server on 5173. Store must run with
+frontend's dev server on 5173; it sets no address for the map scans. Store must run with
 `LINEAGE_GITHUB_TEAMS` naming the teams that may sign in.
 
 ## Develop
@@ -147,5 +149,5 @@ dotnet test
 dotnet format --verify-no-changes
 ```
 
-The tests need Docker, for a PostgreSQL of their own. They run the backend on Kestrel against stand-ins for GitHub, store, the Agent and
-the frontend, and drive it as a browser does.
+The tests need Docker, for a PostgreSQL of their own. They run the backend on Kestrel against stand-ins for GitHub, store, the Agent, the
+map scans and the frontend, and drive it as a browser does.

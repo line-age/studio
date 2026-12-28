@@ -1,7 +1,7 @@
 import { SearchBox } from "@/components/search-box"
 
 /**
- * The table's search (Figma SearchField, `13:1029`): opens in the bar in
+ * The table's search: opens in the bar in
  * place of the search button and narrows the rows by name or code as the
  * person types. It is one more filter. Esc, or the cross, closes it.
  */

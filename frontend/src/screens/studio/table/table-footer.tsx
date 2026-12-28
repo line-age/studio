@@ -17,7 +17,7 @@ export type ColumnSum =
     }
 
 /**
- * The table's footer (Figma TableFooter, `6:410`): one figure per column a
+ * The table's footer: one figure per column a
  * person can act on. How many sections, once under Section; under a fact,
  * how many are Unknown, which a click narrows the table to; under First and
  * Last seen the range of years; under Length the length in all. Nothing
@@ -35,7 +35,8 @@ export function TableFooter({
   return (
     <tfoot className="sticky bottom-0 z-10 bg-background">
       <tr aria-rowindex={rowIndex}>
-        {/* The row number's column has no summary. */}
+        {/* The row number's column and Zoom to have no summary. */}
+        <td className="h-6.25 border-t border-r border-b border-t-border border-r-border-subtle border-b-border" />
         <td className="h-6.25 border-t border-r border-b border-t-border border-r-border-subtle border-b-border" />
         {sums.map((sum) => (
           <td

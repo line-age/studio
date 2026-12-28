@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs"
 import { fileURLToPath } from "node:url"
 
 const TOKENS_JSON = fileURLToPath(
-  new URL("../tokens/figma-tokens.json", import.meta.url)
+  new URL("../tokens/tokens.json", import.meta.url)
 )
 export const TOKENS_CSS = fileURLToPath(
   new URL("../src/styles/tokens.css", import.meta.url)
@@ -13,7 +13,7 @@ export function readTokens() {
   return JSON.parse(readFileSync(TOKENS_JSON, "utf8"))
 }
 
-/** The CSS value a Figma variable must have. Numbers are pixels. */
+/** The CSS value a token must have. Numbers are pixels. */
 export function cssValue(variable) {
   return variable.type === "COLOR" ? variable.value : `${variable.value}px`
 }

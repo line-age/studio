@@ -3,7 +3,7 @@ import { expect, fn } from "storybook/test"
 
 import { Cell } from "./cell"
 
-/** One cell of the table (Figma Cell, `6:336`). */
+/** One cell of the table. */
 const meta = {
   title: "Studio/Table/Cell",
   component: Cell,

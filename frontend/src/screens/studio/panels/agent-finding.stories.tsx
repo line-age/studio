@@ -11,7 +11,7 @@ import {
 } from "./agent-finding"
 
 /**
- * What cite found, as one card (Figma section 29, board B), on the invented
+ * What cite found, as one card, on the invented
  * test network. Propose makes a candidate claim; a person decides it.
  */
 const finding: AgentFinding = {
@@ -55,7 +55,7 @@ const meta = {
   title: "Studio/Agent/Cards/FindingCard",
   component: AgentFindingCard,
   decorators: [inStudio()],
-  // The grey block's colours: a token question for Figma (see DecisionCard).
+  // The grey block's colours: a token question (see DecisionCard).
   parameters: { a11y: { test: "todo" } },
   args: {
     finding,

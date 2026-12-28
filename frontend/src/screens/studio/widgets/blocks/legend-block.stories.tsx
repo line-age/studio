@@ -9,7 +9,7 @@ import { LegendBlock } from "./legend-block"
 const block = COLOUR_BY.blocks[0] as Extract<WidgetBlock, { kind: "legend" }>
 
 /**
- * What each colour on the map means (Figma `121:105`). Inside the Colour by
+ * What each colour on the map means. Inside the Colour by
  * widget and the map key; invented data.
  */
 const meta = {

@@ -8,7 +8,7 @@ import { ValueMenu } from "./value-menu"
 
 type Args = Parameters<typeof ValueMenu>[0]
 
-/** The values a row picks among (Figma ValueMenu, `13:1171`). */
+/** The values a row picks among. */
 const meta = {
   title: "Studio/Table/ValueMenu",
   component: ValueMenu,

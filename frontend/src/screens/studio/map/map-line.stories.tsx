@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite"
 
 import { MapLine } from "./map-line"
 
-/** How a section is drawn on the map (Figma MapLine, `14:1385`). */
+/** How a section is drawn on the map. */
 const meta = {
   title: "Studio/Map/MapLine",
   component: MapLine,
@@ -26,7 +26,7 @@ export const Unknown: Story = {
 }
 /** Purple and dashed: waits for a person. */
 export const Proposed: Story = { args: { kind: "proposed" } }
-/** Its own look on a blue band, a thin white gap between. */
+/** Blue and wide. */
 export const Selected: Story = { args: { kind: "selected" } }
 /** A wide pale halo under the line. */
 export const Pointed: Story = { name: "Pointed at", args: { kind: "pointed" } }

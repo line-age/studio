@@ -79,7 +79,7 @@ function then(title: string, sentence?: string | null): string {
 }
 
 /*
- * What cite found in a source, as one waiting row (redesign Figma, Agent
+ * What cite found in a source, as one waiting row (Agent
  * actions board 2: WaitingRow, saving, then a done line "Proposed"; its
  * words in QuotedWords): the value as the title, the page's
  * own words, the source, how sure it is and why, and where it would go. A

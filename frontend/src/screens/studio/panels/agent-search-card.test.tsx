@@ -11,10 +11,10 @@ import { yearsNote, yearsWords } from "./agent-search-card"
 import { AgentStatementView } from "./agent-statement"
 
 /*
- * A search offered before it runs, as the citation search card (Figma
- * `132:433`, plan 003 C5), from the service's own invented example. Only
- * Search starts it; Not now and Change towns spend nothing; while it runs
- * the card shows cite's lines and Stop; once over it says what was searched.
+ * A search offered before it runs, as the citation search card (plan 003 C5),
+ * from the service's own invented example. Only Search starts it; Not now and
+ * Change towns spend nothing; while it runs the card shows cite's lines and
+ * Stop; once over it says what was searched.
  */
 
 const EXAMPLES = import.meta.glob(

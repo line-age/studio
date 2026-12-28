@@ -11,25 +11,21 @@ Paths: `src/...` is from `frontend/`; any other path (`panels/`, `map/`, `table/
   in the store; never the selection, never in the link). The line under the pointer on
   the map wears the same halo, only when a click would pick it: not while dragging,
   measuring or with the Lasso (with the Lasso it does show while a section is being
-  picked for the Agent). The halo has its own small source: a filter on the
-  sections' source makes Mapbox rebuild every line.
+  picked for the Agent). The halo has its own small source (`map/section-lines.tsx`): a
+  filter on the sections' source makes Mapbox rebuild every line.
 - Where lines run close together, a click and the halo take the nearest one, not the one
   on top; within 2 px of each other the one at full strength wins (`map/nearest-line.ts`).
 - When a click opens a panel, the place clicked stays under the pointer, or moves just
   far enough to stay on the map (`map/keep-in-view.ts`).
 - Lines are at full width from zoom 7 and thin evenly to half at zoom 4, so a whole
-  network can be read; heavy stays twice thin. Not in Figma yet.
-- The map key (`map/map-key.tsx`, Figma `239:10993`) has four rows: in a pipeline (heavy),
+  network can be read; heavy stays twice thin.
+- The map key (`map/map-key.tsx`) has four rows: in a pipeline (heavy),
   in no pipeline (thin), a fact is Unknown (dotted) and Proposed (purple, dashed), then
   the chat's colours while there are any. Weight says placement and colour never does; the
   widths are `LINE_WIDTH` in `map/map-line.tsx`, read by the map and its key.
 - What the filters leave out, and a hidden pipeline, is not drawn. What the left list's
   choice or `scope` leaves out is drawn faint, as is what the chat fades
   (`map/section-features.ts`). A faint line can be clicked; the Lasso does not catch it.
-- A selected line keeps its own colour, weight and dots; a band in the selection's blue
-  under it, with a thin white gap, says it is selected (the owner, 2026-12-27). A dotted
-  one has a tint of its colour between the dots, so the colour reads from afar. It is
-  drawn at full strength even where the line itself is faint or hidden.
 - The map cannot read CSS variables: colours go through `map/map-colors.ts`, which reads
   the tokens. No raw colour in map code either, except the colours a person picks for a
   pipeline (`PALETTE` in `map/pipeline-style.ts`).
@@ -50,8 +46,16 @@ Paths: `src/...` is from `frontend/`; any other path (`panels/`, `map/`, `table/
   does not change the store's `view`. Pass `follow` only when the person asked to go
   somewhere ("Zoom to", the network's name in the trail). A place picked in the search
   moves the map quietly too.
-- Esc does one thing at a time, in a fixed order (`onKeyDown` in `map/studio-map.tsx`):
-  the loop, picking for the Agent, the place search, a measurement, the Agent's answer (its
-  panel stops it), the selection bar, the Lasso. A new thing that Esc closes joins that order.
+- Esc does one thing at a time, in a fixed order (`escOrder` in `map/studio-map.tsx`,
+  walked by `map/use-map-keys.ts`): the loop, picking for the Agent, the place search, a
+  measurement, the Agent's answer (its panel stops it), the selection bar, the Lasso
+  (`escLast`). A new thing that Esc closes joins that order.
+- Each mode's clicks and moves are in one file beside the map: `map/use-select-click.ts`,
+  `map/use-lasso.ts`, `map/use-measure.ts` and `map/use-pick-for-agent.ts`.
+  `map/studio-map.tsx` says which of them answers a click (`onClick`): the first that is on.
+- What the map draws is, in order, `map/section-lines.tsx` (the halo, the lines,
+  the selected ones), `map/measure-line.tsx` and `map/proposed-lines.tsx`, as they stand in
+  `map/studio-map.tsx`. A layer added once the map is open goes on top of them all, unless
+  it says which one it goes under (`beforeId`).
 - The map's credit has no wordmark, and the scale bar labels its two ends only (the
   owner, 2026-12-13; `map/map-attribution.tsx`, `map/scale-bar.tsx`).

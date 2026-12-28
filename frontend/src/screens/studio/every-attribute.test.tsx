@@ -83,11 +83,10 @@ describe("every attribute of a network", () => {
         "Status",
         "Build date",
         "Geometry",
-        "State",
         "Traced by",
       ])
         expect(row(label)).toBeVisible()
-      for (const label of others)
+      for (const label of [...others, "Length", "State"])
         expect(details().queryByText(label)).toBeNull()
     }
   )

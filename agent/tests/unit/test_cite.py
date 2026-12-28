@@ -194,7 +194,7 @@ def test_no_towns_near_it_asks_for_them_and_the_next_message_steers_the_kept_req
         request(s01, places=["Sampleton"]),
     )
     first = chat.ask("Look for the owner of this section.", [s01])
-    # No towns near it and none given: a search card with Search off (Figma 29, A2).
+    # No towns near it and none given: a search card with Search off.
     assert kinds(first) == ["search_offer"]
     [offer] = first["answer"]["statements"]
     assert offer["search"]["ready"] is False and offer["search"]["places"] == []
@@ -617,7 +617,7 @@ def test_a_diameter_is_never_proposed_for_a_pipeline(world):
     assert chat.writer.bundles == []
 
 
-# A search waits for Search (plan 2b, Figma section 29 board A) ---------------------------
+# A search waits for Search (plan 2b) -----------------------------------------------------
 
 
 def test_a_search_is_offered_and_nothing_runs_until_search_is_pressed(world):

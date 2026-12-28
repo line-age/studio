@@ -1,7 +1,7 @@
 import type { ReactNode } from "react"
 
 /**
- * Rows of which any one is enough (Figma FilterGroup, `20:1928`): a band
+ * Rows of which any one is enough: a band
  * headed "And any of these", the lead "And" in the rows' own lead column
  * so the group's words line up with the facts; its first row led by "And",
  * every other by "Or". Only the Agent makes a group; a person can take its

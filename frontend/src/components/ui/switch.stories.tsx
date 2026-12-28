@@ -6,9 +6,9 @@ import { controlled } from "@/test/controlled"
 
 import { Switch } from "./switch"
 
-/** shadcn's Switch, base-nova (Figma `Switch`, `58:212`). Two sizes. */
+/** shadcn's Switch, base-nova. Two sizes. */
 const meta = {
-  title: "Inputs/Switch",
+  title: "Forms/Switch",
   component: Switch,
   args: {
     "aria-label": "List follows the map",

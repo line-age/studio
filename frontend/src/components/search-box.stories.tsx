@@ -7,7 +7,7 @@ import { SearchBox } from "./search-box"
 
 /** The one box for finding something: in the list, the table, a picker, on the map. */
 const meta = {
-  title: "Inputs/SearchBox",
+  title: "Forms/SearchBox",
   component: SearchBox,
   args: {
     "aria-label": "Search facts",

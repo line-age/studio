@@ -267,6 +267,8 @@ const sectionLink = z.object({
   relation: z.enum(["same_as", "overlaps", "cut_from", "cut_into"]),
   otherSectionId: z.string().min(1),
   status: z.enum(["confirmed", "proposed"]),
+  gone: z.boolean().optional(),
+  goneYear: z.number().int().optional(),
 })
 
 const section = z.object({

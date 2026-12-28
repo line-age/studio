@@ -36,7 +36,7 @@ export interface LineLook {
 }
 
 /**
- * The sections the map draws (MapLine, `14:1385`). Every section that
+ * The sections the map draws (MapLine). Every section that
  * passes the filters is drawn: the ones the left list's choice shows at full
  * strength, the rest faint (on All nothing is faint). What the filters leave
  * out is not drawn, and a pipeline hidden on the map is not drawn either; it
@@ -73,34 +73,6 @@ export function sectionFeatures({
     }
   }
   return features
-}
-
-/**
- * The selected sections, each as its line looks when it is not selected: its
- * colour, weight and dots. Drawn at full strength wherever they are, those the
- * filters, the left list's choice or a hidden pipeline leave out too.
- */
-export function selectedFeatures({
-  every,
-  selected,
-  rule,
-  look,
-}: {
-  /** Every section of the network, grouped as the data provider has it. */
-  every: readonly PipelineSummary[]
-  selected: ReadonlySet<string>
-  rule: SectionCriteria["rule"]
-  look: (section: ListedSection) => LineLook
-}): SectionFeature[] {
-  const sections = new Map(
-    every
-      .flatMap((summary) => summary.sections)
-      .filter((section) => selected.has(section.id))
-      .map((section) => [section.id, section])
-  )
-  return [...sections.values()].map((section) =>
-    feature(section, rule, false, (s) => ({ color: look(s).color, label: "" }))
-  )
 }
 
 function feature(

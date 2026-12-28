@@ -4,7 +4,7 @@ import { sectionIdsOf } from "@/data/question"
 import { useStudio } from "./studio-store"
 
 /*
- * Picking sections on the map for the question (Figma `122:291`): a click
+ * Picking sections on the map for the question: a click
  * puts a section on the question, a second takes it off; the selection is
  * not touched.
  */

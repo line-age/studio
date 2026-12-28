@@ -1,6 +1,8 @@
 import { useState } from "react"
 
 import { toastFailed, toastKept } from "@/components/toast"
+import { Icon } from "@/components/icons/icon"
+import { IconButton } from "@/components/icon-button"
 import { Checkbox } from "@/components/ui/checkbox"
 import {
   Popover,
@@ -51,7 +53,7 @@ function toastNotSaved(error: unknown, w: NetworkWords) {
 }
 
 /**
- * One section's row (Figma TableRow, `6:379`). The name goes to the
+ * One section's row. The name goes to the
  * section; a fact a person can type edits in its cell; the pipeline cell
  * puts the section in a pipeline, moves it or takes it out; a worked-out
  * cell says, when clicked, why it does not edit.
@@ -260,6 +262,21 @@ export function SectionRow({
           />
         </div>
       </Cell>
+      <td className="h-table-row border-r border-b border-border-subtle p-0">
+        <div className="flex h-[calc(var(--spacing-table-row)-1px)] items-center justify-center">
+          <IconButton
+            label={`Zoom to ${name}`}
+            className="size-6"
+            onClick={() =>
+              useStudio
+                .getState()
+                .requestFit(geometryBounds(section.geometry), true)
+            }
+          >
+            <Icon name="focus" className="size-4" />
+          </IconButton>
+        </div>
+      </td>
       {columns.map(cellOf)}
       <Filler />
     </tr>

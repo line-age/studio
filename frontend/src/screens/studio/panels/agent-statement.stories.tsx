@@ -6,7 +6,7 @@ import type { AgentAnswerRef, AgentStatement } from "@/data/agent/answer"
 import { AgentStatementView } from "./agent-statement"
 
 /**
- * One statement of the Agent's answer (Figma section 13), each kind in its own
+ * One statement of the Agent's answer, each kind in its own
  * look: a grey prefix for what is not a claim, sections as white pills. Its
  * sources' numbers are in the Sources stories. Code writes the words of every kind but `answer`.
  * Invented data; seen as the chat shows it, 416 wide.

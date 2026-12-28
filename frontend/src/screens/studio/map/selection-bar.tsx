@@ -114,13 +114,12 @@ function AgentBarShown() {
 
 /**
  * What is selected and what can be done with it, floating at the top centre
- * of the map as one pill (the owner, 2026-12-14, after Figma's file-title
- * pill; first drawn as SelectionBar, `14:1519`). Kept simple, so it reads the
+ * of the map as one pill (the owner, 2026-12-14). Kept simple, so it reads the
  * same for any network (the owner, 2026-12-14): the selection's menu, "3
  * selected", a thin rule and Ask with the sparkle; nothing else. The chat's
  * rule is the count's tooltip and part of what is read out. The menu holds
  * Show on map, "Show 2 hidden" and Select only what shows (while some are on
- * a hidden line, still drawn), and Clear selection; the owner
+ * a hidden line, still drawn blue), and Clear selection; the owner
  * (2026-12-13) took Clear off the bar as a button. It is one of the map's
  * controls (`map-control.ts`): the ToolBar's surface, padding and gap, so the
  * two are the same height; the menu is the ToolBar's tool and chevron; the

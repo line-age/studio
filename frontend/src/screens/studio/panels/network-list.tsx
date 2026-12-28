@@ -50,7 +50,7 @@ interface RowMenuItem {
 }
 
 /*
- * The left list (Figma NetworkList, `4:235`): it chooses a set and nothing
+ * The left list: it chooses a set and nothing
  * else. All sections and Unplaced with their counts, then a folding heading
  * and one row per pipeline. A click sets what the map and the table show and
  * never changes the selection. A row's actions (Zoom to, Hide on map, and a
@@ -286,7 +286,7 @@ function PipelineListRow({
     show("right")
   }
   const ask = () => askAgent([{ pipelineId: row.id, sectionIds: "all" }])
-  // Figma's row menu (Menu `3:133`): each item with its icon, a rule
+  // The row's menu: each item with its icon, a rule
   // before Ask.
   const items: readonly RowMenuItem[] = [
     { label: "Zoom to", icon: "focus", run: zoomTo },
@@ -311,7 +311,7 @@ function PipelineListRow({
               row.label
             ) : (
               <span className="flex min-w-0 items-baseline gap-1.5">
-                <StatusWord kind="unknown">Unknown name</StatusWord>
+                <StatusWord kind="unknown">Unknown name</StatusWord>{" "}
                 <span className="truncate type-ui-mono-xs text-muted-foreground">
                   {row.code}
                 </span>

@@ -25,14 +25,14 @@ import { AgentViewSet } from "./agent-view-set"
 import { useMadeOnArrival, useViewChange } from "./use-view-change"
 
 /*
- * A change to the view the Agent sent, made as a click would make it (Figma
- * section 33; plan 2026-12-06-004). Told to: made once, when the answer
- * arrives in this visit, and said in one line with Undo. Asked: a button
- * under the answer, and nothing moves until it is pressed. Only sections the
- * screen shows are selected; the rest are counted, with "Show them". What was
- * made is recorded in the thread, so the line reads the same after a reload,
- * where it is past: Undo lives in this visit only. Nothing is written to the
- * data, and nothing is made while a window is open.
+ * A change to the view the Agent sent, made as a click would make it (plan
+ * 2026-12-06-004). Told to: made once, when the answer arrives in this visit,
+ * and said in one line with Undo. Asked: a button under the answer, and nothing
+ * moves until it is pressed. Only sections the screen shows are selected; the
+ * rest are counted, with "Show them". What was made is recorded in the thread,
+ * so the line reads the same after a reload, where it is past: Undo lives in
+ * this visit only. Nothing is written to the data, and nothing is made while a
+ * window is open.
  */
 
 /** What a line holds (FoundSet). */

@@ -26,7 +26,7 @@ function whyNot(f: AgentFinding): string {
 }
 
 /**
- * What a search found, for its card (Figma `693:7530`): its title's state, a line
+ * What a search found, for its card: its title's state, a line
  * per fact and the buttons. Accept saves each ticked fact, cited to its page, as
  * the person's own decision; a lead is shown with its reason and has no tick.
  */

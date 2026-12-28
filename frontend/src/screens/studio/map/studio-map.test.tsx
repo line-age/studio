@@ -10,13 +10,12 @@ import { evidenceNetwork, testNetwork } from "@/test/network"
 import { RegionsContext } from "../left-panel-context"
 import { StudioDataProvider } from "../studio-data"
 import { useCamera, useStudio } from "../studio-store"
-import { useMapStyle } from "./pipeline-style"
 import { escapesUsed, useAgentActivity } from "../agent-activity"
 import { StudioMap } from "./studio-map"
 
 /*
  * A click on a section's line, as the redesign's click table has it ("On the
- * map", `59:2462`). jsdom draws no WebGL, so Mapbox is a plain box here that
+ * map"). jsdom draws no WebGL, so Mapbox is a plain box here that
  * hands its click handler to the test: a click is a feature under the
  * pointer, as Mapbox would report it.
  */
@@ -603,45 +602,31 @@ describe("the chat's colours on the map", () => {
     expect(within(colours).getByText("2")).toBeVisible()
   })
 
-  const LINE = "#192a3c"
-  const selectedLooks = () =>
-    Object.fromEntries(
-      (
-        map.sources.selected as {
-          features: { properties: { id: string } }[]
-        }
-      ).features.map((f) => [f.properties.id, f.properties])
-    )
-
-  it("keeps a selected line's own colour: the chat's, its pipeline's or the plain one", async () => {
-    // The map reads its colours from the tokens; jsdom has none unless set.
-    document.documentElement.style.setProperty("--state-rejected", "#eb1414")
-    document.documentElement.style.setProperty("--foreground", LINE)
-    act(() =>
-      useMapStyle
-        .getState()
-        .set(useStudio.getState().networkKey, "p-2", { color: "#0891a5" })
-    )
+  it("keeps a selected line's chat colour, edged in the selection's blue", async () => {
     useStudio.setState({
       chatColour: {
         kind: "set",
         sectionIds: new Set(["s-1"]),
         label: "North line",
         colour: "red",
-        fade: true,
+        fade: false,
       },
     })
+    // The map reads its colours from the tokens; jsdom has none unless set.
+    document.documentElement.style.setProperty("--state-rejected", "#eb1414")
     await renderMap()
-    act(() => useStudio.getState().select(["s-1", "s-3", "s-4"]))
-    expect(selectedLooks()).toMatchObject({
-      "s-1": { color: "#eb1414", faint: false },
-      "s-3": { color: "#0891a5", faint: false },
-      "s-4": { color: LINE, faint: false },
-    })
+    act(() => useStudio.getState().select(["s-1", "s-3"]))
+    type Picked = {
+      features: { properties: { id: string; chat: string } }[]
+    }
+    const selected = Object.fromEntries(
+      (map.sources.selected as Picked).features.map((f) => [
+        f.properties.id,
+        f.properties.chat,
+      ])
+    )
+    expect(selected).toEqual({ "s-1": "#eb1414", "s-3": "" })
     document.documentElement.style.removeProperty("--state-rejected")
-    document.documentElement.style.removeProperty("--foreground")
-    localStorage.clear()
-    act(() => useMapStyle.getState().reread())
   })
 
   it("says nothing of the chat in the key while it has not coloured the map", async () => {

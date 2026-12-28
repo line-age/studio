@@ -53,7 +53,7 @@ function SourceLink({ source }: { source: FoundSource }) {
 }
 
 /**
- * What a search found, a line per fact (Figma `693:7530`): its value, each page
+ * What a search found, a line per fact: its value, each page
  * that gives it as a link, and a tick for what Accept takes. A lead has no tick
  * and says why. The pages' own words open under them.
  */

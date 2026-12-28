@@ -3,7 +3,7 @@ import { expect, fn } from "storybook/test"
 
 import { ZoomControl } from "./zoom-control"
 
-/** In, the level, out (Figma ZoomControl, `6:214`). */
+/** In, the level, out. */
 const meta = {
   title: "Studio/Map/ZoomControl",
   component: ZoomControl,

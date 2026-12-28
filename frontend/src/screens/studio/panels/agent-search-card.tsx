@@ -26,7 +26,7 @@ import { useFound } from "./use-found"
 
 /*
  * A search of our journals, offered before it runs: the citation search card
- * of the redesign (Figma `132:433`). What it finds follows it in the thread.
+ * of the redesign. What it finds follows it in the thread.
  */
 
 /** What a search's card says it read: "1931 and 1932". */
@@ -228,7 +228,7 @@ const NONE: readonly AgentStatement[] = []
 
 /**
  * A search of our journals for facts of one section, as one card from the
- * request to the end (Figma `591:817`, `592:939`). Nothing runs until Search, a
+ * request to the end. Nothing runs until Search, a
  * paid run; until then the facts, years and towns are chips the person changes on
  * the card. While it runs the card shows the latest lines and Stop; once it ends
  * it says what was searched, so "nothing" can be trusted, and each way on puts a

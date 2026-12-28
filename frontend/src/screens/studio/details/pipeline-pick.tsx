@@ -58,7 +58,7 @@ export function usePlace(): (
 
 /**
  * The picker a Pipeline row opens in Details (the same pattern as the
- * table's ChooseOrAdd, `13:1525`): a search over the network's pipelines,
+ * table's ChooseOrAdd): a search over the network's pipelines,
  * "Not in a pipeline" at the top to take the sections out, the one they
  * are in ticked. For several sections, "New pipeline from these n" heads
  * it, named by what is typed in the search.

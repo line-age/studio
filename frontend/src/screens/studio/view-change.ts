@@ -32,7 +32,7 @@ import { keysOf } from "@/lib/records"
 import { rowWords } from "./table/filter-facts"
 
 /*
- * A change to the view the Agent sent (Figma section 33; plan 2026-12-06-004):
+ * A change to the view the Agent sent (plan 2026-12-06-004):
  * what it does to the selection, what hides part of the found set, and the
  * words the chat says. Pure: the screen's state comes in, the next selection
  * and the sentence go out. The Agent found the set across the network; only

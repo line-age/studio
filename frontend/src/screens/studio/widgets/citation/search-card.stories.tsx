@@ -13,7 +13,7 @@ import {
 import { SearchCard } from "./search-card"
 
 /**
- * The citation search card (Figma `132:437`, `132:774`): one search for one
+ * The citation search card: one search for one
  * fact of one section, from the request to the end. Invented data.
  */
 const meta = {

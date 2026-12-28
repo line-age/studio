@@ -14,13 +14,14 @@ import { useStudioData } from "../studio-data"
 import { useStudio } from "../studio-store"
 import { Cell, Filler } from "./cell"
 import { FilterButton } from "./filter-button"
+import { spanOf } from "./lead-columns"
 import { HeadCell } from "./head-cell"
 import { TableBar } from "./table-bar"
 import { CloseTable, TableFrame } from "./table-frame"
 import { useShownSections } from "./use-shown-sections"
 import { waitingRows } from "./waiting-rows"
 
-/** The columns, in Figma's order (`224:1508`, frame E), and their widths. */
+/** The columns, in order, and their widths. */
 const COLUMNS = [
   { id: "section", label: "Section", width: 180 },
   { id: "fact", label: "Fact", width: 100 },
@@ -31,7 +32,7 @@ const COLUMNS = [
 ] as const
 
 /**
- * The table while "Waiting for review" is on (Figma `224:1508`, frame E): one
+ * The table while "Waiting for review" is on: one
  * row per claim waiting for a person, oldest first, in the sections the
  * other filters leave. Nothing is decided here: a click opens the section's
  * Details at that fact, where the passage is read and Accept or Reject
@@ -106,7 +107,7 @@ export function WaitingTable({ onClose }: { onClose: () => void }) {
       >
         {rows.length === 0 ? (
           <tr>
-            <td colSpan={COLUMNS.length + 2} className="p-0">
+            <td colSpan={spanOf(COLUMNS.length)} className="p-0">
               <p className="py-8 text-center type-body-strong text-strong-foreground">
                 Nothing waiting for review.
               </p>

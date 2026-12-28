@@ -24,7 +24,7 @@ export type SearchPlace = {
   state?: "done" | "running"
 }
 
-/** A place's mark (Figma `132:774`): a tick done, a purple dot running. */
+/** A place's mark: a tick done, a purple dot running. */
 function PlaceMark({ state }: { state: SearchPlace["state"] }) {
   if (!state) return null
   return state === "done" ? (
@@ -57,7 +57,7 @@ const TITLE: Record<SearchState, (fact: string) => string> = {
 }
 
 /**
- * The citation search card (Figma `132:437`, `132:774`): one card carries a
+ * The citation search card: one card carries a
  * search for one fact of one section from the request to the end. Nothing
  * runs until Search; while it runs the card is the place to watch it; once
  * it ends it says what was searched, so "nothing" can be trusted. What it

@@ -55,7 +55,7 @@ function byWords(queries: readonly JournalQuery[]): string {
 
 /**
  * Every question a search put to our journals, each with what it matched, so
- * "nothing found" shows what was tried (Figma `623:1270`).
+ * "nothing found" shows what was tried.
  */
 export function JournalQueries({
   queries,
