@@ -174,8 +174,9 @@ function AgentSelectSet({
     const by = whatHides(
       showAll ? ids.filter((id) => !onScreen(id)) : planned.hidden
     )
-    if (planned.next !== null)
-      state.applyChatView({
+    if (
+      planned.next !== null &&
+      !state.applyChatView({
         id: change.id,
         select: planned.next,
         rule,
@@ -189,6 +190,8 @@ function AgentSelectSet({
         ...(listed && { look: { chosen: ALL_SECTIONS } }),
         fit: boundsOf(planned.next, sectionById),
       })
+    )
+      return
     done(saySelect(mode, rule, planned, by, change.cut_short))
   }
 

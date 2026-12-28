@@ -151,6 +151,8 @@ const claimEntry = z.object({
   acceptedAt: z.string().min(1).optional(),
   /** The values this claim took the place of, by a person's correction. */
   replaced: z.array(z.string().min(1)).default([]),
+  /** For a traced line: the line it took the place of, to draw it. */
+  replacedLine: geometry.optional(),
   /** The section's history it comes from (a feature id), when not its own. */
   inheritedFrom: z.string().min(1).optional(),
   /** The pipeline it is read from (its id): the section has no value of its own. */
@@ -185,6 +187,9 @@ const claim = z
     fromPipeline: z.literal(true).optional(),
     /** The values a person's edit replaced, where the data keeps no entries. */
     replaced: z.array(z.string().min(1)).optional(),
+    /** The line a person's new one replaced, and who drew that one, there too. */
+    replacedLine: geometry.optional(),
+    setBy: z.string().min(1).optional(),
   })
   .superRefine((c, ctx) => {
     if (c.value !== null && c.citations.length === 0) {
@@ -287,6 +292,11 @@ const section = z.object({
   /** The editions that show this section. */
   editionIds: z.array(z.string().min(1)).min(1),
   geometry,
+  /**
+   * Store's id of the claim `geometry` is, from the same read: what a moved
+   * line replaces. The sample has none.
+   */
+  lineClaimId: z.string().min(1).optional(),
   /**
    * One row per attribute: its value and the proposals waiting. Computed from
    * `claims` when the data has them (the sample); given by store's list.
@@ -725,6 +735,7 @@ export const sectionDetailSchema = z.object({
   proposedEnds: z.array(proposedEnd),
   /** Links to other sections; the sample has none. */
   links: z.array(sectionLink).optional(),
+  firstTracer: z.string().min(1).nullable().optional(),
 })
 
 export type SectionDetail = z.infer<typeof sectionDetailSchema>

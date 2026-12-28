@@ -82,7 +82,7 @@ function NetworkSelect({ current, offered, onPick, disabled }: NetworkChoice) {
           <DropdownMenuLabel>Network</DropdownMenuLabel>
           <DropdownMenuRadioGroup value={current} onValueChange={onPick}>
             {keys.map((key) => (
-              <DropdownMenuRadioItem key={key} value={key}>
+              <DropdownMenuRadioItem key={key} value={key} closeOnClick>
                 {nameOf(key)}
               </DropdownMenuRadioItem>
             ))}

@@ -116,19 +116,20 @@ function useOpenRef(): (ref: AgentRef) => void {
       const members = network.sections.filter(
         (s) => s.pipelineId === ref.ownerId
       )
-      showPipelines()
-      selectPipeline(
+      const selected = selectPipeline(
         ref.ownerId,
         members.map((s) => s.id)
       )
+      if (!selected) return
+      showPipelines()
       requestFit(unionBounds(members.map((s) => geometryBounds(s.geometry))))
       return
     }
     const sectionId = ref.kind === "claim" ? ref.ownerId : ref.sectionId
     const section = network.sections.find((s) => s.id === sectionId)
     if (!section) return
+    if (!selectAttribute(section.id, ref.attribute)) return
     reveal(section.id)
-    selectAttribute(section.id, ref.attribute)
     requestFit(geometryBounds(section.geometry))
   }
 }

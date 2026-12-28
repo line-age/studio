@@ -54,7 +54,8 @@ Paths: `src/...` is from `frontend/`; any other path (`panels/`, `map/`, `table/
 - Esc does one thing at a time, in a fixed order (`escOrder` in `map/studio-map.tsx`,
   walked by `map/use-map-keys.ts`): the loop, picking for the Agent, the place search, a
   measurement, the Agent's answer (its panel stops it), the selection bar, the Lasso
-  (`escLast`). A new thing that Esc closes joins that order.
+  (`escLast`). While a geometry is edited, the drag under way and then the edit go before
+  the Agent's answer. A new thing that Esc closes joins that order.
 - Each mode's clicks and moves are in one file beside the map: `map/use-select-click.ts`,
   `map/use-lasso.ts`, `map/use-measure.ts` and `map/use-pick-for-agent.ts`.
   `map/studio-map.tsx` says which of them answers a click (`onClick`): the first that is on.
@@ -62,5 +63,26 @@ Paths: `src/...` is from `frontend/`; any other path (`panels/`, `map/`, `table/
   the selected ones), `map/measure-line.tsx` and `map/proposed-lines.tsx`, as they stand in
   `map/studio-map.tsx`. A layer added once the map is open goes on top of them all, unless
   it says which one it goes under (`beforeId`).
+- A section's geometry is edited on the map only, never in Details (the owner,
+  2026-12-27). "Edit geometry" (the tool bar, the selection bar's menu)
+  shows for one selected section, whatever map it was traced from (`map/traced-map.ts`).
+  - One bar in the ToolBar's place: Undo, Redo, Cancel, Save, nothing else. What a person
+    needs to know is one line at the top of the map (`map/geometry-edit-bar.tsx`); saved,
+    failed and "not changed" are toasts, over the bar while it shows (`--toast-bottom` in
+    `src/index.css`).
+  - A click elsewhere never leaves the edit: it says "Save or cancel first".
+  - The rules of moving points (joined ends move together, steps, snapping) are pure, in
+    `map/geometry-edit.ts`; the edit under way is `map/geometry-edit-session.ts`; keys,
+    pointer and saving are `map/use-geometry-edit.ts`; what is drawn is
+    `map/geometry-edit-layers.tsx`.
+  - A save writes every moved section or none. After someone else's change the next Save
+    replaces theirs, drawn grey. A save with no answer is sent again as it was, with its
+    keys, before anything newer; until its answer is in, nothing says that nothing changed.
+  - A line and the claim it is come from one read of the network (`lineClaimId`), never the
+    claim from Details, which is read later: or a save would replace a line nobody saw.
+  - The pointer is told in the window's pixels and the map draws in its own: the
+    interface is zoomed, so a distance is divided by `drawnScale`.
+- Pointing at a History entry that replaced a line draws the earlier one, thin and grey
+  (`earlierLine` in the store, `map/earlier-line.tsx`).
 - The map's credit has no wordmark, and the scale bar labels its two ends only (the
   owner, 2026-12-13; `map/map-attribution.tsx`, `map/scale-bar.tsx`).

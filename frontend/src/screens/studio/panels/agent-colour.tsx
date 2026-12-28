@@ -110,7 +110,7 @@ export function AgentColour({ change }: { change: ViewChange }) {
       onLabels={(labels) => recolour({ ...colour, labels })}
       onUndo={undoIt}
       onReset={() => {
-        undoIt()
+        if (!undoIt()) return
         // Back to the plain map, whatever was coloured before the answer.
         recolourNone()
       }}

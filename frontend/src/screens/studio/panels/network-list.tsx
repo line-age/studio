@@ -281,7 +281,7 @@ function PipelineListRow({
     if (row.bounds) requestFit(row.bounds, true)
   }
   const history = () => {
-    setClicked({ kind: "pipeline", id: row.id })
+    if (!setClicked({ kind: "pipeline", id: row.id })) return
     setRightTab("history")
     show("right")
   }

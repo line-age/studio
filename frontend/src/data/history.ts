@@ -15,6 +15,7 @@ import type {
   Citation,
   Claim,
   ClaimEntry,
+  Geometry,
   HistoryEntry,
   Network,
   Pipeline,
@@ -168,6 +169,8 @@ export interface TimelineItem {
   period?: string
   /** Values this claim took the place of. */
   replaced?: readonly string[]
+  /** The traced line it took the place of, to draw on the map. */
+  replacedLine?: Geometry
   /** Who found a claim a person accepted, and when: "Found by cite, 3 Dec 2026". */
   found?: string
   citations?: readonly Citation[]
@@ -276,6 +279,7 @@ function claimItem(
     ...(entry.replaced.length > 0
       ? { replaced: entry.replaced.map((v) => valueWords(attribute, v)) }
       : {}),
+    ...(entry.replacedLine ? { replacedLine: entry.replacedLine } : {}),
     ...(found ? { found } : {}),
     citations: entry.citations.filter((c) => c.source !== BY_HAND_SOURCE),
   }
@@ -324,6 +328,11 @@ function sectionRecord(
 ): TimelineItem[] {
   const thing: Thing = { kind: "section", id: section.id }
   const edition = firstEdition(section, network.editions)
+  const detail = details(section)
+  const tracer =
+    detail?.firstTracer === undefined
+      ? detail && section.tracedBy?.name
+      : detail.firstTracer
   const traced: TimelineItem[] = section.addedAt
     ? [
         {
@@ -331,14 +340,13 @@ function sectionRecord(
           at: dayOf(section.addedAt),
           timed: false,
           kind: "sections",
-          ...(section.tracedBy ? { who: section.tracedBy.name } : {}),
+          ...(tracer ? { who: tracer } : {}),
           verb: "traced",
           thing,
           ...(edition ? { to: { words: edition }, toVerb: "from the" } : {}),
         },
       ]
     : []
-  const detail = details(section)
   if (!detail) {
     const state = reading(section.id) ?? "loading"
     return [

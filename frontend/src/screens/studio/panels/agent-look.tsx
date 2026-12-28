@@ -60,8 +60,11 @@ export function AgentLook({
       ? hiding([section], filters, criteria, shows)
       : { scope: false, filters: [] }
 
-  /** Open what was asked for, as a click would; the line that says so. */
-  const open = (): string => {
+  /**
+   * Open what was asked for, as a click would; the line that says so, or null
+   * when an open geometry edit refused it.
+   */
+  const open = (): string | null => {
     const state = useStudio.getState()
     if (look.what === "filters") {
       state.setFiltersOpen(true)
@@ -72,8 +75,9 @@ export function AgentLook({
         return section
           ? `${name} is in no ${w.line}.`
           : `I found no ${w.line} called ${named}.`
-      openPipeline(group.id)
-      return `Opened ${group.name ?? group.code}.`
+      return openPipeline(group.id)
+        ? `Opened ${group.name ?? group.code}.`
+        : null
     }
     if (!section) return `I found no section or ${w.line} called ${named}.`
     if (look.what === "sources") {
@@ -85,11 +89,12 @@ export function AgentLook({
       if (row.value === null && row.proposals === 0)
         return `${row.attribute} of ${name} is Unknown: it has no sources to open.`
       // The fact in Details, with its claims and sources (redesign).
-      state.selectAttribute(section.id, row.attribute, true)
-      return `Opened the sources for ${row.attribute} of ${name}.`
+      return state.selectAttribute(section.id, row.attribute, true)
+        ? `Opened the sources for ${row.attribute} of ${name}.`
+        : null
     }
+    if (!state.selectSection(section.id)) return null
     if (!shows(section.id)) state.setScope("all")
-    state.selectSection(section.id)
     state.setClicked({ kind: "section", id: section.id })
     state.requestFit(geometryBounds(section.geometry))
     // Opening clears no filter (it has no Undo): a filter that hides the line
@@ -100,7 +105,8 @@ export function AgentLook({
   }
 
   const make = () => {
-    done({ line: open() })
+    const line = open()
+    if (line !== null) done({ line })
   }
   const opens = look.what !== "view" && look.what !== "why_hidden"
   useMadeOnArrival(change, fresh && opens, recorded, make)

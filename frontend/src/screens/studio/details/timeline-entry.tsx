@@ -37,6 +37,7 @@ export function TimelineEntry({
   found,
   time,
   joined = false,
+  onPoint,
   children,
 }: {
   /** A person set a fact or accepted a found one, the Agent or a tool found one, sections changed, or no one is recorded. */
@@ -65,6 +66,8 @@ export function TimelineEntry({
   time?: string
   /** Another line of the same day follows: the rail runs on to it. */
   joined?: boolean
+  /** Told while the pointer or the focus is on the line, and when it leaves. */
+  onPoint?: (on: boolean) => void
   /** The citations, as link lines. */
   children?: ReactNode
 }) {
@@ -111,7 +114,17 @@ export function TimelineEntry({
     </>
   )
   return (
-    <li className="flex items-start gap-1.5">
+    <li
+      className="flex items-start gap-1.5 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      {...(onPoint && {
+        // Reached by the keyboard too: what it shows is on the map.
+        tabIndex: 0,
+        onPointerEnter: () => onPoint(true),
+        onPointerLeave: () => onPoint(false),
+        onFocus: () => onPoint(true),
+        onBlur: () => onPoint(false),
+      })}
+    >
       <div className="flex w-4 shrink-0 flex-col items-center self-stretch pt-0.5">
         <span className="flex size-4 items-center justify-center rounded-full border bg-background">
           <Icon name={ICON[kind]} className="size-2.5 text-foreground" />

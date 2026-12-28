@@ -169,7 +169,7 @@ export function FilterBuilder() {
       onReset={
         anyFilter
           ? () => {
-              choose(ALL_SECTIONS)
+              if (!choose(ALL_SECTIONS)) return
               setScope("all")
               useStudio.getState().clearFilters()
             }

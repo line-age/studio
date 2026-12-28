@@ -1,6 +1,6 @@
 /*
  * Writing to store. The frontend's one place for store's write shapes: pure
- * builders for each change, and the POST. The Agent service writes too (its
+ * builders for each change, and the request. The Agent service writes too (its
  * proposals, through its own pipeline token); both are checked against
  * store's bundle schema (`bundle.schema.json`, from store's model).
  *
@@ -15,6 +15,7 @@
 import { GAS_WORDS, type NetworkWords } from "@/data/network-words"
 import { z } from "zod"
 
+import type { Geometry } from "../schema"
 import { studioFetch } from "../session"
 
 const bundleAnswer = z.object({ ids: z.record(z.string(), z.unknown()) })
@@ -185,6 +186,13 @@ export function decideMembershipsBundle(
   return { reviews: linkIds.map((link) => ({ link, verdict })) }
 }
 
+/** A section's traced line as a person moved it, and the claim it replaces. */
+export interface MovedLine {
+  sectionId: string
+  claimId: string
+  geometry: Geometry
+}
+
 type WriteErrorKind =
   "unreachable" | "refused" | "decided" | "placed" | "invalid"
 
@@ -236,11 +244,17 @@ export function writeErrorKind(status: number, detail: string): WriteErrorKind {
   return "invalid"
 }
 
-export async function post(path: string, body: unknown): Promise<unknown> {
+export const post = (path: string, body: unknown) => send("POST", path, body)
+
+async function send(
+  method: "POST" | "PATCH",
+  path: string,
+  body: unknown
+): Promise<unknown> {
   let response: Response
   try {
     response = await studioFetch(`${BASE}${path}`, {
-      method: "POST",
+      method,
       headers: {
         "Content-Type": "application/json",
         Accept: "application/json",
@@ -275,6 +289,25 @@ export function claimIdsOf(answer: unknown): string[] {
 
 export function postBundle(bundle: Bundle): Promise<unknown> {
   return post("/bundles", bundle)
+}
+
+/**
+ * Replaces sections' lines together: store takes all of them, or none when
+ * one is no longer the line drawn. Each new line cites the map the one
+ * before it did.
+ */
+export function patchSections(
+  moved: readonly MovedLine[],
+  key: string
+): Promise<unknown> {
+  return send("PATCH", "/sections", {
+    sections: moved.map((m) => ({
+      id: m.sectionId,
+      route: m.geometry,
+      replaces: m.claimId,
+      external_key: { system: SYSTEM, key: `${key}:${m.sectionId}` },
+    })),
+  })
 }
 
 /** A person's own value in place of a claim's: store's correction. */

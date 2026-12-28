@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import sample from "../../public/fixtures/sample.json"
+import { applyChange } from "./changes"
 import { ownDetail } from "./detail"
 import { byDay, recordOf, timeline, UNDATED } from "./history"
 import { parseNetwork } from "./schema"
@@ -122,6 +123,65 @@ describe("recordOf", () => {
 
   it("has nothing of its own for a set", () => {
     expect(recordOf({ kind: "set", id: "all" }, network, ownDetail)).toEqual([])
+  })
+})
+
+describe("a line a person moved", () => {
+  const traced = (details: Parameters<typeof recordOf>[2]) => {
+    const [section] = network.sections
+    const edited = {
+      ...section,
+      addedAt: "2026-11-13",
+      tracedBy: { id: "editor", name: "An Editor" },
+    }
+    return recordOf(
+      { kind: "section", id: section.id },
+      { ...network, sections: [edited] },
+      details
+    ).find((item) => item.verb === "traced")
+  }
+
+  it("is still said to be traced by who traced it first", () => {
+    const by = (firstTracer: string | null) =>
+      traced((s) => ({ ...ownDetail(s)!, firstTracer }))
+    expect(by("A. Tracer")?.who).toBe("A. Tracer")
+    expect(by(null)).toBeDefined()
+    expect(by(null)?.who).toBeUndefined()
+  })
+
+  it("names no tracer until its claims are read", () => {
+    expect(traced(() => null)).toBeDefined()
+    expect(traced(() => null)?.who).toBeUndefined()
+  })
+
+  it("is one entry: who, the new line, and the one it replaced to draw", () => {
+    const [section] = network.sections
+    const geometry = {
+      type: "LineString" as const,
+      coordinates: [
+        [-100, 31],
+        [-99, 32],
+      ] as [number, number][],
+    }
+    const moved = applyChange(
+      network,
+      { kind: "move-lines", moved: [{ sectionId: section.id, geometry }] },
+      "k"
+    )
+    const was = section.claims!.find((c) => c.attribute === "Geometry")!
+    const entries = recordOf(
+      { kind: "section", id: section.id },
+      moved,
+      ownDetail
+    ).filter((item) => item.fact === "Geometry")
+    expect(entries).toHaveLength(1)
+    expect(entries[0]).toMatchObject({
+      who: "You",
+      verb: "set",
+      value: "2 points, traced",
+      replaced: [was.value],
+      replacedLine: section.geometry,
+    })
   })
 })
 

@@ -102,7 +102,9 @@ export function HistoryPanel({
   const entries = useDetails((s) => s.entries)
   const setClicked = useStudio((s) => s.setClicked)
   const setTab = useStudio((s) => s.setRightTab)
+  const drawEarlierLine = useStudio((s) => s.drawEarlierLine)
   const [days, setDays] = useState(DAYS)
+  useEffect(() => () => drawEarlierLine(null), [drawEarlierLine])
   const recorded = of.kind === "section" || of.kind === "pipeline"
   // The sections whose detail the record needs: read when History opens.
   const recordKind = recorded ? of.kind : null
@@ -157,8 +159,7 @@ export function HistoryPanel({
         type="button"
         className="rounded-sm text-left text-link outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
         onClick={() => {
-          setClicked({ kind: "section", id: to.id })
-          setTab("details")
+          if (setClicked({ kind: "section", id: to.id })) setTab("details")
         }}
       >
         {nameOf(to)}
@@ -194,6 +195,11 @@ export function HistoryPanel({
                   found={item.found}
                   time={item.at && item.timed ? timeWords(item.at) : undefined}
                   joined={i < day.entries.length - 1}
+                  onPoint={
+                    item.replacedLine &&
+                    ((on) =>
+                      drawEarlierLine(on ? (item.replacedLine ?? null) : null))
+                  }
                 >
                   {item.citations && <Citations citations={item.citations} />}
                   {item.reading === "loading" && (

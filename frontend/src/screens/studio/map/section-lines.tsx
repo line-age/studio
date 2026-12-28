@@ -48,27 +48,48 @@ export function SectionLines({
   lines,
   litIds,
   colors,
+  editing,
   colouring,
 }: {
   lines: SectionFeature[]
   /** Sections whose line wears the halo; one that is not drawn has none. */
   litIds: ReadonlySet<string>
   colors: MapColors
+  /**
+   * The sections whose geometry is being edited, drawn by the edit and not
+   * here; the rest are faint meanwhile. Null while none is.
+   */
+  editing: ReadonlySet<string> | null
   /** The chat's colours, while they are on. */
   colouring: Colouring | null
 }) {
   const { network } = useStudioData()
   const selected = useStudio((s) => s.selection)
 
-  const sections = useMemo(() => collection(lines), [lines])
+  const sections = useMemo(
+    () =>
+      collection(
+        editing
+          ? lines
+              .filter((f) => !editing.has(f.properties.id))
+              .map((f) => ({
+                ...f,
+                properties: { ...f.properties, faint: true },
+              }))
+          : lines
+      ),
+    [lines, editing]
+  )
   const pointedLines = useMemo(
     () =>
       collection(
         litIds.size === 0
           ? []
-          : lines.filter((f) => litIds.has(f.properties.id))
+          : lines.filter(
+              ({ properties: { id } }) => litIds.has(id) && !editing?.has(id)
+            )
       ),
-    [lines, litIds]
+    [lines, litIds, editing]
   )
 
   // What is selected is drawn blue wherever it is, a hidden pipeline's too. A
@@ -82,7 +103,7 @@ export function SectionLines({
     }
     return collection(
       network.sections
-        .filter((section) => ids.has(section.id))
+        .filter(({ id }) => ids.has(id) && !editing?.has(id))
         .map((section) => ({
           type: "Feature" as const,
           geometry: section.geometry,
@@ -96,7 +117,7 @@ export function SectionLines({
           },
         }))
     )
-  }, [selected, network, colors, colouring])
+  }, [selected, network, colors, colouring, editing])
 
   return (
     <>

@@ -146,7 +146,7 @@ export function AgentWidget({
     if (key === HISTORY) {
       const [id] = sets[key]
       if (!id) return
-      setClicked({ kind: "section", id })
+      if (!setClicked({ kind: "section", id })) return
       setRightTab("history")
       regions?.show("right")
       return

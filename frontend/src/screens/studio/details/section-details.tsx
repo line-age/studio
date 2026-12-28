@@ -8,6 +8,7 @@ import { useSectionDetail } from "@/data/detail-store"
 import { citedCount, valueWords } from "@/data/evidence"
 import { sectionAttributes } from "@/data/fact-catalogue"
 import { entriesOf } from "@/data/facts"
+import { tracedWords } from "@/data/traced-words"
 import type { ClaimValue, Section } from "@/data/schema"
 import { typedError } from "@/data/store/write-edits"
 
@@ -19,6 +20,7 @@ import {
 } from "../panels/section-edits"
 import { useStudioData } from "../studio-data"
 import { useStudio } from "../studio-store"
+import { useEditedLine } from "../map/geometry-edit-session"
 import { useWords } from "../words-context"
 import { emptyWords } from "@/components/empty-words"
 import { AttributeRow } from "@/components/attribute-row"
@@ -69,6 +71,9 @@ export function SectionDetails({ section }: { section: Section }) {
   } | null>(null)
   const openAttribute =
     opened?.sectionId === section.id ? opened.attribute : null
+  // Its points and length follow the edit open on the map, which alone
+  // changes them.
+  const edited = useEditedLine(section.id)
   const pipeline = section.pipelineId
     ? network.pipelines.find((p) => p.id === section.pipelineId)
     : undefined
@@ -107,7 +112,12 @@ export function SectionDetails({ section }: { section: Section }) {
     const entries = claim ? entriesOf(claim) : []
     const open = openAttribute === attribute
     const held = heldValue(section, attribute)
-    const shown = held === null ? null : valueWords(attribute, held)
+    const shown =
+      edited && attribute === "Geometry"
+        ? tracedWords(edited)
+        : held === null
+          ? null
+          : valueWords(attribute, held)
     const kind = factEditKind(attribute, usedValues(network, attribute))
     if (editing?.attribute === attribute) {
       return (

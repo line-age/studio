@@ -232,6 +232,8 @@ describe("toNetwork", () => {
         [1, 10],
       ],
     })
+    // The claim it is, from the same read: what a moved line replaces.
+    expect(section(ID_A).lineClaimId).toMatch(/^route-1931/)
   })
 
   it("shows the year as First seen and leaves Build date Unknown", () => {
@@ -247,7 +249,7 @@ describe("toNetwork", () => {
     expect(claim(ID_B, "Diameter").value).toBe("12 in")
     expect(claim(ID_B, "Diameter").citations[0].quote).toBe('"12 IN."')
     expect(claim(ID_B, "Status").value).not.toBe("operational")
-    expect(claim(ID_B, "Geometry").value).toBe("Traced line")
+    expect(claim(ID_B, "Geometry").value).toBe("2 points, traced")
     expect(claim(ID_A, "Diameter").value).toBeNull()
   })
 
@@ -517,6 +519,100 @@ describe("attributeStoreKey", () => {
 
   it("says null for an attribute store does not know at all", () => {
     expect(attributeStoreKey("Not a real attribute")).toBeNull()
+  })
+})
+
+describe("a line a person moved", () => {
+  const MOVED = {
+    type: "LineString",
+    coordinates: [
+      [-101.2, 31.4],
+      [-101, 31.5],
+      [-100.8, 31.6],
+    ],
+  }
+
+  it("reads as its points, with the line it replaced", () => {
+    const [feature] = storeFeatures().filter((f) => f.id === ID_B)
+    const route = feature.claims.find((c) => c.attribute_key === "route")!
+    const replacement = {
+      ...route,
+      id: "route-moved",
+      value_geom: MOVED,
+      asserted_by_name: "Sample Person",
+      asserted_by_kind: "person",
+    }
+    const was = {
+      ...route,
+      status: "rejected",
+      reviews: [{ verdict: "correct", replaced_by_claim_id: "route-moved" }],
+    }
+    const detail = toDetail(
+      { ...feature, claims: [was, replacement] },
+      { proposedEnds: [] }
+    )
+    const row = detail.claims.find((c) => c.attribute === "Geometry")!
+    expect(row).toMatchObject({ id: "route-moved", value: "3 points, traced" })
+    expect(row.entries).toMatchObject([
+      {
+        setBy: "Sample Person",
+        replaced: ["2 points, traced"],
+        replacedLine: was.value_geom,
+      },
+    ])
+  })
+
+  it("keeps who traced it first, however often it was moved since", () => {
+    const [feature] = storeFeatures().filter((f) => f.id === ID_B)
+    const route = feature.claims.find((c) => c.attribute_key === "route")!
+    const line = (
+      id: string,
+      name: string,
+      replacedBy?: string,
+      kind = "person"
+    ) => ({
+      ...route,
+      id,
+      asserted_by_name: name,
+      asserted_by_kind: kind,
+      status: replacedBy ? "rejected" : "accepted",
+      reviews: replacedBy
+        ? [{ verdict: "correct", replaced_by_claim_id: replacedBy }]
+        : [],
+    })
+    const tracer = (claims: (typeof route)[]) =>
+      toDetail({ ...feature, claims }, { proposedEnds: [] }).firstTracer
+    const moves = [
+      line("r3", "Second Editor"),
+      line("r2", "First Editor", "r3"),
+    ]
+    expect(tracer([...moves, line("r1", "A. Tracer", "r2")])).toBe("A. Tracer")
+    expect(tracer([line("r1", "A. Tracer")])).toBe("A. Tracer")
+    expect(
+      tracer([...moves, line("r1", "import", "r2", "pipeline")])
+    ).toBeNull()
+    expect(tracer([])).toBeNull()
+  })
+
+  it("counts the points of every part of a line in parts", () => {
+    const [row] = storeRows().filter((r) => r.section_id === ID_B)
+    const parts = [
+      MOVED.coordinates,
+      [
+        [-100, 31],
+        [-99, 31],
+      ],
+    ]
+    const { sections } = toSummary("Gas network", [
+      {
+        ...row,
+        whole_route: null,
+        geometry: { type: "MultiLineString", coordinates: parts },
+      },
+    ])
+    expect(
+      sections[0].values.find((v) => v.attribute === "Geometry")?.value
+    ).toBe("5 points, traced")
   })
 })
 

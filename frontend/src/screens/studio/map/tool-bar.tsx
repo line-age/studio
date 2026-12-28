@@ -50,16 +50,23 @@ function NotYet({ icon, label }: { icon: IconName; label: string }) {
  * tool in hand with the chevron to change it (Select, Lasso), then comment;
  * tools in the map's one size system (`map-control.ts`). Bookmark, Undo and
  * Redo are left out while nothing stands behind them (the owner,
- * 2026-12-13). Comment is drawn and not built yet: it shows in the normal
+ * 2026-12-13). Edit geometry stands between them for one section whose map
+ * can be shown; editing puts its own bar here (`geometry-edit-bar.tsx`). Comment is drawn and not built yet: it shows in the normal
  * icon colour, says so in its tooltip and does nothing.
  */
 export function ToolBar({
   tool,
   onToolChange,
+  onEditGeometry,
 }: {
   /** The tool in hand. */
   tool: MapTool
   onToolChange: (tool: MapTool) => void
+  /**
+   * Edits the geometry of the one section selected. Left out, the tool is
+   * not in the bar: nothing, several, or one whose map cannot be shown.
+   */
+  onEditGeometry?: (fromKeyboard: boolean) => void
 }) {
   const current = TOOLS[tool]
   return (
@@ -111,6 +118,15 @@ export function ToolBar({
           </DropdownMenuRadioGroup>
         </DropdownMenuContent>
       </DropdownMenu>
+      {onEditGeometry && (
+        <IconButton
+          label="Edit geometry"
+          onClick={(event) => onEditGeometry(event.detail === 0)}
+          className={cn(MAP_BUTTON, "text-foreground")}
+        >
+          <Icon name="edit-geometry" />
+        </IconButton>
+      )}
       <NotYet icon="comment" label="Comment" />
     </div>
   )

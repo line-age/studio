@@ -364,7 +364,7 @@ function useGoToSection() {
   const { show } = useRegionActions()
   return (section: ListedSection) => {
     const s = useStudio.getState()
-    s.selectSection(section.id)
+    if (!s.selectSection(section.id)) return
     s.setClicked({ kind: "section", id: section.id })
     s.requestFit(geometryBounds(section.geometry))
     show("right")
