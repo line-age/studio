@@ -562,6 +562,38 @@ describe("a line a person moved", () => {
     ])
   })
 
+  it("keeps who traced it first, however often it was moved since", () => {
+    const [feature] = storeFeatures().filter((f) => f.id === ID_B)
+    const route = feature.claims.find((c) => c.attribute_key === "route")!
+    const line = (
+      id: string,
+      name: string,
+      replacedBy?: string,
+      kind = "person"
+    ) => ({
+      ...route,
+      id,
+      asserted_by_name: name,
+      asserted_by_kind: kind,
+      status: replacedBy ? "rejected" : "accepted",
+      reviews: replacedBy
+        ? [{ verdict: "correct", replaced_by_claim_id: replacedBy }]
+        : [],
+    })
+    const tracer = (claims: (typeof route)[]) =>
+      toDetail({ ...feature, claims }, { proposedEnds: [] }).firstTracer
+    const moves = [
+      line("r3", "Second Editor"),
+      line("r2", "First Editor", "r3"),
+    ]
+    expect(tracer([...moves, line("r1", "A. Tracer", "r2")])).toBe("A. Tracer")
+    expect(tracer([line("r1", "A. Tracer")])).toBe("A. Tracer")
+    expect(
+      tracer([...moves, line("r1", "import", "r2", "pipeline")])
+    ).toBeNull()
+    expect(tracer([])).toBeNull()
+  })
+
   it("counts the points of every part of a line in parts", () => {
     const [row] = storeRows().filter((r) => r.section_id === ID_B)
     const parts = [

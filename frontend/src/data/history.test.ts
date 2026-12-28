@@ -127,6 +127,33 @@ describe("recordOf", () => {
 })
 
 describe("a line a person moved", () => {
+  const traced = (details: Parameters<typeof recordOf>[2]) => {
+    const [section] = network.sections
+    const edited = {
+      ...section,
+      addedAt: "2026-11-13",
+      tracedBy: { id: "editor", name: "An Editor" },
+    }
+    return recordOf(
+      { kind: "section", id: section.id },
+      { ...network, sections: [edited] },
+      details
+    ).find((item) => item.verb === "traced")
+  }
+
+  it("is still said to be traced by who traced it first", () => {
+    const by = (firstTracer: string | null) =>
+      traced((s) => ({ ...ownDetail(s)!, firstTracer }))
+    expect(by("A. Tracer")?.who).toBe("A. Tracer")
+    expect(by(null)).toBeDefined()
+    expect(by(null)?.who).toBeUndefined()
+  })
+
+  it("names no tracer until its claims are read", () => {
+    expect(traced(() => null)).toBeDefined()
+    expect(traced(() => null)?.who).toBeUndefined()
+  })
+
   it("is one entry: who, the new line, and the one it replaced to draw", () => {
     const [section] = network.sections
     const geometry = {

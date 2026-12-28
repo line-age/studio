@@ -134,6 +134,7 @@ interface Detail {
   claims: Claim[]
   proposedEnds: ProposedEnd[]
   links: SectionLink[]
+  firstTracer: string | null
 }
 
 /** The attributes Studio lists for a section, in order, and store's key for each. */
@@ -997,7 +998,34 @@ export function toDetail(
     }
   })
 
-  return { claims, proposedEnds, links: sectionLinksOf(feature, isSection) }
+  return {
+    claims,
+    proposedEnds,
+    links: sectionLinksOf(feature, isSection),
+    firstTracer: firstTracerOf(feature.claims),
+  }
+}
+
+function firstTracerOf(claims: readonly StoreClaim[]): string | null {
+  const seen = new Set<StoreClaim>()
+  let route = acceptedOf(claims, "route").at(0)
+  while (route && !seen.has(route)) {
+    seen.add(route)
+    const { id } = route
+    const before = claims.find(
+      (c) =>
+        id != null &&
+        c.attribute_key === "route" &&
+        (c.reviews ?? []).some(
+          (r) => r.verdict === "correct" && r.replaced_by_claim_id === id
+        )
+    )
+    if (!before) break
+    route = before
+  }
+  return route?.asserted_by_kind === "person"
+    ? (route.asserted_by_name ?? null)
+    : null
 }
 
 /** Store's relation between two sections, as each end reads it. */

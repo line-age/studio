@@ -735,6 +735,7 @@ export const sectionDetailSchema = z.object({
   proposedEnds: z.array(proposedEnd),
   /** Links to other sections; the sample has none. */
   links: z.array(sectionLink).optional(),
+  firstTracer: z.string().min(1).nullable().optional(),
 })
 
 export type SectionDetail = z.infer<typeof sectionDetailSchema>

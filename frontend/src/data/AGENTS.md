@@ -71,7 +71,9 @@ Paths are written as in `frontend/AGENTS.md`: `src/...` is from `frontend/`; a b
   the trace file, so it is kept apart as `file`. It never changes a section because of
   an end store only proposes. In the list the one person named is a section's tracer
   (the owner, 2026-11-19); a section's detail names who found, accepted or set each
-  claim, for Details and History only (`ClaimEntry`; the owner, 2026-11-29); the proposer
+  claim, for Details and History only (`ClaimEntry`; the owner, 2026-11-29), and who traced
+  the line first (`firstTracer`), since store's `traced_by` is whoever drew the line that
+  holds now; the proposer
   of a link is kept only when it is a tool. Keep it pure and test it with invented
   answers (`src/test/store-payloads.ts`, `src/test/fact-payloads.ts`).
 - A section's facts (studio#21; plan
