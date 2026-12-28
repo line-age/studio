@@ -28,7 +28,7 @@ const isTool = (value: unknown): value is MapTool =>
 
 /**
  * A tool drawn in the bar with nothing behind it yet: in the bar's normal
- * icon colour, as Figma draws it, saying so in its tooltip and name.
+ * icon colour, saying so in its tooltip and name.
  */
 function NotYet({ icon, label }: { icon: IconName; label: string }) {
   return (
@@ -46,7 +46,7 @@ function NotYet({ icon, label }: { icon: IconName; label: string }) {
 }
 
 /**
- * The bar that floats at the foot of the map (Figma ToolBar, `6:236`): the
+ * The bar that floats at the foot of the map: the
  * tool in hand with the chevron to change it (Select, Lasso), then comment;
  * tools in the map's one size system (`map-control.ts`). Bookmark, Undo and
  * Redo are left out while nothing stands behind them (the owner,

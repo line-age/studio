@@ -4,7 +4,7 @@ import { expect, fn, screen } from "storybook/test"
 import { TopBar } from "./top-bar"
 
 /**
- * The top bar with the network select (Figma section 31, `587:24984`): the
+ * The top bar with the network select: the
  * network in force is always named, and the menu lists the networks that
  * have sections.
  */

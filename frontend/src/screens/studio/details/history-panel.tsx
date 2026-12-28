@@ -77,7 +77,7 @@ function CitationRow({
 }
 
 /**
- * The right panel's History (Figma HistoryPanel `8:769`; R16): who changed
+ * The right panel's History (R16): who changed
  * what, and when, about the thing Details reads, newest first and grouped
  * by day. For a section, and for a pipeline with its sections, it holds
  * every claim the data has, as the claim records who found, set or

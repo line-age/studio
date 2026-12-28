@@ -18,7 +18,7 @@ const TABS = ["owner", "size", "first_seen"] as const
 /**
  * Told to colour the map (KTD9, R18): by a fact, or one set in a colour of
  * its own. Made once when the answer arrives; then a live control in the
- * chat (Figma `121:105`): Colour by, with a tab per fact, or Colour a set,
+ * chat: Colour by, with a tab per fact, or Colour a set,
  * with its colours and fading. Each change is made at once, with no model,
  * and only this person's map changes, until Undo, Reset, a reload or the
  * next colouring. Once the view moves on, it is a line. Every sentence is

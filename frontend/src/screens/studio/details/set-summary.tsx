@@ -58,9 +58,9 @@ function firstSeenWords(
 }
 
 /**
- * What a set of sections says, one line per attribute (Figma `429:5360`,
- * design 1). How many they are and how long stand in the heading above, or
- * in the group's own title and figure for a pipeline's sections.
+ * What a set of sections says, one line per attribute (design 1). How many they
+ * are and how long stand in the heading above, or in the group's own title and
+ * figure for a pipeline's sections.
  */
 export function SectionsSummary({
   title,

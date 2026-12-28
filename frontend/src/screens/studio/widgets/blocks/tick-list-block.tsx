@@ -2,7 +2,7 @@ import { Checkbox } from "@/components/ui/checkbox"
 import type { BlockOf } from "@/data/agent/widget-spec"
 
 /**
- * Rows to tick, each with what it is and a note (Figma `122:291`, "Places
+ * Rows to tick, each with what it is and a note ("Places
  * along the line"): the places a search will use. Ticking changes only what
  * is used next.
  */

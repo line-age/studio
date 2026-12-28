@@ -14,7 +14,7 @@ import { StudioScreen } from "./studio-screen"
 import { useCamera, useStudio } from "./studio-store"
 
 /*
- * The Agent sets the view (Figma section 33; plan 2026-12-06-004), through
+ * The Agent sets the view (plan 2026-12-06-004), through
  * the screen: a question tells the Agent what the screen shows; an answer
  * that arrives with a change to the view told for is made at once; one the
  * thread already held never is. On the invented test network.

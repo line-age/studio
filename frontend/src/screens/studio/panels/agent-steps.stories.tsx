@@ -6,10 +6,10 @@ import type { AgentStep } from "@/data/agent/answer"
 import { AgentSteps } from "./agent-steps"
 
 /**
- * What the Agent did for an answer (Figma section 13, the chain of thought):
+ * What the Agent did for an answer (the chain of thought):
  * open while it works, folded once done. A search's own lines (up to 40, the
  * Agent's CITE_STEPS) are on the search card; here they are one line that
- * points there (Figma section 32, board A). Invented data.
+ * points there. Invented data.
  */
 
 const reads: AgentStep[] = [
@@ -52,7 +52,7 @@ type Story = StoryObj<typeof meta>
 
 /** While it reads: the working line, with the step under way. */
 export const Reading: Story = {
-  // Token question for Figma: "esc to cancel" is text/off, under AA.
+  // Token question: "esc to cancel" is text/off, under AA.
   parameters: { a11y: { test: "todo" } },
   args: {
     steps: [reads[0], { text: "Writing the answer", done: false }],
@@ -75,7 +75,7 @@ export const Done: Story = {
 
 /** A long search under way: one working line, counting cite's steps. */
 export const Searching: Story = {
-  // Token question for Figma: "esc to cancel" is text/off, under AA.
+  // Token question: "esc to cancel" is text/off, under AA.
   parameters: { a11y: { test: "todo" } },
   args: { steps: searching, working: true },
   play: async ({ canvas }) => {
@@ -102,7 +102,7 @@ export const Searched: Story = {
 
 /** A step that names its tool: the working line is the tool's words and icon. */
 export const ToolRunning: Story = {
-  // Token question for Figma: "esc to cancel" is text/off, under AA.
+  // Token question: "esc to cancel" is text/off, under AA.
   parameters: { a11y: { test: "todo" } },
   args: {
     steps: [
@@ -131,9 +131,9 @@ export const ToolDone: Story = {
   },
 }
 
-/** Two tools asked for at once: the plan, then "Planning 2 steps" (Figma `127:667`). */
+/** Two tools asked for at once: the plan, then "Planning 2 steps". */
 export const Planning: Story = {
-  // Token question for Figma: "esc to cancel" is text/off, under AA.
+  // Token question: "esc to cancel" is text/off, under AA.
   parameters: { a11y: { test: "todo" } },
   args: {
     steps: [
@@ -167,7 +167,7 @@ export const Planning: Story = {
 /** Step 2 running: step 1 ticked off and left its line; the working line is last. */
 export const PlanStepTwo: Story = {
   name: "Plan, step 2 running",
-  // Token question for Figma: "esc to cancel" is text/off, under AA.
+  // Token question: "esc to cancel" is text/off, under AA.
   parameters: { a11y: { test: "todo" } },
   args: {
     steps: [
@@ -187,7 +187,7 @@ export const PlanStepTwo: Story = {
 
 /** A tool that failed: the red cross, and that nothing was changed. */
 export const ToolFailed: Story = {
-  // Token question for Figma: "esc to cancel" is text/off, under AA.
+  // Token question: "esc to cancel" is text/off, under AA.
   parameters: { a11y: { test: "todo" } },
   args: {
     steps: [
@@ -205,7 +205,7 @@ export const ToolFailed: Story = {
   },
 }
 
-/** The answer came: the plan stays above it, folded as "2 steps, done" (Figma `127:667`). */
+/** The answer came: the plan stays above it, folded as "2 steps, done". */
 export const PlanDone: Story = {
   name: "Plan, done",
   args: {

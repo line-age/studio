@@ -4,8 +4,8 @@ import { expect } from "storybook/test"
 import { Badge } from "./badge"
 
 /**
- * shadcn's Badge, base-nova, with Lineage's state colours (Figma `Badge`,
- * `58:228`). A state colour always carries its word inside.
+ * shadcn's Badge, base-nova, with Lineage's state colours. A
+ * state colour always carries its word inside.
  */
 const meta = {
   title: "Labels/Badge",
@@ -53,7 +53,7 @@ export const ShadcnVariants: Story = {
 /** Lineage's four state colours, each with its word. */
 export const StateColours: Story = {
   name: "State colours",
-  // Token question for Figma: note's foreground on its subtle fill is 4.32:1
+  // Token question: note's foreground on its subtle fill is 4.32:1
   // at 12px, under AA 4.5:1 (`state/note-foreground` on `state/note-subtle`).
   parameters: { a11y: { test: "todo" } },
   render: () => (

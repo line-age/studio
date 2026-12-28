@@ -222,7 +222,7 @@ export function moveLinesBundle(
 type WriteErrorKind =
   "unreachable" | "refused" | "decided" | "placed" | "invalid"
 
-/** What every failed save says first (Figma `471:17432`). */
+/** What every failed save says first. */
 export const NOT_SAVED = "Couldn't save. Nothing was changed."
 
 /** Why, in plain words: nothing a person reads names store. */

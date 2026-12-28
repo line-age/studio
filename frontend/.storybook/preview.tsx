@@ -24,7 +24,7 @@ const WIDTHS = {
 export type StoryWidth = keyof typeof WIDTHS
 
 const preview: Preview = {
-  // A docs page per component: its props and every story, beside Figma.
+  // A docs page per component: its props and every story.
   tags: ["autodocs"],
   loaders: [() => loadStateOutlines()],
   // The app's one light theme, at the width the story asks for.
@@ -55,7 +55,7 @@ const preview: Preview = {
           ["Theme", "Icon"],
           "Buttons",
           ["All buttons", "Button", "IconButton"],
-          "Inputs",
+          "Forms",
           "Menus and pop-ups",
           "Labels",
           "Feedback",

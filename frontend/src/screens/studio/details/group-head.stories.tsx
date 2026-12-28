@@ -3,7 +3,7 @@ import { expect, waitFor } from "storybook/test"
 
 import { GroupHead } from "./group-head"
 
-/** Heads a group of rows in Details and folds it (Figma `8:415`). */
+/** Heads a group of rows in Details and folds it. */
 const meta = {
   title: "Studio/Details/GroupHead",
   component: GroupHead,

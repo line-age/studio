@@ -18,7 +18,7 @@ export function confidenceWords(confidence: number): string {
 }
 
 /**
- * What Accept will do with the ticked rows (Figma `132:647`): a value store
+ * What Accept will do with the ticked rows: a value store
  * lacks or holds otherwise is saved, cited to this page; a value store holds
  * already gains this page as a source. The foot's line and the button's
  * count both come from here.

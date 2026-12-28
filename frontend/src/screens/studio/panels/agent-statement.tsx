@@ -35,7 +35,7 @@ export const ProposeFinding = createContext<
 >(null)
 
 /*
- * One statement of an answer (Figma section 13). Each kind of thing has its
+ * One statement of an answer. Each kind of thing has its
  * own look, so none is taken for another:
  *  - the kind, when it is not a claim: a grey prefix ("Inferred", "Lead,
  *    not in store"), with what it means on hover where the word is not enough;

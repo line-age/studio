@@ -13,7 +13,7 @@ const isArrow = (key: string): key is Arrow =>
   ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(key)
 
 /**
- * A dot on the line being edited (Figma PointHandle, `519:4179`): large for a
+ * A dot on the line being edited: large for a
  * point, small between two for a new one, bigger with a halo while held, and
  * hollow with a halo while it has the focus, which is what Delete and the
  * arrows act on. A 24 target round a dot of 14 or 9.

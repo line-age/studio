@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button"
 
 import { ChooseOrAdd } from "./choose-or-add"
 
-/** Choose a value, or type a new one to add it (Figma ChooseOrAdd, `13:1525`). */
+/** Choose a value, or type a new one to add it. */
 const meta = {
   title: "Studio/Table/ChooseOrAdd",
   component: ChooseOrAdd,

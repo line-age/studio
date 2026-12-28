@@ -2,14 +2,14 @@ import type { Meta, StoryObj } from "@storybook/react-vite"
 
 import { Kbd, KbdGroup } from "./kbd"
 
-/** shadcn's Kbd, base-nova (Figma `Kbd`, `58:3`). A key to press. */
+/** shadcn's Kbd, base-nova. A key to press. */
 const meta = {
   title: "Labels/Kbd",
   component: Kbd,
   args: { children: "Tab" },
   parameters: {
     width: "fit",
-    // Token question for Figma: `muted-foreground` on `muted` at 12px is
+    // Token question: `muted-foreground` on `muted` at 12px is
     // under AA 4.5:1.
     a11y: { test: "todo" },
   },

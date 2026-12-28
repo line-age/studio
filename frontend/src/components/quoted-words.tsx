@@ -1,5 +1,5 @@
 /**
- * What a lead or a finding opens to (Figma QuotedWords, `15:1478`): the
+ * What a lead or a finding opens to: the
  * source's own words, then where they are and how sure the search is.
  */
 export function QuotedWords({

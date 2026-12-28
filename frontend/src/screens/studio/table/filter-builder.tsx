@@ -31,7 +31,7 @@ import { SetFilterLine } from "./set-filter-line"
 import { useShownSections } from "./use-shown-sections"
 
 /*
- * The table's filter (Figma Table / filter open, `13:1405`), wired to the
+ * The table's filter, wired to the
  * store's rows: the left list's choice first, as a row a cross puts back on
  * All sections; then each row, applied once whole; then the group of rows
  * of which any one is enough, when the Agent made one. Asking the Agent puts words in its box and

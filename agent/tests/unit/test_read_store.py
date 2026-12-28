@@ -1,4 +1,4 @@
-"""Reading store (Figma `122:140`, board 3): a section's card, each fact as its row shows
+"""Reading store: a section's card, each fact as its row shows
 it with its sources, drawn when the person asks about the section as a whole; and the
 sections a fact's value finds ("owned by X") as a table with Select and Show all. Code
 builds both; the model never writes a value or a number of them. On the invented world."""

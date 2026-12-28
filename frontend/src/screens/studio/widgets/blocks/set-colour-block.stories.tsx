@@ -13,7 +13,7 @@ const block = COLOUR_A_SET.blocks[0] as Extract<
 >
 
 /**
- * One set in a colour of its own (Figma `121:185`). Inside the Colour a set
+ * One set in a colour of its own. Inside the Colour a set
  * widget's body; invented data.
  */
 const meta = {

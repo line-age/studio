@@ -76,8 +76,8 @@ function PageRow({ page }: { page: JournalPage }) {
 }
 
 /**
- * The pages of our journals a search listed, folded, the best first (Figma
- * `132:433`). Each mentions the name or a town: where to look, never evidence.
+ * The pages of our journals a search listed, folded, the best first. Each
+ * mentions the name or a town: where to look, never evidence.
  */
 export function JournalPages({
   pages,

@@ -13,8 +13,7 @@ import {
 } from "./map-control"
 
 /**
- * The bar in the ToolBar's place while a section's geometry is edited (Figma
- * ToolBar "editing", `519:4179`): Undo, Redo, Cancel, Save and nothing else
+ * The bar in the ToolBar's place while a section's geometry is edited: Undo, Redo, Cancel, Save and nothing else
  * (the owner, 2026-12-27). While a save runs none of them does anything.
  */
 export function GeometryEditBar({

@@ -11,7 +11,7 @@ import {
 
 /**
  * The Columns button's menu: every column with a tick for the ones shown.
- * Not drawn in Figma; built from its MenuItem and Checkbox. Unticking hides
+ * Unticking hides
  * a column, ticking brings it back.
  */
 export function ColumnsMenu({

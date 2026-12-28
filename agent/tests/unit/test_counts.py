@@ -280,7 +280,7 @@ def test_a_count_keeps_its_select_button(world):
     assert [s.kind for s in said.statements] == ["answer", "view_change"]
 
 
-# The foot (Figma `118:3`) ----------------------------------------------------------------
+# The foot --------------------------------------------------------------------------------
 
 
 def test_bars_stand_upright_when_every_name_is_short_and_lie_down_when_one_is_long():

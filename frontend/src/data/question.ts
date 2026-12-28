@@ -390,7 +390,7 @@ export const STARTERS = {
   say: "What is known about this?",
   unknown: "Why is this Unknown?",
   proposed: "What is proposed here, and why?",
-  // What code works out around a section, and the leads it finds (Figma section 13).
+  // What code works out around a section, and the leads it finds.
   surrounds: "What surrounds this section?",
   lookFor: "What could we look for here?",
 } as const

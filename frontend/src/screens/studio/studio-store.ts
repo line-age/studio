@@ -33,7 +33,7 @@ import { keysOf } from "@/lib/records"
 export type LayerId = "proposed" | "faint"
 
 /**
- * The change being made in a modal (Figma section 20): which modal, and on
+ * The change being made in a modal: which modal, and on
  * what. One at a time; null while none is open. Not in the URL.
  */
 export type Editing =
@@ -68,7 +68,7 @@ export interface FitRequest {
 export type { AgentAttachment }
 
 /**
- * A change to the view the Agent's chat made (Figma section 33): which
+ * A change to the view the Agent's chat made: which
  * answer made it, and the view before it, for that answer's Undo.
  */
 export interface ChatView {
@@ -436,7 +436,7 @@ export interface StudioState {
   mapViewOff: boolean
   leaveOutMapView: () => void
   /**
-   * Pick on the map (Figma `122:291`): while on, a click on a section adds it
+   * Pick on the map: while on, a click on a section adds it
    * to the question being written, or takes it off, and selects nothing.
    */
   agentPicking: boolean

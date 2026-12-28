@@ -6,7 +6,7 @@ import type { Section } from "@/data/schema"
 
 /**
  * One claim waiting for review, as a row of the table while "Waiting for
- * review" is on (Figma `224:1508`, frame E).
+ * review" is on.
  */
 interface WaitingRow {
   key: string

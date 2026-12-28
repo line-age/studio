@@ -14,7 +14,7 @@ const ICON: Record<
 }
 
 /**
- * One line in History (Figma TimelineEntry, `8:584`): a round icon on a
+ * One line in History: a round icon on a
  * rail that joins it to the next line of the day, one sentence (who, the
  * verb in grey, the fact, the thing), the value under it where there is
  * one, with its period, what it replaced and who found it,

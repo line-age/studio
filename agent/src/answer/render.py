@@ -1063,7 +1063,7 @@ def _edit_offer(draft: DraftStatement, read: "Read") -> Statement:
     if rule.get("value_type") == "enum" and value not in rule["enum_values"]:
         raise Unfillable(f"{value} is not a value of {draft.attribute}")
     names = ", ".join(feature_name(f) for f in features)
-    # A line with one button (Figma section 36, board B): what is filled in, then
+    # A line with one button: what is filled in, then
     # what the person does in the window, in grey under it.
     text = f"I filled in the Edit form: {draft.attribute.replace('_', ' ')} {value} for {names}."
     note = "Open it, check it, add the source and save. Nothing is changed until you save."

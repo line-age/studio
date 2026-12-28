@@ -3,7 +3,7 @@ import { expect, fn } from "storybook/test"
 
 import { PointHandle } from "./point-handle"
 
-/** A dot on the line being edited (Figma PointHandle, `519:4179`). */
+/** A dot on the line being edited. */
 const meta = {
   title: "Studio/Map/PointHandle",
   component: PointHandle,

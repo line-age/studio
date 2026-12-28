@@ -1,8 +1,7 @@
 import type { ReactNode } from "react"
 
 /**
- * A refusal on the sign-in form, in plain words in a grey block (Figma
- * "notice", `24:2615`): what happened, then what to do. A failure is
+ * A refusal on the sign-in form, in plain words in a grey block: what happened, then what to do. A failure is
  * announced as an alert; not being in a team is said, not alarmed.
  */
 export function SignInMessage({

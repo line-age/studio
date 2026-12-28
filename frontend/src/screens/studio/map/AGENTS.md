@@ -18,8 +18,8 @@ Paths: `src/...` is from `frontend/`; any other path (`panels/`, `map/`, `table/
 - When a click opens a panel, the place clicked stays under the pointer, or moves just
   far enough to stay on the map (`map/keep-in-view.ts`).
 - Lines are at full width from zoom 7 and thin evenly to half at zoom 4, so a whole
-  network can be read; heavy stays twice thin. Not in Figma yet.
-- The map key (`map/map-key.tsx`, Figma `239:10993`) has four rows: in a pipeline (heavy),
+  network can be read; heavy stays twice thin.
+- The map key (`map/map-key.tsx`) has four rows: in a pipeline (heavy),
   in no pipeline (thin), a fact is Unknown (dotted) and Proposed (purple, dashed), then
   the chat's colours while there are any. Weight says placement and colour never does; the
   widths are `LINE_WIDTH` in `map/map-line.tsx`, read by the map and its key.
@@ -62,7 +62,7 @@ Paths: `src/...` is from `frontend/`; any other path (`panels/`, `map/`, `table/
   `map/studio-map.tsx`. A layer added once the map is open goes on top of them all, unless
   it says which one it goes under (`beforeId`).
 - A section's geometry is edited on the map only, never in Details (the owner,
-  2026-12-27; Figma `519:3803`). "Edit geometry" (the tool bar, the selection bar's menu)
+  2026-12-27). "Edit geometry" (the tool bar, the selection bar's menu)
   shows for one selected section whose traced map has a scan (`map/traced-map.ts`).
   - One bar in the ToolBar's place: Undo, Redo, Cancel, Save, nothing else. What a person
     needs to know is one line at the top of the map (`map/geometry-edit-bar.tsx`); saved,

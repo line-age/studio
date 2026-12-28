@@ -3,7 +3,7 @@ import { expect, fn } from "storybook/test"
 
 import { GeometryEditBar } from "./geometry-edit-bar"
 
-/** The bar while a section's geometry is edited (Figma, `519:4179`). */
+/** The bar while a section's geometry is edited. */
 const meta = {
   title: "Studio/Map/GeometryEditBar",
   component: GeometryEditBar,

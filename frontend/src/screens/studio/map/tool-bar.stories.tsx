@@ -7,7 +7,7 @@ import { controlled } from "@/test/controlled"
 import type { MapTool } from "../studio-store"
 import { ToolBar } from "./tool-bar"
 
-/** The bar at the foot of the map (Figma ToolBar, `6:236`). */
+/** The bar at the foot of the map. */
 const meta = {
   title: "Studio/Map/ToolBar",
   component: ToolBar,

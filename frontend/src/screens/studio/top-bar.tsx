@@ -19,7 +19,7 @@ import { AccountMenu } from "./account/account-menu"
 import { HELP_BUTTON_ID } from "./help/help-store"
 
 /*
- * The dark bar across the top (Figma TopBar, `4:97`): the app's tile, the
+ * The dark bar across the top: the app's tile, the
  * Agent button, the network in force, then who is using Studio (the
  * Avatar, on every data source) and Help. The
  * trail is on the bar above the map, the only trail on the screen. Help is a
@@ -61,7 +61,7 @@ interface AgentToggle {
 const nameOf = (key: string) => wordsOf({ network: key }).name
 
 /**
- * The network in force (Figma NetworkSelect, `4:70`). It always names the
+ * The network in force. It always names the
  * network; it lists only networks that have sections, so with one it opens
  * to that one, ticked.
  */
@@ -94,7 +94,7 @@ function NetworkSelect({ current, offered, onPick, disabled }: NetworkChoice) {
 }
 
 /**
- * The Agent button (Figma AgentButton, `4:65`): the sparkle and "Agent". It
+ * The Agent button: the sparkle and "Agent". It
  * is pressed while the Agent is open; closed, the sparkle twinkles while the
  * Agent works. Its dot says something waits there.
  */

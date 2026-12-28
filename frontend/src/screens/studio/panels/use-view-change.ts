@@ -7,7 +7,7 @@ import type { Said } from "../view-change"
 import { AgentCards } from "./agent-cards"
 
 /**
- * What every change to the view the Agent sent shares (Figma section 33):
+ * What every change to the view the Agent sent shares:
  * what this visit or the thread says came of it, and the ways to say it was
  * made or undone. What was made is recorded in the thread, so the line
  * reads the same after a reload, where it is past: Undo lives in this visit.
