@@ -476,30 +476,27 @@ describe("editing the ticked sections", { timeout: 30_000 }, () => {
     expect(table.getByText("2 of 5")).toBeVisible()
   })
 
-  it("opens the right panel only on Edit, and Clear selects nothing", async () => {
+  it("opens the right panel on the first tick, follows the ticks, and Clear selects nothing", async () => {
     const { user, table } = await openTable()
-    await user.click(
-      table.getByRole("checkbox", { name: "Select Alder to Birch" })
-    )
-    await user.click(
-      table.getByRole("checkbox", { name: "Select Birch to Cedar" })
-    )
-    expect(screen.queryByRole("tabpanel", { name: "Details" })).toBeNull()
-    await user.click(table.getByRole("button", { name: "Edit" }))
+    const tick = (name: string) =>
+      user.click(table.getByRole("checkbox", { name: `Select ${name}` }))
+    await tick("Alder to Birch")
+    expect(details().getByText("Alder to Birch")).toBeVisible()
+    await tick("Birch to Cedar")
     expect(details().getByText("2 sections")).toBeVisible()
     await user.click(table.getByRole("button", { name: "Clear" }))
     expect(table.getByText("5 of 5")).toBeVisible()
-    expect(table.queryByRole("button", { name: "Edit" })).toBeNull()
   })
 
-  it("opens the section itself when one is ticked", async () => {
+  it("leaves the right panel shut once a person closes it", async () => {
     const { user, table } = await openTable()
-    await user.click(
-      table.getByRole("checkbox", { name: "Select Alder to Birch" })
-    )
-    await user.click(table.getByRole("button", { name: "Edit" }))
-    expect(useStudio.getState().clicked).toEqual({ kind: "section", id: "s-1" })
-    expect(details().getByText("Alder to Birch")).toBeVisible()
+    const tick = (name: string) =>
+      user.click(table.getByRole("checkbox", { name: `Select ${name}` }))
+    await tick("Alder to Birch")
+    await user.click(screen.getByRole("button", { name: "Details" }))
+    await tick("Birch to Cedar")
+    await tick("Birch to Cedar")
+    expect(screen.queryByRole("tabpanel", { name: "Details" })).toBeNull()
   })
 
   it("says what each value becomes, and leaves a section that says it already", async () => {
@@ -515,8 +512,10 @@ describe("editing the ticked sections", { timeout: 30_000 }, () => {
     set("s-3", null)
     load.network = network
     const { user, table } = await openTable()
-    act(() => useStudio.getState().select(["s-1", "s-2", "s-3"]))
-    await user.click(table.getByRole("button", { name: "Edit" }))
+    for (const id of ["s-1", "s-2", "s-3"]) {
+      const name = network.sections.find((s) => s.id === id)?.name
+      await user.click(table.getByRole("checkbox", { name: `Select ${name}` }))
+    }
     await user.click(details().getByRole("button", { name: /^Diameter:/ }))
     await user.type(
       details().getByRole("spinbutton", { name: "Diameter" }),

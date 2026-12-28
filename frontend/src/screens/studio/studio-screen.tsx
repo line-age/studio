@@ -377,12 +377,12 @@ function useRegionState() {
   }>({ region: "list", selection, kept: false })
   let now = front
   // A click on a section or a pipeline, several lines picked on the map and
-  // the table's Edit open the right panel; ticking boxes and the chat change
-  // the selection and leave it as it is (the owner, 2026-12-28). It also comes
+  // the table's first tick open the right panel; the chat changes the
+  // selection and leaves it as it is (the owner, 2026-12-28). It also comes
   // in front, so on a narrow window it is the one that shows.
   if (seen !== clicked) {
     setSeen(clicked)
-    if (clicked && (clicked.kind !== "selection" || clicked.opened)) {
+    if (clicked && (clicked.opened ?? clicked.kind !== "selection")) {
       if (!open.right) setOpen({ ...open, right: true })
       now = { region: "right", selection, kept: false }
       setFront(now)

@@ -143,10 +143,10 @@ export interface Clicked {
   kind: "section" | "pipeline" | "set" | "selection"
   id?: string
   /**
-   * The person asked for the selection itself (Edit in the table, several
-   * lines picked on the map), so the right panel opens on it.
+   * Whether the right panel opens on it. By default a selection leaves the
+   * panel as it is and anything else opens it.
    */
-  opened?: true
+  opened?: boolean
 }
 
 /** The table's order: one fact, A to Z unless `desc`. */

@@ -15,6 +15,7 @@ import {
 import { plural, type ListedSection } from "@/data/derive"
 import { wholeLength } from "@/data/length-unit"
 
+import { tickSections } from "./tick-sections"
 import { useStudio } from "../studio-store"
 import { useLengthUnit } from "../units/length-unit-store"
 import type { TableColumn } from "./columns"
@@ -65,12 +66,13 @@ export function TableBody({
 }) {
   const unit = useLengthUnit()
   const selection = useStudio((s) => s.selection)
-  const toggleSelected = useStudio((s) => s.toggleSelected)
   const [folded, setFolded] = useState<ReadonlySet<string>>(new Set())
   const [opened, setOpened] = useState<ReadonlySet<string>>(new Set())
   const [focused, setFocused] = useState<string | null>(null)
   const clicked = useStudio((s) =>
-    s.clicked?.kind === "section" ? s.clicked : null
+    s.clicked?.kind === "section" && s.clicked.opened === undefined
+      ? s.clicked
+      : null
   )
   const [sought, setSought] = useState<typeof clicked>(null)
   if (clicked !== sought) {
@@ -147,7 +149,7 @@ export function TableBody({
                   : "some"
             }
             onToggleOpen={() => setFolded((was) => flip(was, id))}
-            onToggleSelected={() => toggleSelected(item.ids)}
+            onToggleSelected={() => tickSections(item.ids)}
             rowIndex={rowIndex}
           />
         )

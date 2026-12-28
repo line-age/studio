@@ -46,6 +46,7 @@ import { SearchField } from "./search-field"
 import { TableBar } from "./table-bar"
 import { TableBody } from "./table-body"
 import { CloseTable, TableFrame } from "./table-frame"
+import { tickSections } from "./tick-sections"
 import { TableFooter, type ColumnSum } from "./table-footer"
 import {
   useColumnContext,
@@ -96,22 +97,10 @@ export function SectionTable({ onClose }: { onClose: () => void }) {
   const groupKey = groupKeyOf(group, w)
   const selection = useStudio((s) => s.selection)
   const select = useStudio((s) => s.select)
-  const setClicked = useStudio((s) => s.setClicked)
-  const setRightTab = useStudio((s) => s.setRightTab)
-  const toggleSelected = useStudio((s) => s.toggleSelected)
   const ticked = useMemo(
     () => shown.filter((s) => selection.has(s.id)).length,
     [shown, selection]
   )
-  const editSelected = () => {
-    const [first] = selection
-    setRightTab("details")
-    setClicked(
-      selection.size === 1
-        ? { kind: "section", id: first }
-        : { kind: "selection", opened: true }
-    )
-  }
   const [searching, setSearching] = useState(query.trim() !== "")
   const [toggled, setToggled] = useState<ColumnVisibilityState>({})
   const sizesKey = `studio.table-columns.${networkKey(network)}`
@@ -269,7 +258,6 @@ export function SectionTable({ onClose }: { onClose: () => void }) {
         chosen={chosenLabel}
         onRemoveChosen={() => choose(ALL_SECTIONS)}
         selected={selection.size}
-        onEdit={editSelected}
         onClear={() => select([])}
       >
         <FilterButton />
@@ -330,7 +318,7 @@ export function SectionTable({ onClose }: { onClose: () => void }) {
                 aria-label={`All ${plural(shown.length, "section")} in the table`}
                 checked={ticked === shown.length}
                 indeterminate={ticked > 0 && ticked < shown.length}
-                onCheckedChange={() => toggleSelected(shown.map((s) => s.id))}
+                onCheckedChange={() => tickSections(shown.map((s) => s.id))}
               />
             </div>
           )

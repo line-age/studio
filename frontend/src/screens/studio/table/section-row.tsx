@@ -30,6 +30,7 @@ import {
 } from "../panels/section-edits"
 import { useStudioData } from "../studio-data"
 import { useStudio } from "../studio-store"
+import { tickSections } from "./tick-sections"
 import { useWords } from "../words-context"
 import { Cell, Filler } from "./cell"
 import {
@@ -249,9 +250,7 @@ export function SectionRow({
           <Checkbox
             aria-label={`Select ${name}`}
             checked={selected}
-            onCheckedChange={() =>
-              useStudio.getState().toggleSelected([section.id])
-            }
+            onCheckedChange={() => tickSections([section.id])}
             className={cn(
               "absolute",
               !boxShown &&

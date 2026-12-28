@@ -19,9 +19,10 @@ same pull request; do not add a second line that overrules it.
   against that file.
 - Studio opens with the left list alone; the Agent, the table and the right panel start
   closed (the owner, 2026-12-20). A click on a section or a pipeline, several lines
-  picked on the map and Edit in the table's bar open the right panel; ticking boxes or
-  the chat change the selection and leave the panel as it is (the owner, 2026-12-28;
-  `opened` on `Clicked`, `studio-screen.tsx`).
+  picked on the map and the first tick in the table open the right panel, which then
+  follows the ticks and stays shut once closed; the chat changes the selection and leaves
+  the panel as it is (the owner, 2026-12-28; `opened` on `Clicked`,
+  `table/tick-sections.ts`).
 - Changes happen in place (a table cell, a Details row) or, across several sections, in a
   waiting row in the Agent. There are no modals for a change, and no right-click menu on
   the map or on a section (the owner, 2026-12-13).
@@ -170,7 +171,7 @@ same pull request; do not add a second line that overrules it.
 ## The table
 
 - The box in the head ticks every section the table lists. With sections selected the bar
-  counts them and offers Edit, which opens the right panel on them, and Clear.
+  counts them and offers Clear; there is no Edit, the right panel is already on them.
 - The table and Details show every attribute the network on screen has (the owner,
   2026-12-24). Both read the list from the rules file (`sectionAttributes`,
   `lineAttributes`, `statedFacts` and `lineFacts` in `src/data/fact-catalogue.ts`; what
