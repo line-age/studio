@@ -1,5 +1,6 @@
 import { useId, useState, type KeyboardEvent, type ReactNode } from "react"
 
+import { SuggestInput } from "@/components/suggest-input"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import {
@@ -147,15 +148,16 @@ export function FactFields({
     "aria-label": name,
     "aria-invalid": shown ? true : undefined,
     "aria-describedby": shown ? `${id}-why` : undefined,
-    onChange: (event: { target: { value: string } }) =>
-      edit.setText(event.target.value),
     onKeyDown: keys,
   }
+  const typed = (event: { target: { value: string } }) =>
+    edit.setText(event.target.value)
   if (kind.type === "quantity")
     return (
       <div className="flex min-w-0 flex-1 items-center gap-1.5">
         <Input
           {...field}
+          onChange={typed}
           type="number"
           inputMode="decimal"
           step="any"
@@ -204,6 +206,7 @@ export function FactFields({
     return (
       <Input
         {...field}
+        onChange={typed}
         inputMode="numeric"
         maxLength={4}
         placeholder="1947"
@@ -212,21 +215,15 @@ export function FactFields({
     )
   if (kind.type === "name")
     return (
-      <>
-        <Input
-          {...field}
-          list={`${id}-used`}
-          autoComplete="off"
-          className={className}
-        />
-        <datalist id={`${id}-used`}>
-          {kind.suggestions.map((used) => (
-            <option key={used} value={used} />
-          ))}
-        </datalist>
-      </>
+      <SuggestInput
+        {...field}
+        label={label}
+        suggestions={kind.suggestions}
+        onValueChange={edit.setText}
+        className={className}
+      />
     )
-  return <Input {...field} className={className} />
+  return <Input {...field} onChange={typed} className={className} />
 }
 
 /**

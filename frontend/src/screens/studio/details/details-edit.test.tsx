@@ -78,10 +78,10 @@ describe("a fact's field", () => {
     await user.click(list().getByRole("button", { name: /^Calder Valley,/ }))
     await user.click(details().getByRole("button", { name: /^Operator:/ }))
     const field = details().getByRole("combobox", { name: "Operator" })
-    const offered = document.getElementById(field.getAttribute("list") ?? "")
+    await user.click(field)
     expect(
-      [...(offered?.querySelectorAll("option") ?? [])].map((o) => o.value)
-    ).toContain("Calder Valley Gas Co.")
+      await screen.findByRole("option", { name: "Calder Valley Gas Co." })
+    ).toBeVisible()
   })
 
   it("renames a pipeline from its Name row, in the heading and in the list", async () => {

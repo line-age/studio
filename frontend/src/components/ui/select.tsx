@@ -92,7 +92,7 @@ function SelectContent({
           data-align-trigger={alignItemWithTrigger}
           className={cn(
             popupBox,
-            "relative isolate z-50 max-h-(--available-height) w-(--anchor-width) min-w-36 overflow-x-hidden overflow-y-auto data-[align-trigger=true]:animate-none",
+            "relative isolate z-50 max-h-(--available-height) w-[calc(var(--anchor-width)/var(--ui-scale))] min-w-36 overflow-x-hidden overflow-y-auto data-[align-trigger=true]:animate-none",
             className
           )}
           {...props}

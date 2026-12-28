@@ -118,8 +118,11 @@ export const Name: Story = {
   },
   play: async ({ canvas, userEvent, args }) => {
     const field = canvas.getByRole("combobox", { name: "Operator" })
-    await expect(field).toHaveAttribute("list")
-    await userEvent.type(field, "Harlow Gas Company{Enter}")
+    await userEvent.type(field, "harl")
+    await userEvent.click(
+      await screen.findByRole("option", { name: "Harlow Gas Company" })
+    )
+    await userEvent.keyboard("{Enter}")
     await expect(args.onSave).toHaveBeenCalledWith("Harlow Gas Company")
   },
 }

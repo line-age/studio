@@ -47,7 +47,8 @@ export function CellEdit({
     const to = event.relatedTarget
     if (edit.saving || !to) return to ? undefined : onCancel()
     if (event.currentTarget.contains(to)) return
-    if (to.closest("[data-slot=select-content]")) return
+    if (to.closest("[data-slot=select-content], [data-slot=suggest-content]"))
+      return
     onCancel()
   }
   return (

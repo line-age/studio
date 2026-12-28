@@ -1,6 +1,7 @@
 import { useId, useState, type FormEvent } from "react"
 
 import { Icon } from "@/components/icons/icon"
+import { SuggestInput } from "@/components/suggest-input"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -46,6 +47,15 @@ function FieldRow({
 }) {
   const id = useId()
   const { label, words, used } = field
+  const box = {
+    id,
+    value,
+    disabled,
+    placeholder: UNKNOWN,
+    autoComplete: "off",
+    "aria-invalid": error ? true : undefined,
+    "aria-describedby": error ? `${id}-why` : undefined,
+  }
   return (
     <div className="flex items-start gap-2">
       <label
@@ -75,25 +85,15 @@ function FieldRow({
               </SelectGroup>
             </SelectContent>
           </Select>
-        ) : (
-          <Input
-            id={id}
-            value={value}
-            disabled={disabled}
-            placeholder={UNKNOWN}
-            autoComplete="off"
-            list={used ? `${id}-used` : undefined}
-            aria-invalid={error ? true : undefined}
-            aria-describedby={error ? `${id}-why` : undefined}
-            onChange={(event) => onChange(event.target.value)}
+        ) : used ? (
+          <SuggestInput
+            {...box}
+            label={label}
+            suggestions={used}
+            onValueChange={onChange}
           />
-        )}
-        {used && (
-          <datalist id={`${id}-used`}>
-            {used.map((name) => (
-              <option key={name} value={name} />
-            ))}
-          </datalist>
+        ) : (
+          <Input {...box} onChange={(event) => onChange(event.target.value)} />
         )}
         {error && (
           <p id={`${id}-why`} className="type-micro text-destructive">
