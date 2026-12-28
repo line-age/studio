@@ -51,7 +51,6 @@ import type { Place } from "./places"
 import { ScaleBar } from "./scale-bar"
 import {
   sectionFeatures,
-  selectedFeatures,
   type LineLook,
   type SectionFeature,
 } from "./section-features"
@@ -74,8 +73,6 @@ const DASHED = [3, 3]
 const DOTTED = [0.1, 2.5]
 /** The halo under a line pointed at: pale (MapLine "Pointed at"). */
 const HALO_OPACITY = 0.25
-/** A selected dotted line's colour between its dots, so it reads from afar. */
-const SELECTED_TINT = 0.45
 const FAR_ZOOM = 4
 const FAR_SCALE = 0.5
 const FULL_WIDTH_ZOOM = 7
@@ -322,20 +319,33 @@ export function StudioMap({ token }: { token: string }) {
     [everySection, shows, criteria, hidden, look]
   )
 
-  // A selected line keeps its own look over a band in the selection's blue, so
-  // its colour, weight and dots can still be told (the owner, 2026-12-27).
-  const selectedLines = useMemo(
-    () =>
-      collection(
-        selectedFeatures({
-          every: everySection,
-          selected: new Set(selected),
-          rule: criteria.rule,
-          look,
-        })
-      ),
-    [everySection, selected, criteria.rule, look]
-  )
+  // What is selected is drawn blue wherever it is, a hidden pipeline's too. A
+  // line the chat coloured keeps its colour, edged in the selection's blue, so
+  // the colour can still be told while it is selected (the owner, 2026-12-14).
+  const selectedLines = useMemo(() => {
+    const ids = new Set(selected)
+    const chat = (id: string) => {
+      const colour = colouring?.colourOf.get(id)
+      return colour ? colors.series[colour] : ""
+    }
+    return collection(
+      network.sections
+        .filter((section) => ids.has(section.id))
+        .map((section) => ({
+          type: "Feature" as const,
+          geometry: section.geometry,
+          properties: {
+            id: section.id,
+            placed: true,
+            unknown: false,
+            faint: false,
+            color: colors.selected,
+            chat: chat(section.id),
+            label: "",
+          },
+        }))
+    )
+  }, [selected, network, colors, colouring])
 
   // The lines traced as gone behind the proposal being read: an end on Last
   // seen, a cut on Geometry. Drawn only while that claim is open.
@@ -611,24 +621,21 @@ export function StudioMap({ token }: { token: string }) {
     )
   }, [lines, pointedIds, pickedIds, litId])
 
-  const widthWith = (extra: number): ExpressionSpecification => {
-    const widthAt = (scale: number): ExpressionSpecification => [
-      "case",
-      ["get", "placed"],
-      LINE_WIDTH.placed * scale + extra,
-      LINE_WIDTH.unplaced * scale + extra,
-    ]
-    return [
-      "interpolate",
-      ["linear"],
-      ["zoom"],
-      FAR_ZOOM,
-      widthAt(FAR_SCALE),
-      FULL_WIDTH_ZOOM,
-      widthAt(1),
-    ]
-  }
-  const lineWidth = widthWith(0)
+  const widthAt = (scale: number): ExpressionSpecification => [
+    "case",
+    ["get", "placed"],
+    LINE_WIDTH.placed * scale,
+    LINE_WIDTH.unplaced * scale,
+  ]
+  const lineWidth: ExpressionSpecification = [
+    "interpolate",
+    ["linear"],
+    ["zoom"],
+    FAR_ZOOM,
+    widthAt(FAR_SCALE),
+    FULL_WIDTH_ZOOM,
+    widthAt(1),
+  ]
 
   if (failed) {
     throw new Error("The map could not load its style.")
@@ -790,53 +797,28 @@ export function StudioMap({ token }: { token: string }) {
 
           <Source id="selected" type="geojson" data={selectedLines}>
             <Layer
-              id="sections-selected-band"
+              id="sections-selected"
               type="line"
               layout={{ "line-cap": "round", "line-join": "round" }}
               paint={{
                 "line-color": colors.selected,
-                "line-width": widthWith(LINE_WIDTH.selectedBand),
+                "line-width": [
+                  "case",
+                  ["==", ["get", "chat"], ""],
+                  LINE_WIDTH.selected,
+                  LINE_WIDTH.selectedEdge,
+                ],
               }}
             />
+            {/* A selected line the chat coloured: its colour inside the blue. */}
             <Layer
-              id="sections-selected-gap"
+              id="sections-selected-chat"
               type="line"
+              filter={["!=", ["get", "chat"], ""]}
               layout={{ "line-cap": "round", "line-join": "round" }}
               paint={{
-                "line-color": colors.halo,
-                "line-width": widthWith(LINE_WIDTH.selectedGap),
-              }}
-            />
-            <Layer
-              id="sections-selected-tint"
-              type="line"
-              filter={["==", ["get", "unknown"], true]}
-              layout={{ "line-cap": "round", "line-join": "round" }}
-              paint={{
-                "line-color": ["get", "color"],
-                "line-width": lineWidth,
-                "line-opacity": SELECTED_TINT,
-              }}
-            />
-            <Layer
-              id="sections-selected-solid"
-              type="line"
-              filter={["==", ["get", "unknown"], false]}
-              layout={{ "line-cap": "round", "line-join": "round" }}
-              paint={{
-                "line-color": ["get", "color"],
-                "line-width": lineWidth,
-              }}
-            />
-            <Layer
-              id="sections-selected-dotted"
-              type="line"
-              filter={["==", ["get", "unknown"], true]}
-              layout={{ "line-cap": "round", "line-join": "round" }}
-              paint={{
-                "line-color": ["get", "color"],
-                "line-width": lineWidth,
-                "line-dasharray": DOTTED,
+                "line-color": ["get", "chat"],
+                "line-width": LINE_WIDTH.selected,
               }}
             />
           </Source>
