@@ -38,12 +38,16 @@ interface Placed {
 }
 
 /**
- * Where the sections go: an existing pipeline, a new one (with a name a
- * person gave it, or none until a source gives one), or none.
+ * Where the sections go: an existing pipeline, a new one (with the name and
+ * the other facts a person gave it, or none until a source gives them), or none.
  */
 export type Target =
   | { kind: "pipeline"; pipelineId: string }
-  | { kind: "new"; name?: string }
+  | {
+      kind: "new"
+      name?: string
+      facts?: readonly { attribute: string; value: string }[]
+    }
   | { kind: "none" }
 
 export interface BundleReview {

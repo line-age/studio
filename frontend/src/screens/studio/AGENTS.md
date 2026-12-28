@@ -24,8 +24,11 @@ same pull request; do not add a second line that overrules it.
   the panel as it is (the owner, 2026-12-28; `opened` on `Clicked`,
   `table/tick-sections.ts`).
 - Changes happen in place (a table cell, a Details row) or, across several sections, in a
-  waiting row in the Agent. There are no modals for a change, and no right-click menu on
-  the map or on a section (the owner, 2026-12-13).
+  waiting row in the Agent. A change has no modal, with one exception (the owner,
+  2026-12-28): a new pipeline made of several sections asks for its facts first
+  (`details/new-pipeline.tsx`), those the rules file lets a pipeline hold, each of which
+  may stay Unknown. There is no right-click menu on the map or on a section (the owner,
+  2026-12-13).
 - Handing a thing to the Agent reads "Ask", with the sparkle; on a fact's row in Details
   the sparkle is "Find a source" (`details/find-source.ts`). The Agent's
   icon is the twin sparkle (`src/components/agent-icon.tsx`), twinkling while it works; the

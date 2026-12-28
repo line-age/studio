@@ -19,6 +19,7 @@ export function PipelineFactRow({
   count,
   name,
   onPick,
+  onNew,
 }: {
   /** What the field says: the pipeline as a link, a proposal, or none. */
   value: ReactNode
@@ -29,6 +30,8 @@ export function PipelineFactRow({
   /** The section's name, or "3 sections", for the picker's spoken name. */
   name: string
   onPick: (target: Target) => void
+  /** Starts a new pipeline of the sections; given for several. */
+  onNew?: (name: string) => void
 }) {
   const w = useWords()
   return (
@@ -43,6 +46,7 @@ export function PipelineFactRow({
           current={current}
           count={count}
           onPick={onPick}
+          onNew={onNew}
           trigger={
             <button
               type="button"

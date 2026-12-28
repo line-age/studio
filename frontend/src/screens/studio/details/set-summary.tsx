@@ -38,6 +38,7 @@ import {
   valueParts,
 } from "./fact-edit-kind"
 import { GroupHead } from "./group-head"
+import { NewPipeline } from "./new-pipeline"
 import { PipelineFactRow } from "./pipeline-fact-row"
 import { usePlace } from "./pipeline-pick"
 import type { Reading } from "./reading"
@@ -125,6 +126,7 @@ function SelectionEdits({ sections }: { sections: readonly ListedSection[] }) {
     on: string
   } | null>(null)
   const [open, setOpen] = useState<string | null>(null)
+  const [naming, setNaming] = useState<string | null>(null)
   const ids = sections.map((s) => s.id)
   const picked = ids.join()
   const seen = firstSeenWords(sections, editionYears)
@@ -190,14 +192,18 @@ function SelectionEdits({ sections }: { sections: readonly ListedSection[] }) {
             target,
             target.kind === "none"
               ? `${count} in no ${w.line} now.`
-              : target.kind === "new"
-                ? target.name
-                  ? `Made the ${w.line} ${target.name} of ${count}.`
-                  : `Made a ${w.line} of ${count}.`
-                : `Moved ${count} to ${to ? pipelineLabel(to) : w.line}.`
+              : `Moved ${count} to ${to ? pipelineLabel(to) : w.line}.`
           )
         }}
+        onNew={sections.length > 1 ? setNaming : undefined}
       />
+      {naming !== null && (
+        <NewPipeline
+          sections={sections}
+          name={naming}
+          onClose={() => setNaming(null)}
+        />
+      )}
       {sectionAttributes(w.key).map((attribute) => {
         const { known, unknown, one } = sharedValues(attribute, sections)
         if (!editable(attribute))

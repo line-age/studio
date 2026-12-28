@@ -166,6 +166,17 @@ export function newPipelineId(key: string): string {
   return `new-${key}`
 }
 
+/** What a person said of a new pipeline: its name first, nothing left empty. */
+function factsOf(target: Target): PipelineEdit[] {
+  if (target.kind !== "new") return []
+  return [
+    ...(target.name ? [{ attribute: "Name", value: target.name }] : []),
+    ...(target.facts ?? []),
+  ].flatMap(({ attribute, value }) =>
+    value.trim() ? [{ attribute, value: value.trim() }] : []
+  )
+}
+
 /** Apply `change` to the sample, in memory. Pure. */
 export function applyChange(
   network: Network,
@@ -178,7 +189,8 @@ export function applyChange(
       const ids = new Set(change.sectionIds)
       const made = target.kind === "new" ? newPipelineId(key) : null
       const to = target.kind === "pipeline" ? target.pipelineId : made
-      const name = target.kind === "new" ? target.name?.trim() : undefined
+      const facts = factsOf(target)
+      const name = facts.find((f) => f.attribute === "Name")?.value
       const pipelines =
         made !== null
           ? [
@@ -186,8 +198,8 @@ export function applyChange(
               {
                 id: made,
                 code: shortId(made),
-                name: name || null,
-                claims: name ? [personClaim("Name", name, "")] : [],
+                name: name ?? null,
+                claims: facts.map((f) => personClaim(f.attribute, f.value, "")),
               },
             ]
           : network.pipelines
@@ -198,7 +210,7 @@ export function applyChange(
           if (!ids.has(s.id)) return s
           const rest = { ...s }
           delete rest.membershipId
-          return {
+          const moved = {
             ...rest,
             pipelineId: to,
             // A confirmed membership answers a proposal into the same pipeline.
@@ -206,6 +218,9 @@ export function applyChange(
               (m) => m.pipelineId !== to
             ),
           }
+          return facts.length > 0
+            ? withDerivedRows(moved, pipelines, wordsOf(network))
+            : moved
         }),
       }
     }
@@ -455,16 +470,18 @@ function placedOf(network: Network, ids: readonly string[]) {
 function pipelineEditsBundle(
   feature: string,
   edits: readonly PipelineEdit[],
-  note: string
+  note: string,
+  key?: string
 ) {
   return editsBundle(
     edits.map((edit) => ({
       feature,
-      key: PIPELINE_KEYS[edit.attribute],
+      key: PIPELINE_KEYS[edit.attribute] ?? attributeStoreKey(edit.attribute),
       label: edit.attribute,
       value: edit.value,
     })),
-    note
+    note,
+    key
   )
 }
 
@@ -553,18 +570,10 @@ export async function sendChange(
     case "place": {
       const sections = placedOf(network, change.sectionIds)
       const bundle = placeBundle(sections, change.target, key, network.network)
-      const name =
-        change.target.kind === "new" ? change.target.name?.trim() : undefined
+      const facts = factsOf(change.target)
       const answer = await postBundle(
-        name
-          ? mergeBundles(
-              bundle,
-              pipelineEditsBundle(
-                "line",
-                [{ attribute: "Name", value: name }],
-                ""
-              )
-            )
+        facts.length > 0
+          ? mergeBundles(bundle, pipelineEditsBundle("line", facts, "", key))
           : bundle
       )
       const line = idsOf(answer).line

@@ -87,7 +87,7 @@ export const Picking: Story = {
   },
 }
 
-/** Several sections: a new pipeline of them heads the picker, named by what is typed. */
+/** Several sections: a new pipeline of them heads the picker; a press starts it, by the name typed. */
 export const SeveralNew: Story = {
   name: "Several: a new pipeline",
   args: {
@@ -97,6 +97,7 @@ export const SeveralNew: Story = {
     current: null,
     count: 3,
     name: "3 sections",
+    onNew: fn(),
   },
   play: async ({ canvas, userEvent, args }) => {
     await userEvent.click(
@@ -113,10 +114,8 @@ export const SeveralNew: Story = {
         name: "New pipeline “East spur” from these 3",
       })
     )
-    await expect(args.onPick).toHaveBeenCalledWith({
-      kind: "new",
-      name: "East spur",
-    })
+    await expect(args.onNew).toHaveBeenCalledWith("East spur")
+    await expect(args.onPick).not.toHaveBeenCalled()
     await waitFor(() => expect(screen.queryByRole("list")).toBeNull())
   },
 }

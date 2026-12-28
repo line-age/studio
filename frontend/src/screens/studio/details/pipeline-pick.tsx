@@ -64,7 +64,8 @@ export function usePlace(): (
  * table's ChooseOrAdd, `13:1525`): a search over the network's pipelines,
  * "Not in a pipeline" at the top to take the sections out, the one they
  * are in ticked. For several sections, "New pipeline from these n" heads
- * it, named by what is typed in the search.
+ * it, which asks for its facts first (`new-pipeline.tsx`), its name what is
+ * typed in the search.
  */
 export function PipelinePick({
   trigger,
@@ -72,6 +73,7 @@ export function PipelinePick({
   current,
   count,
   onPick,
+  onNew,
 }: {
   /** What opens it: the row's value. */
   trigger: ReactElement
@@ -79,9 +81,11 @@ export function PipelinePick({
   label: string
   /** The pipeline every section is in; null for none, or for several. */
   current: string | null
-  /** How many sections it moves: more than one offers a new pipeline. */
+  /** How many sections it moves. */
   count: number
   onPick: (target: Target) => void
+  /** Starts a new pipeline of them, by the name typed; without it none is offered. */
+  onNew?: (name: string) => void
 }) {
   const w = useWords()
   const { network } = useStudioData()
@@ -91,10 +95,13 @@ export function PipelinePick({
   const found = network.pipelines.filter((p) =>
     pipelineLabel(p).toLocaleLowerCase().includes(typed.toLocaleLowerCase())
   )
-  const pick = (target: Target) => () => {
-    onPick(target)
+  const close = () => {
     setOpen(false)
     setText("")
+  }
+  const pick = (target: Target) => () => {
+    onPick(target)
+    close()
   }
   return (
     <Popover
@@ -114,9 +121,7 @@ export function PipelinePick({
         <SearchBox
           aria-label={label}
           placeholder={
-            count > 1
-              ? `Find a ${w.line}, or name a new one`
-              : `Find a ${w.line}`
+            onNew ? `Find a ${w.line}, or name a new one` : `Find a ${w.line}`
           }
           value={text}
           onChange={(event) => setText(event.target.value)}
@@ -125,13 +130,14 @@ export function PipelinePick({
           aria-label="Choices"
           className="flex max-h-60 flex-col overflow-auto"
         >
-          {count > 1 && (
+          {onNew && (
             <li>
               <PickItem
                 lead={<Icon name="plus" />}
-                onClick={pick(
-                  typed ? { kind: "new", name: typed } : { kind: "new" }
-                )}
+                onClick={() => {
+                  onNew(typed)
+                  close()
+                }}
               >
                 {typed
                   ? `New ${w.line} “${typed}” from these ${count}`
@@ -159,7 +165,7 @@ export function PipelinePick({
               </PickItem>
             </li>
           ))}
-          {found.length === 0 && count === 1 && typed !== "" && (
+          {found.length === 0 && !onNew && typed !== "" && (
             <li>
               <EmptyState
                 kind="no-matches"

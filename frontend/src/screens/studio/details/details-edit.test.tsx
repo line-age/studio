@@ -1,4 +1,4 @@
-import { act, render, screen, within } from "@testing-library/react"
+import { act, render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
@@ -218,8 +218,10 @@ describe("a section's pipeline, changed in Details", () => {
     expect(details().getByText("Tolland")).toBeVisible()
   })
 
-  it("makes a new pipeline of the selected sections, named in the search", async () => {
-    const user = await renderScreen()
+  const startNew = async (
+    user: ReturnType<typeof userEvent.setup>,
+    typed: string
+  ) => {
     act(() => useStudio.getState().select(["s-0900", "s-0901"]))
     await openDetails(user)
     await user.click(
@@ -227,19 +229,57 @@ describe("a section's pipeline, changed in Details", () => {
         name: /^Change the pipeline of 2 sections/,
       })
     )
-    await user.type(
-      await screen.findByRole("searchbox", { name: "Pipeline of 2 sections" }),
+    if (typed)
+      await user.type(
+        await screen.findByRole("searchbox", {
+          name: "Pipeline of 2 sections",
+        }),
+        typed
+      )
+    await user.click(
+      await screen.findByRole("button", { name: /^New pipeline/ })
+    )
+    return within(await screen.findByRole("dialog", { name: "New pipeline" }))
+  }
+
+  it("asks what a new pipeline of the selected sections is, makes it and opens it", async () => {
+    const user = await renderScreen()
+    const dialog = await startNew(user, "Quill spur")
+    expect(dialog.getByRole("textbox", { name: "Name" })).toHaveValue(
       "Quill spur"
     )
+    await user.type(
+      dialog.getByRole("combobox", { name: "Owner" }),
+      "Quill Gas Co."
+    )
+    await user.click(dialog.getByRole("combobox", { name: "Status" }))
+    await user.click(await screen.findByRole("option", { name: "Proposed" }))
+    await user.click(dialog.getByRole("button", { name: "Create pipeline" }))
+    const toast = await screen.findByText(
+      "Made the pipeline Quill spur of 2 sections."
+    )
+    expect(list().getByRole("button", { name: /^Quill spur,/ })).toBeVisible()
+    expect(
+      details().getByRole("button", { name: /^Owner: Quill Gas Co\./ })
+    ).toBeVisible()
+    expect(details().getByText("Proposed")).toBeVisible()
     await user.click(
-      screen.getByRole("button", {
-        name: "New pipeline “Quill spur” from these 2",
+      within(toast.closest("li") ?? document.body).getByRole("button", {
+        name: "Undo",
       })
     )
-    expect(
-      await screen.findByText("Made the pipeline Quill spur of 2 sections.")
-    ).toBeVisible()
-    expect(list().getByRole("button", { name: /^Quill spur,/ })).toBeVisible()
+    await waitFor(() =>
+      expect(list().queryByRole("button", { name: /^Quill spur,/ })).toBeNull()
+    )
+    expect(details().getByText("2 sections")).toBeVisible()
+  })
+
+  it("makes nothing when the new pipeline is cancelled", async () => {
+    const user = await renderScreen()
+    const dialog = await startNew(user, "")
+    await user.click(dialog.getByRole("button", { name: "Cancel" }))
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
+    expect(details().getByText("2 sections")).toBeVisible()
   })
 
   it("sets a fact on every selected section at once", async () => {
