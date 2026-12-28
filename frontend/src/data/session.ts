@@ -191,7 +191,7 @@ export function forgetSignInEnded(): void {
  * an address, not a Request: the method and headers are read from `init`.
  */
 export async function studioFetch(
-  input: string | URL,
+  input: RequestInfo | URL,
   init: RequestInit = {}
 ): Promise<Response> {
   const headers = new Headers(init.headers)

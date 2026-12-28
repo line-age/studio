@@ -36,6 +36,9 @@ log = logging.getLogger(__name__)
 
 # Enough steps for a whole agent loop within the engine's own call limits.
 RECURSION_LIMIT = 200
+# Searches kept to be read. The next one may start before the chat that asked for the
+# last has read what it found: that chat still finds it here.
+KEPT_RUNS = 20
 
 
 def _real_context() -> Callable[[], CiteContext]:
@@ -71,7 +74,8 @@ class LocalCite:
         if not self._busy.acquire(blocking=False):
             raise CiteBusy("a search is already running")
         run = Run(self._busy.release)
-        self._runs = {run.id: run}  # only the last search is kept
+        # A new dict each time: another chat may be reading the old one.
+        self._runs = dict([*self._runs.items(), (run.id, run)][-KEPT_RUNS:])
         # What the engine checks before each model call; set once the run is cancelled.
         engine_stop = threading.Event()
         threading.Thread(target=self._follow, args=(run, section, engine_stop), daemon=True).start()

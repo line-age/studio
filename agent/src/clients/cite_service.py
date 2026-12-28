@@ -3,8 +3,8 @@
 A search takes minutes, so it runs in a background thread of this process. The graph
 polls it (`follow_cite_search`), and each poll counts as a touch: when nothing has touched a
 search for `IDLE_SECONDS` (Studio's Stop ended the graph's run), the search is
-cancelled. One search runs at a time: the engine's caches are not locked, and the chat
-is one shared thread anyway.
+cancelled. One search runs at a time, whoever asks: the engine's caches are not locked.
+Another chat's search waits its turn in its own graph (`start_cite_search`).
 """
 
 import threading
@@ -18,6 +18,8 @@ from src.json_types import Json
 IDLE_SECONDS = 15.0
 # A search that has not finished after this long is cancelled and reported as failed.
 MAX_SECONDS = 20 * 60
+# A search that has waited this long for another to end is not started.
+LONGEST_WAIT = MAX_SECONDS
 
 
 class CiteBusy(Exception):

@@ -169,7 +169,7 @@ Paths are written as in `frontend/AGENTS.md`: `src/...` is from `frontend/`; a b
   a set's dots are the map's six line colours (`SET_COLOURS`), the colour it is drawn
   in offered first when it is not one of them. A set may fade
   every other line. While it is on, the chat colour wins over a pipeline's own colour.
-  A selected line it coloured keeps its colour inside a selection-blue edge. A set may
+  A selected line keeps its colour, on a selection-blue band. A set may
   be a pipeline, sections by code or name ("section S-0142", "S-0142 and S-0150"), the
   attached sections or the selection. Off the map, a pipeline's circle in the left list
   takes the chat colour where one colour holds for all its sections
@@ -250,12 +250,25 @@ Paths are written as in `frontend/AGENTS.md`: `src/...` is from `frontend/`; a b
   would read store by); `buildQuestion` makes it, and nothing else leaves the
   screen. On store's data the Agent service (`studio/agent`) answers it through this
   app's `/agent` path (`src/data/agent/`, `panels/agent-conversation.tsx`): one thread
-  per signed-in person (`threadIdFor`; the shared one when nobody is signed in), kept by the service, shown again after a reload, with Stop, "Start fresh" (the
-  action `fresh_start`: the messages go, what cite found stays, so Propose and steering
-  still work) and "Clear chat" (asks first: it clears the chat for everyone). A message sent
-  while the Agent answers waits, with what was attached, and goes when it finishes
-  (`panels/send-when-free.tsx`; one at a time, a second stays in the box; Clear chat puts
-  it back in the box). A key or token in the words is replaced before any question
+  per chat, with Stop, and shown again after a reload.
+  A signed-in person has their own chats (`src/data/agent/chats.ts`, `use-chats.ts`;
+  `backend/README.md` says how the list is kept; what was said is in the chat's thread). Chats in the header goes
+  back to the list of them, which fills the panel (`panels/chats-list.tsx`; the owner,
+  2026-12-27: no pop-up menu): under the day each was last asked, a press opens one, and
+  its menu (the dots or a right click, as on a pipeline in the left list) holds Rename,
+  in the row, and Delete, which asks in a small modal and says what still waits in it. The
+  open chat stays mounted under the list. Studio opens on the last one open; New chat keeps the one it
+  leaves, and there is no Clear chat. An answer goes on while another chat is open, and
+  the list says "Working on an answer". A chat is named by its first question until
+  renamed; an empty one is not listed. One whose thread the Agent lost says so and can be
+  asked in again. Its cards act only while the network they were
+  asked about is on screen, and what they have still to report is held per chat
+  in this browser and goes when that chat is next open (`panels/use-outcome-queue.ts`). Stop
+  ends whatever is being answered in the chat, whichever page asked. With nobody signed in there is the one shared
+  thread, no list, and "Clear chat" (asks first: it clears the chat for everyone).
+  A message sent while the Agent answers waits, with what was attached, and goes when
+  it finishes (`panels/send-when-free.tsx`; one at a time, a second stays in the box;
+  leaving the chat puts it in the next one's box). A key or token in the words is replaced before any question
   leaves the browser (`data/agent/secrets.ts`, `secret-patterns.json`). From 12 turns
   a quiet line suggests starting fresh; no colour, since the Agent reads no earlier turn.
   Only an answer the service checked is shown. Its contract is
