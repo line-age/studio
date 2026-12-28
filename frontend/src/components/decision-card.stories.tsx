@@ -20,8 +20,7 @@ import {
 } from "./decision-card"
 
 /**
- * One card for every decision in the chat (Figma section 28: uses on board A
- * `532:23604`, states on board B `532:23763`; cite's on section 29). All
+ * One card for every decision in the chat. All
  * sample data is invented.
  */
 const meta = {
@@ -35,8 +34,8 @@ const meta = {
     ),
   ],
   // The grey block's labels (muted-foreground, 4.32:1) and its sections in the
-  // link colour (4.42:1) on muted are under the 4.5 text needs. Figma's tokens,
-  // as section 28 has them: a token question for the owner (the same as
+  // link colour (4.42:1) on muted are under the 4.5 text needs. A
+  // token question for the owner (the same as
   // camera-status's), reported in the a11y panel, not failed, until decided.
   parameters: { a11y: { test: "todo" } },
   args: {
@@ -88,7 +87,7 @@ function Change({
   )
 }
 
-/** Waiting: your change, made only when you approve (board A 1, board B). */
+/** Waiting: your change, made only when you approve. */
 export const Waiting: Story = {
   render: (args) => (
     <Change>
@@ -205,7 +204,7 @@ export const OutOfDate: Story = {
   ),
 }
 
-/** Your edit: a value you typed, saved as the Edit window saves it (board A 2). */
+/** Your edit: a value you typed, saved as the Edit window saves it. */
 export const YourEdit: Story = {
   name: "Your edit",
   render: (args) => (
@@ -238,7 +237,7 @@ export const YourEdit: Story = {
   ),
 }
 
-/** Found by cite: proposed, a person decides; in doubt says why (board A 3). */
+/** Found by cite: proposed, a person decides; in doubt says why. */
 export const FoundByCite: Story = {
   name: "Found by the Agent",
   render: (args) => (
@@ -287,7 +286,7 @@ export const FoundByCite: Story = {
   },
 }
 
-/** Proposed by a tool: you decide; Unknown keeps its one mark (board A 4). */
+/** Proposed by a tool: you decide; Unknown keeps its one mark. */
 export const ProposedByATool: Story = {
   name: "Proposed by a tool",
   render: () => (
@@ -323,7 +322,7 @@ export const ProposedByATool: Story = {
   ),
 }
 
-/** Searching: the Agent's mark traces itself in the dot's place, cite's steps and a bar; Stop ends it (section 29, A4). */
+/** Searching: the Agent's mark traces itself in the dot's place, cite's steps and a bar; Stop ends it. */
 export const Searching: Story = {
   render: () => (
     <DecisionCard by="agent" label="Searching our sources for the owner">
@@ -385,7 +384,7 @@ export const LongText: Story = {
   ),
 }
 
-/** Parts with headings, and rows that say why under their value (section 32, board C). */
+/** Parts with headings, and rows that say why under their value. */
 export const PartsAndNotes: Story = {
   name: "Parts and notes",
   render: () => (

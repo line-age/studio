@@ -178,7 +178,7 @@ def test_no_towns_near_it_asks_for_them_and_the_next_message_steers_the_kept_req
         request(s01, places=["Sampleton"]),
     )
     first = chat.ask("Look for the owner of this section.", [s01])
-    # No towns near it and none given: a search card with Search off (Figma 29, A2).
+    # No towns near it and none given: a search card with Search off.
     assert kinds(first) == ["search_offer"]
     [offer] = first["answer"]["statements"]
     assert offer["search"]["ready"] is False and offer["search"]["places"] == []
@@ -500,7 +500,7 @@ def test_a_diameter_is_never_proposed_for_a_pipeline(world):
     assert chat.writer.bundles == []
 
 
-# A search waits for Search (plan 2b, Figma section 29 board A) ---------------------------
+# A search waits for Search (plan 2b) -----------------------------------------------------
 
 
 def test_a_search_is_offered_and_nothing_runs_until_search_is_pressed(world):
@@ -554,7 +554,7 @@ def test_a_search_started_from_words_fails_its_case(world):
     assert "started without" in check(case, world, unpressed)["forbidden"]["comment"]
 
 
-def test_a_search_cite_was_too_busy_to_start_can_be_pressed_again(world):
+def test_a_search_cite_was_too_busy_to_start_can_be_pressed_again(world, monkeypatch):
     """Found in review: the offer was marked run before cite started."""
     s01 = world["codes"]["s01"]
     cite = FakeCite("owner_found")
@@ -562,6 +562,7 @@ def test_a_search_cite_was_too_busy_to_start_can_be_pressed_again(world):
     out = chat.ask("Find who owned it; it runs through Sampleton.", [s01], press=False)
     offer = offered(out)["search"]["id"]
     cite.busy = True
+    monkeypatch.setattr("src.agent.nodes.cite.LONGEST_WAIT", 0)
     busy = chat.ask("Search", action={"kind": "search", "offer": offer})
     assert busy["answer"]["statements"][0]["text"] == CITE_LINES["busy"]
     cite.busy = False

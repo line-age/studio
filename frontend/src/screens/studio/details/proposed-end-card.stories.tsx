@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button"
 
 import { ProposedEndCard } from "./proposed-end-card"
 
-/** A proposed link to a line traced as gone, opened in Details (Figma board H, `513:6581`). */
+/** A proposed link to a line traced as gone, opened in Details. */
 const meta = {
   title: "Studio/Details/ProposedEndCard",
   component: ProposedEndCard,

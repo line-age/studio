@@ -3,8 +3,8 @@ import { fromKm, type LengthUnit } from "./length-unit"
 import type { Looking } from "./question"
 
 /*
- * Where the map is, as it goes with a question (plan 2026-12-14-003, C12;
- * Figma `122:291`): its width in km and a place to call it by. Pure.
+ * Where the map is, as it goes with a question (plan 2026-12-14-003, C12): its
+ * width in km and a place to call it by. Pure.
  */
 
 const EARTH_KM = 6371

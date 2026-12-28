@@ -3,12 +3,12 @@ import { useLayoutEffect, useRef } from "react"
 const GLIDE = { duration: 150, easing: "ease-out" } as const
 
 /**
- * A widget's body when its head's switch changes (Chart | Table; Figma
- * `114:1422`, strip 3): the new view fades in while the frame glides from
- * its old height to the new one, so the chat never jumps. Under reduced
- * motion a plain fade and no glide. Nothing moves on the first drawing or
- * when the same view is drawn again: only a press on the switch, which
- * calls `before` first so the old height is measured while it still shows.
+ * A widget's body when its head's switch changes (Chart | Table): the new view
+ * fades in while the frame glides from its old height to the new one, so the
+ * chat never jumps. Under reduced motion a plain fade and no glide. Nothing
+ * moves on the first drawing or when the same view is drawn again: only a press
+ * on the switch, which calls `before` first so the old height is measured while
+ * it still shows.
  */
 export function useSwitchGlide<T extends HTMLElement>(
   view: string | undefined

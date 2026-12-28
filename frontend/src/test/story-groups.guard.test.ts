@@ -10,14 +10,16 @@ import { readSource, sourceFiles } from "./source-files"
  */
 
 const GROUPS =
-  /^(?:Foundations|Buttons|Inputs|Menus and pop-ups|Labels|Feedback|Layout|Sign in|Studio\/(?:Top bar|List|Map|Table|Details|Agent\/(?:Chat|Cards|Citation|Widgets)|Help))\/[^/]+(?:\/[^/]+)?$/
+  /^(?:Foundations|Buttons|Forms|Menus and pop-ups|Labels|Feedback|Layout|Sign in|Studio\/(?:Screen|Top bar|List|Map|Table|Details|Agent\/(?:Chat|Cards|Citation|Widgets)|Help))\/[^/]+(?:\/[^/]+)?$/
 
-/** Drawn in the redesign file, and waiting for the screen that uses them. */
+/** Kept with only their stories: waiting for the screen that uses them. */
 const WAITING: Record<string, string> = {
-  "components/date-field.tsx": "Figma DateField, `21:2458`",
-  "components/legend.tsx": "Figma Legend, `8:881`",
-  "components/ui/kbd.tsx": "Figma Kbd, on the Components page",
-  "components/ui/radio-group.tsx": "Figma Radio, on the Components page",
+  "components/date-field.tsx":
+    "A date typed or picked, for the first date a person sets",
+  "components/legend.tsx":
+    "What the map's colours mean, under a line of the chat",
+  "components/ui/kbd.tsx": "A key to press, for the first shortcut shown",
+  "components/ui/radio-group.tsx": "One of a few, for the first form that asks",
 }
 
 const files = sourceFiles()
@@ -52,4 +54,14 @@ it("keeps no shared part that only its stories use", () => {
     )
   })
   expect(unused.sort()).toEqual(Object.keys(WAITING).sort())
+})
+
+it("never points from the code to a design file: Storybook is the reference", () => {
+  const pointing = files.filter(
+    (file) =>
+      /\.(?:tsx?|css|md)$/.test(file) &&
+      file !== "test/story-groups.guard.test.ts" &&
+      /figma/i.test(readSource(file))
+  )
+  expect(pointing).toEqual([])
 })

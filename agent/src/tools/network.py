@@ -229,7 +229,7 @@ def find_sections(
         }
     elif found and checked and not count_only:
         # Found by a fact's value ("owned by X"): the sections as a table with Select and
-        # Show all (Figma `122:140`).
+        # Show all.
         rules_said = [(w.attribute, w.comparison, w.text) for w in checked]
         table = counts.sections_table(found, found_set["rule"], rules_said, cut, lines)
         artifact["widgets"] = {fact.handle: table.model_dump(mode="json")}

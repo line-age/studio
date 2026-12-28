@@ -4,7 +4,7 @@ import { FactFields, useFactEdit } from "../details/fact-edit"
 import type { FactEditKind } from "../details/fact-edit-kind"
 
 /**
- * A cell being edited where it is (Figma Cell, Editing), in the same field
+ * A cell being edited where it is, in the same field
  * Details edits the fact in (`FactFields`), so the two never disagree: a
  * number with its unit beside it, a year, a name with the names already
  * used, or text. Enter saves; Esc, or leaving the cell, puts it back. A

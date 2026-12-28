@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 
 import { finishedWords, runningWords, TOOLS, type ToolKey } from "./tool-words"
 
-// Figma "Agent: working states", board 2 (`127:368`): the tool, its icon on the
+// The tool, its icon on the
 // page, and the word its done line leaves.
 const BOARD: [ToolKey, string, string][] = [
   ["filter", "filter", "Undo"],

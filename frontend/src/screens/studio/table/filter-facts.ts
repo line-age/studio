@@ -12,10 +12,9 @@ import type { NetworkWords } from "@/data/network-words"
 import { factsFor } from "./columns"
 
 /*
- * The facts a filter row can ask about in the table (Figma FactMenu,
- * `13:1199`), each with its type: the type says which comparisons the row
- * offers. They come from the table's columns. Section and Code are left to
- * the search, which finds both.
+ * The facts a filter row can ask about in the table, each with
+ * its type: the type says which comparisons the row offers. They come from the
+ * table's columns. Section and Code are left to the search, which finds both.
  */
 
 export type FilterFactType = "text" | "enum" | "number" | "year"

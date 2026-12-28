@@ -30,7 +30,7 @@ function noteOf(end: ProposedEnd, year: number | null): string {
 }
 
 /**
- * A section's links in Details (Figma board H, `513:6581`): one row per
+ * A section's links in Details: one row per
  * link to another section or to a line traced as gone, each with the
  * other's name and whether a person confirmed it. A proposed link to a line
  * traced as gone opens in place; one that would end the section is decided

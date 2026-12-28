@@ -1,4 +1,4 @@
-"""Who changed one fact of a section (Figma `128:429`, "Data activity"): what became known
+"""Who changed one fact of a section: what became known
 of it, and a known value withdrawn, newest first, then what holds now. A proposal and a
 value ruled out before it was known are not in it: they wait, or were never known
 (plan 2026-12-18-001, R4). Drawn by code from the

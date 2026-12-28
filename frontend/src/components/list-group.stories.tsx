@@ -5,7 +5,7 @@ import { controlled } from "@/test/controlled"
 
 import { ListGroup } from "./list-group"
 
-/** The folding Pipelines heading of the left list (Figma GroupLabel, `4:123`). */
+/** The folding Pipelines heading of the left list. */
 const meta = {
   title: "Studio/List/ListGroup",
   component: ListGroup,

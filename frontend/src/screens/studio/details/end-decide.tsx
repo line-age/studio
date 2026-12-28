@@ -6,8 +6,7 @@ import { NOT_SAVED } from "@/data/store/write"
 import { useDecision } from "../panels/use-decision"
 
 /**
- * Confirm and Reject under a proposed end in Details (Figma board H,
- * `513:6581`). Confirm makes the line traced as gone the section's end;
+ * Confirm and Reject under a proposed end in Details. Confirm makes the line traced as gone the section's end;
  * Reject leaves the section with no end. Nothing shows as done until it is
  * saved; a failure says why under the buttons, which work again.
  */

@@ -14,7 +14,7 @@ import { AgentCards, type AgentCardsValue } from "./agent-cards"
 import { AgentStatementView } from "./agent-statement"
 
 /*
- * Filters set from the chat (R46 to R50; Figma section 33). The Agent sends
+ * Filters set from the chat (R46 to R50). The Agent sends
  * each part of its rule as a filter and the set the rule found; Studio sets
  * the filters only where they leave exactly that set, and never touches the
  * selection. On the invented test network: s-1 and s-5 are first shown

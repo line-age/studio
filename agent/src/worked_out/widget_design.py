@@ -29,16 +29,16 @@ As = Literal["bars", "donut", "area", "table", "facts", "timeline"]
 AS: tuple[As, ...] = ("bars", "donut", "area", "table", "facts", "timeline")
 # Groups that are not a fact's values.
 EDITION, STATE, PIPELINE, KNOWN = "edition", "state", "pipeline", "known:"
-# How many rows a table sends when the model gives no `top` (Figma `122:140` shows
-# eight); the rest are counted, and Show all opens them in Studio's table.
+# How many rows a table sends when the model gives no `top`; the rest are counted, and
+# Show all opens them in Studio's table.
 ROWS = 8
-# Figma's limits, kept (plan KTD4): a table's columns, the first naming the row
-# (`122:140`); a donut's parts (`118:241`); an area's bands.
+# The limits of a widget (plan KTD4): a table's columns, the first naming the row;
+# a donut's parts; an area's bands.
 COLUMNS = 4
 DONUT_PARTS = (1, 4)
 BANDS = 3
-# What a widget of the whole network is read from, and its rules, said short in the foot
-# (Figma `118:3`); the sentence says the rest.
+# What a widget of the whole network is read from, and its rules, said short in the foot;
+# the sentence says the rest.
 NETWORK_ABOUT = "the sections in the network"
 SOURCE = "From store · every section"
 LENGTH_RULE = {"km": "km as drawn", "mi": "miles as drawn"}
@@ -318,7 +318,7 @@ def draw_design(
         id=draw.widget_id("show", about, design.show, key, design.measure, design.columns, every),
         tool=TOOL_OF[design.show[0]],
         title=design.title or title,
-        # A chart alone can be read as its table too (Figma `118:3`).
+        # A chart alone can be read as its table too.
         meta=draw.CHART_OR_TABLE
         if design.show == ["bars"]
         else draw.count_meta(f"{len(rows):,} {unit if len(rows) != 1 else unit.rstrip('s')}"),
@@ -337,7 +337,7 @@ def _counted(n: int, unit: str) -> str:
 
 
 def _foot(rows: list[Row], design: Design) -> tuple[list[WidgetAction], dict[str, list[str]]]:
-    """The foot's one Select (Figma `118:3`): the largest known group of a chart, Unknown
+    """The foot's one Select: the largest known group of a chart, Unknown
     only when nothing is known; how far a fact is known, its Unknown ones; every row of
     a table of rows or of facts; none under an area, whose editions each select."""
     key = design.group_by
@@ -353,7 +353,7 @@ def _foot(rows: list[Row], design: Design) -> tuple[list[WidgetAction], dict[str
 
 
 def _source(design: Design, whole: bool, cut: bool, editions: int | None) -> str:
-    """What the widget is read from and its rules, said short (Figma `118:3`)."""
+    """What the widget is read from and its rules, said short."""
     rules = [SOURCE if whole else "From store"]
     if editions is not None:
         rules.append(f"{editions} edition{'' if editions == 1 else 's'}")

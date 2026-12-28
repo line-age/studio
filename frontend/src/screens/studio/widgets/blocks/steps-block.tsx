@@ -1,6 +1,6 @@
 import type { BlockOf } from "@/data/agent/widget-spec"
 
-/** Numbered sentences (Figma `115:1700`, "Steps"): Help's how-to. */
+/** Numbered sentences ("Steps"): Help's how-to. */
 export function StepsBlock({ block }: { block: BlockOf<"steps"> }) {
   return (
     <ol className="flex flex-col gap-1.5 px-2.5">

@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils"
 import { colourCss } from "../../chat-colours"
 
 /**
- * What each colour on the map means (Figma `121:105`, "Colour by"): each row
+ * What each colour on the map means ("Colour by"): each row
  * a line in its colour, the group and how many sections. Unknown is the
  * orange word, its line dotted as the map draws a line with a fact Unknown;
  * it is always last. The Colour by widget and the map key both show it.

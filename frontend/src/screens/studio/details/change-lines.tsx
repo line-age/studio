@@ -4,9 +4,9 @@ import { formatCount, plural } from "@/data/derive"
 const FIRST = 6
 
 /**
- * What a value typed for several sections changes, before it is saved (Figma
- * ChangeLine, `690:7334`): one line for each value held now, with what it
- * becomes and on how many sections, Unknown first.
+ * What a value typed for several sections changes, before it is saved: one
+ * line for each value held now, with what it becomes and on how many
+ * sections, Unknown first.
  */
 export function ChangeLines({
   to,

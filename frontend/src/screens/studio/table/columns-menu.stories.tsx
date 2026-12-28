@@ -3,7 +3,7 @@ import { expect, fn, screen } from "storybook/test"
 
 import { ColumnsMenu } from "./columns-menu"
 
-/** The Columns button: tick the columns to show (not drawn in Figma). */
+/** The Columns button: tick the columns to show. */
 const meta = {
   title: "Studio/Table/ColumnsMenu",
   component: ColumnsMenu,

@@ -3,7 +3,7 @@ import type { AgentStatement } from "@/data/agent/answer"
 type StatementKind = AgentStatement["kind"]
 
 /**
- * How a statement of each kind is drawn (redesign Figma, the Agent's three
+ * How a statement of each kind is drawn (the Agent's three
  * parts): a waiting row for what saves or costs, a done line for what was
  * done or cannot be, the sentence for the answer itself.
  *  - change-card, search-card: a waiting row whose title is the sentence
@@ -12,7 +12,7 @@ type StatementKind = AgentStatement["kind"]
  *  - view-line: a change to the view, a done line with Undo, Select or Clear;
  *  - way-on: a lead with a next step, a done line with the way as its word;
  *  - notice: a fixed line, a done line standing alone;
- *  - widget: what a tool found, in the widget shell (Figma `115:1700`);
+ *  - widget: what a tool found, in the widget shell;
  *  - sentence: the sentence, with its links and what it rests on.
  * A row or a line whose payload did not come is drawn as a sentence.
  */

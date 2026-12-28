@@ -7,7 +7,7 @@ import type {
 
 /*
  * The citation search card and the source cards as the redesign file draws
- * them (`132:433`). Every name, place, page and number is invented.
+ * them. Every name, place, page and number is invented.
  */
 
 export const GIVEN: Given[] = [

@@ -3,7 +3,7 @@ import { expect, fn, screen, waitFor, within } from "storybook/test"
 
 import { NewPipelineDialog } from "./new-pipeline-dialog"
 
-/** Asks what a new pipeline is before it is made of the selected sections (Figma `708:9204`). */
+/** Asks what a new pipeline is before it is made of the selected sections. */
 const meta = {
   title: "Studio/Details/NewPipelineDialog",
   component: NewPipelineDialog,

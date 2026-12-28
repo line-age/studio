@@ -10,8 +10,7 @@ import { PipelineOfSection, ProposeOutcomes } from "./agent-finding"
 import { AgentStatementView, ProposeFinding } from "./agent-statement"
 
 /*
- * What cite found, as one waiting row (redesign Figma WaitingRow and
- * QuotedWords), from the
+ * What cite found, as one waiting row, from the
  * service's own invented example: the value as the title, the page's words,
  * the source, how sure it is and why, where it goes, why it is in doubt,
  * Propose and Decline. A lead is shown and never proposed.

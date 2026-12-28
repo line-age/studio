@@ -14,9 +14,8 @@ same pull request; do not add a second line that overrules it.
 
 - Four regions with one job each: the Agent, a left list that chooses a set, the map with
   a table drawer under it, and a right panel with Details and History for the thing
-  clicked last. The design is the redesign's Figma file, `JKCKbCn6zXgauIJMBfSC4I`; node
-  ids below are in it unless a line says otherwise. Not designed means not built, read
-  against that file.
+  clicked last. The design file is `JKCKbCn6zXgauIJMBfSC4I`, and
+  the node ids below are in it. What is built here is the reference for how it looks.
 - Studio opens with the left list alone; the Agent, the table and the right panel start
   closed (the owner, 2026-12-20). A click on a section or a pipeline, several lines
   picked on the map and the first tick in the table open the right panel, which then
@@ -27,8 +26,9 @@ same pull request; do not add a second line that overrules it.
   waiting row in the Agent. A change has no modal, with one exception (the owner,
   2026-12-28): a new pipeline made of several sections asks for its facts first
   (`details/new-pipeline.tsx`), those the rules file lets a pipeline hold, each of which
-  may stay Unknown. There is no right-click menu on the map or on a section (the owner,
-  2026-12-13).
+  may stay Unknown. A small modal also confirms deleting something that can't be undone,
+  as a chat (the owner, 2026-12-27). There is no right-click menu on the map or on a
+  section (the owner, 2026-12-13).
 - Handing a thing to the Agent reads "Ask", with the sparkle; on a fact's row in Details
   the sparkle is "Find a source" (`details/find-source.ts`). The Agent's
   icon is the twin sparkle (`src/components/agent-icon.tsx`), twinkling while it works; the
@@ -92,11 +92,11 @@ same pull request; do not add a second line that overrules it.
 - Both tabs head the thing with its kind's icon on a tinted tile, its name, and one quiet
   line: a section's kind and code ("Section · S-0143"), a pipeline's kind (its code only
   while it has no name), a selection's place and length, or a set's counts and length
-  (the owner, 2026-12-26; `384:3378`; `details/reading-head.tsx`). A pipeline's count and
+  (the owner, 2026-12-26; `details/reading-head.tsx`). A pipeline's count and
   length head its sections' group ("All 7 sections", "199 mi").
-- Details is ruled groups that fold (the owner, 2026-12-26; `371:3310`): Attributes,
+- Details is ruled groups that fold (the owner, 2026-12-26): Attributes,
   then Links (when it has any) for a section, Style and All n sections for a pipeline; a folded one
-  can say a figure. Rows are 24 high, 28 apart (`429:5176`); the left list's rows are 28 high.
+  can say a figure. Rows are 24 high, 28 apart; the left list's rows are 28 high.
 - A section's or a pipeline's value is a box. A darker one edits in its row on a press,
   with Save and Cancel under it, and its source word opens the claims. A lighter one is
   read from somewhere else: a press opens its claims, and only a section's Name, Owner
@@ -106,7 +106,7 @@ same pull request; do not add a second line that overrules it.
   table on store's data only. A pipeline's fact edits when its value is typed words or a
   quantity (`notTypedWords`).
 - A fact opened in Details shows every claim, each with its sources as quote cards: the
-  source's words, then the source and where in it (the owner, 2026-12-26; `387:3378`;
+  source's words, then the source and where in it (the owner, 2026-12-26;
   `details/quote-card.tsx`). Nothing folds inside it; past two sources, "Show n more
   sources". A lone claim does not repeat the value its row says. "Not on" always shows.
 - An Unknown value with nothing proposed shows the sparkle at rest; on other closed rows
@@ -120,14 +120,12 @@ same pull request; do not add a second line that overrules it.
 - Several sections together (a pipeline's, a set's, a selection's) say each attribute as
   one line: the most common value, "+4" for the others and "11 Unknown"; a press lists
   the values with their counts, eight and then "Show n more values"
-  (`details/shared-row.tsx`, `details/value-list.tsx`; the owner, 2026-12-26;
-  `429:5360`). In a selection a fact that edits keeps its box, and "3 values" at its end
+  (`details/shared-row.tsx`, `details/value-list.tsx`; the owner, 2026-12-26). In a selection a fact that edits keeps its box, and "3 values" at its end
   lists them. First seen of a set is its range of years. How many they are and how long
   stand in the heading. There is no "Unknown" group and no "Mixed".
 - Which pipeline a section is in is changed in Details' Pipeline row, and several sections
   in Details' set view.
-- A section with links has a Links group under Attributes (the owner, 2026-12-27; board
-  H, `513:6581`; `details/section-links.tsx`), one row each: a link to another section,
+- A section with links has a Links group under Attributes (the owner, 2026-12-27; `details/section-links.tsx`), one row each: a link to another section,
   which goes to it; a line traced as gone, called by the map that first leaves it out
   ("Line gone by 1955"). Each says "confirmed" or "proposed". A proposed end opens to
   its two maps, who proposed it and its score, with Confirm and Reject
@@ -140,7 +138,7 @@ same pull request; do not add a second line that overrules it.
   colour or the selection blue, and each is at least 3:1 on the map (the owner,
   2026-12-26; `map/pipeline-style.ts`). The chat's six colours by a fact
   are its own (`chat-colours.ts`).
-- History is what is known (the owner, 2026-12-18; plan `2026-12-18-001`, `224:1508`):
+- History is what is known (the owner, 2026-12-18; plan `2026-12-18-001`):
   accepted claims, confirmed links, when a section was traced and what was changed on
   this visit; never a proposed or rejected claim. On store's data a set or a selection
   has none yet, and says so. A claim a tool found and a person accepted is one line on
@@ -166,7 +164,7 @@ same pull request; do not add a second line that overrules it.
   accepts or rejects it.
 
 - Several sections are edited in the right panel only; a table cell changes its own row
-  (the owner, 2026-12-28; `645:16190`). Over Save, one line for each value held now says
+  (the owner, 2026-12-28). Over Save, one line for each value held now says
   what it becomes and on how many sections (`details/change-lines.tsx`); a section that
   says the value already is left out. The selected sections are listed under Attributes
   (`details/selected-sections.tsx`).
@@ -181,11 +179,11 @@ same pull request; do not add a second line that overrules it.
   is read from store and what a person can type use it too), so an attribute added there
   shows in both with no screen change; never list attributes in a screen. An enum with
   no allowed words yet (commodity) shows once it has some. Status, Build date (in
-  Details) and Geometry show and do not edit (`notTypedWords`). Not in Figma yet. Build date has no
+  Details) and Geometry show and do not edit (`notTypedWords`). Build date has no
   claim of its own: where a year is typed for it, it is saved as status "operational"
   from that year (`src/data/store/write-edits.ts`).
 - A column shows at first only when a section of the network has its value or a
-  proposal for it (the owner, 2026-12-27; board L, `595:7205`; `heldBy` in
+  proposal for it (the owner, 2026-12-27; `heldBy` in
   `table/columns.ts`). The Columns menu lists those under "In this network" and the
   rest under "No section has one yet"; a tick shows any of them, until the page is
   read again. A proposed end is a link, decided in Details, and does not bring Last seen
@@ -196,7 +194,7 @@ same pull request; do not add a second line that overrules it.
   is typed in Details only.
 - A column that is not an attribute says so in a small word after its name: "record"
   (Created), "link" (the pipeline), "maps" (First seen, Last seen); pointing at the head
-  names the table it is read from (the owner, 2026-12-27; board M, `629:7803`; `origin`
+  names the table it is read from (the owner, 2026-12-27; `origin`
   and `originWords` in `table/columns.ts`). They stand after Section and before the
   attributes, which have no word.
 - It brings the section clicked last into view, unfolding its group.
@@ -214,7 +212,7 @@ same pull request; do not add a second line that overrules it.
   production build, `GPU=1`: headless Chromium without the card draws the map in software
   and its cost lands on every action.
 - Below 512 the table bar's Filter and Group are icons; below 448 its title goes too, and
-  its count gives way to an open search. Not in Figma yet.
+  its count gives way to an open search.
 - "Waiting for review" (`needsDecisionOnly`) keeps sections with a claim of their own
   waiting (`claimWaiting`); a proposed link alone does not pass. While it is on the
   table is one row per claim waiting (`table/waiting-table.tsx`, chosen by
@@ -254,7 +252,7 @@ same pull request; do not add a second line that overrules it.
 
 ## What goes with a question
 
-- The "Context for this chat" card above the message box says it (`434:5664`; the owner,
+- The "Context for this chat" card above the message box says it (the owner,
   2026-12-26), and stands whenever anything goes along: the selection, what was attached
   by hand, the filters, and, while nothing is attached, where the map is ("Around Tulsa"
   up to 160 km across, the state's name further out, `use-map-view.ts`, Mapbox reverse
@@ -288,4 +286,4 @@ The map's own rules (clicks, halo, key, what is drawn) are in `map/AGENTS.md`.
   open, it stands under the tile; this browser remembers it open,
   `studio.map-key-open`). What a tile opens never moves the column.
 - On a map narrower than 768 the scale bar stands above Mapbox's logo, and below 576 the
-  toolbar stands above the credits. Not in Figma yet.
+  toolbar stands above the credits.

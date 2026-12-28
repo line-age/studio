@@ -3,7 +3,7 @@ import { expect } from "storybook/test"
 
 import { ScaleBar } from "./scale-bar"
 
-/** The scale bar at the bottom left of the map (Figma ScaleBar, `14:1488`). */
+/** The scale bar at the bottom left of the map. */
 const meta = {
   title: "Studio/Map/ScaleBar",
   component: ScaleBar,

@@ -3,7 +3,7 @@ import { expect } from "storybook/test"
 
 import { ChangeLines } from "./change-lines"
 
-/** What a value typed for several sections changes (Figma ChangeLine, `690:7334`). */
+/** What a value typed for several sections changes. */
 const meta = {
   title: "Studio/Details/ChangeLines",
   component: ChangeLines,

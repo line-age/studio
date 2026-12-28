@@ -11,7 +11,7 @@ import { useStudio } from "../studio-store"
  */
 
 /**
- * The colours offered for a pipeline (Figma ColourSwatches, `376:2504`; the
+ * The colours offered for a pipeline (the
  * owner, 2026-12-26), each at least 3:1 on the map and easy to tell from the
  * next. They are not tokens, so they are written here, once. None is a state colour or the selection
  * blue: colour changes the hue only, dash and weight keep their meaning.

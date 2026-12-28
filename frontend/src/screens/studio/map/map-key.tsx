@@ -30,11 +30,10 @@ const writeOpen = (open: boolean) => {
 }
 
 /**
- * The map key at the bottom left of the map, above the scale bar (Figma
- * MapKey, `14:1473`): how lines are drawn. It does not list the pipelines'
+ * The map key at the bottom left of the map, above the scale bar: how lines are drawn. It does not list the pipelines'
  * colours: the left list's squares say them (the owner, 2026-12-13). Colour
  * only changes the hue: dash and weight keep their meaning. It starts folded to a "Map key" tile, an icon like the
- * other tiles (the owner, 2026-12-13; Figma draws it open only); open, the
+ * other tiles (the owner, 2026-12-13); open, the
  * key stands under the tile, the last one of the column at the map's top
  * right, so nothing in the column moves and it never meets what the tiles
  * above open to their left; this browser remembers it open. While the chat

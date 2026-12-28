@@ -6,11 +6,11 @@ import { Cell } from "../../table/cell"
 import { HeadCell } from "../../table/head-cell"
 import { tableSums } from "../table-sums"
 
-/** Rows a widget shows before it ends in "Show all" (Figma `115:1700`). */
+/** Rows a widget shows before it ends in "Show all". */
 const TABLE_ROWS_SHOWN = 8
 
 /**
- * A short table (Figma `119:22`), built from the screen's own table parts so
+ * A short table, built from the screen's own table parts so
  * it reads as a piece of the Table below the map: a HeadCell per column with
  * its type badge (only shown: no sort, no menu), the key column tinted, a Cell
  * per value with Unknown as its word, then the summary line (how many

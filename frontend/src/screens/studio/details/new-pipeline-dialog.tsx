@@ -107,7 +107,7 @@ function FieldRow({
 
 /**
  * Asks what a new pipeline is before it is made of the selected sections
- * (Figma `708:9204`): its name and the other facts a pipeline can hold, each
+ *: its name and the other facts a pipeline can hold, each
  * of which may stay Unknown. The one change made in a modal (the owner,
  * 2026-12-28). A save that fails keeps it open with the reason.
  */

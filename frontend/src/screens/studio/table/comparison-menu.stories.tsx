@@ -5,7 +5,7 @@ import { FilterField } from "./filter-field"
 import { ComparisonMenu } from "./comparison-menu"
 import { comparisonsFor } from "./filter-facts"
 
-/** How a row compares (Figma ComparisonMenu, `13:1144`). */
+/** How a row compares. */
 const meta = {
   title: "Studio/Table/ComparisonMenu",
   component: ComparisonMenu,

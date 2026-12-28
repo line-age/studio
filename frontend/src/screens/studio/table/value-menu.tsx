@@ -15,7 +15,7 @@ import { onPickKeys } from "@/lib/pick-keys"
 import type { ValueOption } from "./filter-facts"
 
 /**
- * The values a row picks among (Figma ValueMenu, `13:1171`): a search,
+ * The values a row picks among: a search,
  * then each value with how many sections hold it, ticked when chosen;
  * Unknown last, in its orange word. Ticking Unknown asks for sections that
  * hold none.

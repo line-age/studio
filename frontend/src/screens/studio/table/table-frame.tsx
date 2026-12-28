@@ -7,7 +7,7 @@ import { Filler } from "./cell"
 import { leadWidth, NUMBER_WIDTH } from "./lead-columns"
 
 /**
- * A table under the map (Figma Table, `6:686`): the row's number column, then
+ * A table under the map: the row's number column, then
  * the columns at their widths, spread to the drawer's edge or scrolled past
  * it; the head sticks to the top, a filler column takes any pixel left, and
  * the footer follows the last row (the owner, 2026-12-13).

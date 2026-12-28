@@ -18,8 +18,7 @@ interface MenuColumn {
 
 /**
  * The Columns button's menu: the columns some section of the network has a
- * value for, then those none has yet, each with a tick while it shows. Not
- * drawn in Figma; built from its MenuItem and Checkbox.
+ * value for, then those none has yet, each with a tick while it shows.
  */
 export function ColumnsMenu({
   columns,

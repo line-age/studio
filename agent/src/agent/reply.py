@@ -48,7 +48,7 @@ class Steps:
     """What the Agent does for a question, in plain words, kept in the graph's state and
     on the reply: Studio shows them as a chain of thought. Says what was read, never what
     is true. With a writer (the graph's stream), every change is sent as it happens, so
-    Studio's working line follows a tool while the loop runs (Figma `127:244`)."""
+    Studio's working line follows a tool while the loop runs."""
 
     def __init__(self, writer: Callable[[Json], None] = _no_writer) -> None:
         self.items: list[Json] = []
@@ -126,7 +126,7 @@ class Steps:
 
     def drop_live(self) -> None:
         """The loop is over: the tools' own steps go, what was read stays. A plan stays,
-        so the answer keeps it folded as "n steps, done" (Figma `127:667`); a planned
+        so the answer keeps it folded as "n steps, done"; a planned
         step that never ran keeps `waiting`."""
         self.items = [
             item for item in self.items if item.get("phase") not in LIVE_PHASES or item.get("plan")

@@ -1,8 +1,16 @@
-import { use, useEffect, useRef, useState } from "react"
+import {
+  use,
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react"
 
 import { AgentHeader } from "@/components/agent-header"
 import { DoneAction, DoneLine } from "@/components/done-line"
 import { SkeletonThread } from "@/components/skeleton-thread"
+import { toastFailed } from "@/components/toast"
 import { TaggedWords } from "@/components/tagged-words"
 import { WaitingLine } from "@/components/waiting-line"
 import { WaitingRow } from "@/components/waiting-row"
@@ -26,12 +34,16 @@ import {
   type AgentStep,
 } from "@/data/agent/answer"
 import {
+  readChat,
   useAgent,
   useSharedThread,
   type AgentTurn,
 } from "@/data/agent/use-agent"
-import { networkKey } from "@/data/network-words"
+import { stopChat } from "@/data/agent/chats"
+import { useChats } from "@/data/agent/use-chats"
+import { networkKey, wordsOf } from "@/data/network-words"
 import type { Question } from "@/data/question"
+import { useSession } from "@/data/session-context"
 import type { Section } from "@/data/schema"
 
 import { useReportAgentActivity } from "../agent-activity"
@@ -39,6 +51,7 @@ import { useRevealSection, useStudioData } from "../studio-data"
 import { useStudio } from "../studio-store"
 import { AgentSources } from "./agent-sources"
 import { AskedReferences } from "./agent-references"
+import { ChatsList } from "./chats-list"
 import {
   PipelineOfSection,
   ProposeOutcomes,
@@ -65,7 +78,7 @@ import {
 import { AgentSteps } from "./agent-steps"
 import { StepEnd } from "../widgets/step-end"
 import { useChatScroll } from "./use-chat-scroll"
-import { useOutcomeQueue } from "./use-outcome-queue"
+import { forgetOutcomes, useOutcomeQueue } from "./use-outcome-queue"
 import { EmptyChat } from "./empty-chat"
 import { STATEMENT_KINDS } from "./statement-kinds"
 import { StudioWaitingRows } from "./studio-waiting-rows"
@@ -353,7 +366,7 @@ function Turn({
       ),
   }
   const action = turn.question.action?.kind
-  // A next step pressed (Figma section 34): the card it brought follows the line,
+  // A next step pressed: the card it brought follows the line,
   // with no message of the person's above it.
   if (action === "way") {
     if (!turn.answer) return null
@@ -441,8 +454,8 @@ function Turn({
 }
 
 /**
- * A question the Agent stopped on before it answered (Figma `127:801`,
- * Stopped): nothing was written, and Go on asks it again.
+ * A question the Agent stopped on before it answered (Stopped): nothing was
+ * written, and Go on asks it again.
  */
 function StoppedLine({ question }: { question: Question }) {
   const cards = use(AgentCards)
@@ -456,21 +469,62 @@ function StoppedLine({ question }: { question: Question }) {
   )
 }
 
-export type Agent = ReturnType<typeof useAgent>
+export type Agent = ReturnType<typeof useAgent> & {
+  /**
+   * Nothing is sent now: it is answering, what the chat holds is still being
+   * read (it may be answering), or the chat is being deleted.
+   */
+  busy: boolean
+}
 
-/** The live conversation, then the composer. Remounted after "Clear chat". */
+/** One of the person's chats, as its conversation shows it in the head. */
+interface SavedChat {
+  threadId: string
+  /** Its name in the list; without, its first question names it. */
+  name?: string
+  /** Goes back to the list of chats. */
+  onChats: () => void
+  onNewChat: () => void
+  /** Something was asked in it before it was opened. */
+  asked: boolean
+  /** It is being deleted. */
+  ending: boolean
+  /** Ends the answer being worked on in it. */
+  stop: () => Promise<unknown>
+}
+
+/**
+ * The live conversation, then the composer. Remounted for another chat, and
+ * after "Clear chat".
+ */
 function Conversation({
+  saved,
   onCleared,
-  onClear,
+  onLeave,
   onCollapse,
   composer,
 }: {
-  onCleared: () => void
-  onClear?: () => void
+  /** The saved chat it is; without, the one chat of someone not signed in. */
+  saved?: SavedChat
+  onCleared?: () => void
+  onLeave?: (first: boolean) => void
   onCollapse?: () => void
   composer: (agent: Agent) => React.ReactNode
 }) {
-  const agent = useAgent()
+  const live = useAgent(saved?.threadId, saved?.stop)
+  const agent: Agent = {
+    ...live,
+    busy: live.working || live.reading || (saved?.ending ?? false),
+  }
+  const stop = () =>
+    void agent
+      .stop()
+      .catch(() =>
+        toastFailed(
+          "Couldn't stop the answer",
+          "The Agent did not answer, so it may still be working. Try again."
+        )
+      )
   useReportAgentActivity(
     agent.searching ? "searching" : agent.working ? "thinking" : "idle"
   )
@@ -514,7 +568,7 @@ function Conversation({
       reload()
     }
   }, [last, reload])
-  const propose = agent.working
+  const propose = agent.busy
     ? null
     : (handle: string, target?: string) =>
         void agent.ask({
@@ -546,13 +600,13 @@ function Conversation({
       setArrived(last?.id ?? null)
     }
   }, [agent.working, last?.id])
-  const report = useOutcomeQueue(agent, networkKey(network))
+  const report = useOutcomeQueue(agent, networkKey(network), saved?.threadId)
   const cards: AgentCardsValue = {
     outcome: (id) => outcomesIn(agent.turns).get(id),
     search: (id) =>
       searchesIn(agent.turns, agent.working, agent.liveSteps).get(id),
     report: async (id, state, detail) => report(id, state, detail),
-    start: agent.working
+    start: agent.busy
       ? null
       : (id: string) =>
           new Promise<boolean>((resolve) => {
@@ -574,10 +628,8 @@ function Conversation({
               if (!refused) resolve(true)
             })
           }),
-    stop: () => void agent.stop(),
-    ask: agent.working
-      ? null
-      : (question: Question) => void agent.ask(question),
+    stop,
+    ask: agent.busy ? null : (question: Question) => void agent.ask(question),
     draft: (words: string) => askAgent([], { words }),
     fresh: (viewId: string) =>
       arrived !== null &&
@@ -586,7 +638,21 @@ function Conversation({
         []
       ).some((statement) => statement.view?.id === viewId),
   }
-  const title = agent.turns.find((turn) => !isPress(turn))?.question.words
+  // A card acts on the network it was asked about. While another is on screen
+  // it is only read: nothing is searched, proposed, saved or asked again.
+  const elsewhere = (turn: AgentTurn) => {
+    const asked = turn.question.network
+    return asked && asked !== networkKey(network) ? asked : null
+  }
+  const onlyRead: AgentCardsValue = {
+    ...cards,
+    report: null,
+    start: null,
+    ask: null,
+  }
+  const title =
+    saved?.name ?? agent.turns.find((turn) => !isPress(turn))?.question.words
+  const empty = agent.turns.length === 0 && !agent.working
   return (
     <div
       className="flex min-h-0 flex-1 flex-col"
@@ -594,15 +660,16 @@ function Conversation({
       onKeyDown={(event) => {
         if (event.key !== "Escape" || !agent.working) return
         event.preventDefault()
-        void agent.stop()
+        stop()
       }}
     >
       <AgentHeader
-        title={title ?? "New chat"}
+        title={saved && agent.reading ? null : (title ?? "New chat")}
+        onChats={saved?.onChats}
         onNewChat={
-          agent.turns.length === 0 && !agent.working
+          empty
             ? undefined
-            : () => setConfirmClear(true)
+            : (saved?.onNewChat ?? (() => setConfirmClear(true)))
         }
         onCollapse={onCollapse}
       />
@@ -624,33 +691,45 @@ function Conversation({
               }. A new chat starts again.`}
             />
           )}
-          <AgentCards value={cards}>
-            <ProposeFinding value={propose}>
-              <PipelineOfSection value={pipelineOf}>
-                <ProposeOutcomes value={outcomesOf(agent.turns, agent.working)}>
-                  <WaysTaken value={waysTakenIn(agent.turns)}>
-                    {agent.turns.map((turn, i) => (
-                      <div
-                        key={turn.id}
-                        data-turn
-                        className="flex flex-col gap-2.5 empty:hidden"
-                      >
+          <PipelineOfSection value={pipelineOf}>
+            <ProposeOutcomes value={outcomesOf(agent.turns, agent.working)}>
+              <WaysTaken value={waysTakenIn(agent.turns)}>
+                {agent.turns.map((turn, i) => (
+                  <div
+                    key={turn.id}
+                    data-turn
+                    className="flex flex-col gap-2.5 empty:hidden"
+                  >
+                    <AgentCards value={elsewhere(turn) ? onlyRead : cards}>
+                      <ProposeFinding value={elsewhere(turn) ? null : propose}>
                         <Turn
                           turn={turn}
                           working={agent.working}
                           last={i === agent.turns.length - 1}
                           liveSteps={agent.liveSteps}
-                          stop={() => void agent.stop()}
+                          stop={stop}
                         />
-                      </div>
-                    ))}
-                  </WaysTaken>
-                </ProposeOutcomes>
-              </PipelineOfSection>
-            </ProposeFinding>
-          </AgentCards>
+                      </ProposeFinding>
+                    </AgentCards>
+                    {waitingIn([turn]).some((id) => waiting.includes(id)) &&
+                      elsewhere(turn) && (
+                        <DoneLine
+                          sentence={`This was asked about ${wordsOf({ network: elsewhere(turn) ?? undefined }).name}. Switch to it to act on it.`}
+                        />
+                      )}
+                  </div>
+                ))}
+              </WaysTaken>
+            </ProposeOutcomes>
+          </PipelineOfSection>
           {agent.turns.length === 0 &&
-            (agent.reading ? <SkeletonThread /> : <EmptyChat />)}
+            (agent.reading ? (
+              <SkeletonThread />
+            ) : saved?.asked && !agent.working && !agent.error ? (
+              <DoneLine sentence="The Agent no longer has what was said in this chat. You can go on in it." />
+            ) : (
+              <EmptyChat />
+            ))}
           <Waits id={EDITING}>
             <StudioWaitingRows />
           </Waits>
@@ -682,8 +761,11 @@ function Conversation({
             action="Clear chat"
             onAction={() => {
               setConfirmClear(false)
-              onClear?.()
-              void agent.clear().then(onCleared)
+              onLeave?.(false)
+              void agent.clear().then(() => {
+                forgetOutcomes()
+                onCleared?.()
+              })
             }}
             refuse="Cancel"
             onRefuse={() => setConfirmClear(false)}
@@ -704,44 +786,201 @@ function Conversation({
   )
 }
 
-export function AgentConversation({
-  composer,
-  onClear,
-  onCollapse,
-}: {
+interface ConversationProps {
   composer: (agent: Agent | null) => React.ReactNode
-  /** The person confirmed Clear chat; runs before the chat is cleared. */
-  onClear?: () => void
+  /**
+   * Another chat, or an empty one, is about to take this one's place: what is
+   * in the message box, or waits to be sent, is put aside for it. `first`: no
+   * chat was open yet.
+   */
+  onLeave?: (first: boolean) => void
   /** Closes the Agent panel, from its header. */
   onCollapse?: () => void
+}
+
+/** Nothing to show yet, or nothing that answers. */
+function NoConversation({
+  down,
+  composer,
+  onCollapse,
+  ...head
+}: Omit<ConversationProps, "onLeave"> & {
+  /** Why there is none; without it, it is being opened. */
+  down?: string
+  /** Goes back to the list of chats, when they could be read. */
+  onChats?: () => void
+  onNewChat?: () => void
 }) {
+  return (
+    <>
+      <AgentHeader
+        title={down ? "New chat" : null}
+        onCollapse={onCollapse}
+        {...head}
+      />
+      <div className="flex min-h-0 flex-1 flex-col px-3 pt-2 pb-3">
+        {down ? (
+          <DoneLine sentence={down} />
+        ) : (
+          <SkeletonThread label="Opening the conversation" />
+        )}
+      </div>
+      {composer(null)}
+    </>
+  )
+}
+
+/**
+ * Keeps what was typed while there was no conversation to type into: the box
+ * is drawn anew as one arrives (`ready`), so its words are handed on before
+ * the new box says it is empty.
+ */
+function useKeepTyped(onLeave: ConversationProps["onLeave"], ready: boolean) {
+  const keep = useEffectEvent(() => onLeave?.(true))
+  useLayoutEffect(() => {
+    if (ready) keep()
+  }, [ready])
+}
+
+/** The one chat of someone not signed in, kept by the Agent alone. */
+function OneChat({ onLeave, ...props }: ConversationProps) {
   const [epoch, setEpoch] = useState(0)
   const thread = useSharedThread(epoch)
-  if (thread !== "ready") {
+  useKeepTyped(onLeave, thread === "ready")
+  if (thread !== "ready")
     return (
-      <>
-        <AgentHeader
-          title={thread === "starting" ? null : "New chat"}
-          onCollapse={onCollapse}
-        />
-        <div className="flex min-h-0 flex-1 flex-col px-3 pt-2 pb-3">
-          {thread === "starting" ? (
-            <SkeletonThread label="Opening the conversation" />
-          ) : (
-            <DoneLine sentence="The Agent service is not running. Start it with uv run python serve.py in studio/agent." />
-          )}
-        </div>
-        {composer(null)}
-      </>
+      <NoConversation
+        {...props}
+        down={
+          thread === "down"
+            ? "The Agent service is not running. Start it with uv run python serve.py in studio/agent."
+            : undefined
+        }
+      />
     )
-  }
   return (
     <Conversation
       key={epoch}
       onCleared={() => setEpoch((e) => e + 1)}
-      onClear={onClear}
-      onCollapse={onCollapse}
-      composer={composer}
+      onLeave={onLeave}
+      {...props}
     />
+  )
+}
+
+/**
+ * A signed-in person's chats: one open, or the list of them over it. The open
+ * one stays mounted under the list, so its answer, what is typed and where it
+ * was scrolled to are kept.
+ */
+function SavedChats({ onLeave, ...props }: ConversationProps) {
+  const asked = useStudio((s) => s.agentAsked)
+  // Something handed to the message box from elsewhere puts the list away.
+  const [listedAt, setListedAt] = useState<number | null>(null)
+  const listing = listedAt === asked
+  const chats = useChats((first, deleted) => {
+    onLeave?.(first)
+    setListedAt((at) =>
+      deleted && at !== null ? useStudio.getState().agentAsked : null
+    )
+  })
+  const [unread, setUnread] = useState(false)
+  const { current } = chats
+  const conversation = useRef<HTMLDivElement>(null)
+  const close = () => {
+    setListedAt(null)
+    requestAnimationFrame(() => conversation.current?.focus())
+  }
+  const list = () => setListedAt(asked)
+  const start = async () => {
+    if (!(await chats.start()))
+      toastFailed("Couldn't start a new chat", "The Agent did not answer.")
+  }
+  const open = async (id: number) => {
+    if (id === current?.id) return close()
+    if (!(await chats.open(id)))
+      toastFailed(
+        "Couldn't open the chat",
+        "It may be gone, or the Agent did not answer."
+      )
+  }
+  const remove = async (id: number) => {
+    const thread = chats.chats?.find((chat) => chat.id === id)?.threadId
+    const removed = await chats.remove(id)
+    if (removed && thread) forgetOutcomes(thread)
+    return removed
+  }
+  const listed = chats.chats?.find((chat) => chat.id === current?.id)
+  return (
+    <div className="relative flex min-h-0 flex-1 flex-col">
+      <div
+        ref={conversation}
+        tabIndex={-1}
+        inert={listing}
+        className="flex min-h-0 flex-1 flex-col outline-none"
+      >
+        {current ? (
+          <Conversation
+            key={current.id}
+            saved={{
+              threadId: current.threadId,
+              name: listed?.title ?? undefined,
+              asked: listed !== undefined,
+              ending: chats.deleting === current.id,
+              stop: () => stopChat(current.id),
+              onNewChat: () => void start(),
+              onChats: list,
+            }}
+            {...props}
+          />
+        ) : !chats.down ? (
+          <NoConversation {...props} />
+        ) : chats.chats === null ? (
+          <NoConversation
+            {...props}
+            down="Your chats could not be opened. Reload Studio to try again."
+          />
+        ) : (
+          <NoConversation
+            {...props}
+            onChats={list}
+            onNewChat={() => void start()}
+            down="The chat could not be opened. Open another from Chats, or start a new one."
+          />
+        )}
+      </div>
+      {listing && (
+        <div className="absolute inset-0 flex flex-col bg-sidebar">
+          <AgentHeader
+            onNewChat={() => void start()}
+            onCollapse={props.onCollapse}
+          />
+          <ChatsList
+            chats={chats.chats}
+            failed={unread}
+            onLook={() => void chats.refresh().then((read) => setUnread(!read))}
+            onOpen={(id) => void open(id)}
+            onRename={chats.rename}
+            onDelete={remove}
+            waitingIn={({ threadId }) =>
+              readChat(threadId).then(
+                (turns) => waitingIn(turns).length,
+                () => null
+              )
+            }
+          />
+        </div>
+      )}
+    </div>
+  )
+}
+
+/** A signed-in person's chats; the one shared chat when nobody is. */
+export function AgentConversation(props: ConversationProps) {
+  useKeepTyped(props.onLeave, true)
+  return useSession()?.kind === "signed-in" ? (
+    <SavedChats {...props} />
+  ) : (
+    <OneChat {...props} />
   )
 }

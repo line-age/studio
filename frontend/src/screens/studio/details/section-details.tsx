@@ -56,7 +56,7 @@ function editable(section: Section, attribute: string): boolean {
 }
 
 /**
- * A section's Details (Figma DetailsPanel, `8:702`; R13): its name and
+ * A section's Details (R13): its name and
  * code, then Pipeline (a link), every attribute its network has and Traced
  * by. Length and State are in the table only. A press on a fact a person can set
  * edits it in its row (saved as "Entered by hand"); its source word opens

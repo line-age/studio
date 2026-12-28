@@ -3,7 +3,9 @@ using Microsoft.AspNetCore.HttpLogging;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using Studio.Api.Auth;
+using Studio.Api.Chats;
 using Studio.Api.Config;
+using Studio.Api.Controllers;
 using Studio.Api.Services;
 
 namespace Studio.Api.Extensions;
@@ -32,6 +34,19 @@ public static class ServicesExtensions
             client.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("lineage-studio", "1"));
             client.Timeout = TimeSpan.FromSeconds(10);
         });
+
+        services.AddHttpClient<AgentClient>((provider, client) =>
+        {
+            var upstreams = provider.GetRequiredService<IOptions<UpstreamsConfig>>().Value;
+            client.BaseAddress = new Uri((upstreams.Agent ?? "http://agent.invalid").TrimEnd('/') + "/");
+            client.Timeout = Timeout.InfiniteTimeSpan;
+        });
+
+        services.AddScoped<AgentIsSetUp>();
+        services.AddScoped<ChatLibrary>();
+        services.AddScoped<EarlierChat>();
+        services.AddScoped<Asking>();
+        services.AddSingleton<ChatAnswers>();
 
         services.AddHttpLogging(options =>
         {

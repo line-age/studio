@@ -5,12 +5,12 @@ import { Button } from "@/components/ui/button"
 import { formatCount } from "@/data/derive"
 
 /**
- * The table's bar (Figma TableBar, `6:305`): "Sections", how many show of
+ * The table's bar: "Sections", how many show of
  * how many there are, the left list's choice as a chip, then the actions
- * on the right in Figma's order: Filter, Group, Search, Columns, Close.
+ * on the right in this order: Filter, Group, Search, Columns, Close.
  * While "Waiting for review" is on it reads "Claims waiting" and their
- * count, with that filter as its chip (Figma `224:1508`, frame E).
- * With sections selected it counts them instead and offers Clear (`681:7169`).
+ * count, with that filter as its chip.
+ * With sections selected it counts them instead and offers Clear.
  */
 export function TableBar({
   title = "Sections",

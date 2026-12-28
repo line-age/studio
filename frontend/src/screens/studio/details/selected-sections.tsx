@@ -15,7 +15,7 @@ const MORE = 50
 
 /**
  * The sections an edit reaches, by name, under the attributes they are
- * edited in (Figma SelectedSections, `690:7844`). A press on a name goes to
+ * edited in. A press on a name goes to
  * it on the map and leaves the selection as it is.
  */
 export function SelectedSections({

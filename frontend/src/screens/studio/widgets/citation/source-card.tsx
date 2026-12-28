@@ -18,7 +18,7 @@ type SourceCardState =
 type Check = { name: string; passed: boolean }
 
 /**
- * One source found (Figma `132:644`): where the data was found, the page's
+ * One source found: where the data was found, the page's
  * own words, and every attribute those words speak for with what store
  * holds now and cite's confidence. It is the Agent's proposal: Accept saves
  * the ticked attributes to store, each cited to this page; Decline writes

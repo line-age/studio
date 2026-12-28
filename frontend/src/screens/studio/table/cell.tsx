@@ -4,7 +4,7 @@ import { StatusWord } from "@/components/status-word"
 import { cn } from "@/lib/utils"
 
 /**
- * One cell of the table (Figma Cell, `6:336`), 30 high with its bottom
+ * One cell of the table, 30 high with its bottom
  * line (the button inside is a pixel short of it). A value in the
  * text colour; Unknown as the orange word, never a blank; the row's number
  * small and muted; the section's name in medium, a button that goes to it.

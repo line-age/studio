@@ -21,12 +21,12 @@ import { formatDateRange } from "@/lib/date-range"
 import type { FilterFactType } from "./filter-facts"
 
 /*
- * The table's columns (Figma Table, `6:686`; board L, `595:7205`): one per
- * fact a section has. This is the one catalogue of a section's facts in the
- * table: the filter's fact menu and the Group menu are made from it too. A
- * column shows at first only when a section of the network has its value;
- * what Studio works out itself (a length, a state, a build date, a tracer)
- * is asked about in a filter and has no column. A column says what its cell
+ * The table's columns: one per fact a section has. This is the one catalogue
+ * of a section's facts in the table: the filter's fact menu and the Group
+ * menu are made from it too. A column shows at first only when a section of
+ * the network has its value; what Studio works out itself (a length, a state,
+ * a build date, a tracer) is asked about in a filter and has no column. A
+ * column says what its cell
  * shows, how it sorts, what its footer sums up, and whether a person may
  * edit it where it is. Unknown is null here and the orange word on the
  * screen, never a blank.
@@ -43,10 +43,10 @@ export interface ColumnContext {
 }
 
 /**
- * What a column's footer says (Figma TableFooter, `6:410`), each a figure a
+ * What a column's footer says, each a figure a
  * person acts on: how many sections (once, under Section), how many are
  * Unknown (a click filters to them), the range of years.
- * Figma's "Unique values" is left out: it gave the same number under every
+ * How many different values there are is left out: it gave the same number under every
  * name and code and told nobody what to do next (the owner, 2026-12-13).
  */
 type Footer = "count" | "none" | "unknown" | "years"
@@ -59,7 +59,7 @@ export interface TableColumn {
   /** The head's badge: text, or a number or year. */
   type: "text" | "number"
   /**
-   * Width in pixels at first: Figma's, or wider where the head's name would
+   * Width in pixels at first, or wider where the head's name would
    * not fit in it. A person may drag it wider or narrower.
    */
   width: number
