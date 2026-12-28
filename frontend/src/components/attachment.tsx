@@ -30,7 +30,7 @@ export function Attachment({
         <Icon name={icon} />
       </span>
       <span className="flex min-w-0 flex-col">
-        <span className="truncate type-ui-xs-medium">{title}</span>
+        <span className="truncate type-ui-xs-medium">{title}</span>{" "}
         {meta && (
           <span className="truncate type-ui-xs text-muted-foreground">
             {meta}
