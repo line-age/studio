@@ -58,10 +58,14 @@ public static class ProxyExtensions
             proxy.Use(ThreadOwnerCheck.Run);
         });
 
-        app.Map("/agent/{**rest}", () => TypedResults.NotFound(new ErrorBody("the Agent is not set up here")))
+        app.MapNotSetUp("/agent", "the Agent is not set up here");
+        app.MapNotSetUp("/scans", "map scans are not set up here");
+    }
+
+    static void MapNotSetUp(this WebApplication app, string prefix, string says) =>
+        app.Map(prefix + "/{**rest}", () => TypedResults.NotFound(new ErrorBody(says)))
             .WithOrder(500)
             .AllowAnonymous();
-    }
 
     static async Task NameTheServiceThatFailed(HttpContext context, RequestDelegate next)
     {

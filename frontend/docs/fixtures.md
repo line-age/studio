@@ -19,7 +19,8 @@ field is wrong instead of starting.
 Without `VITE_FIXTURE_URL` the app reads the sample: two small invented networks, a
 file each. `public/fixtures/sample.json` is natural gas and opens first;
 `public/fixtures/sample-electric.json` is electricity, picked in the top bar (or
-`?net=electric` in the address). Rebuild both with `pnpm fixtures:sample`. Only
+`?net=electric` in the address). Rebuild both, and the natural gas
+sample's map scan, with `pnpm fixtures:sample`. Only
 invented data is committed. A file of your own is one network: the top bar names it
 and offers no other.
 
@@ -109,6 +110,7 @@ and offers no other.
               "source": "Trunk gas lines map, 1937",
               "role": "map_shows", // optional: what the source does for the claim
               "asOf": "1937", // optional: the date a map is as of
+              "identifier": "invented-scan-1937.tif", // optional: the map's scan
               "locator": "grid ref. F-7",
               "file": "traces/1937/base.gpkg", // optional: the trace file
             },
@@ -212,6 +214,10 @@ Everything here is optional, so a version 1 file still loads.
 - `asOf` is the date a map's content is as of, written as the source gives it:
   `"1953"`, `"1929-08"`. The screen shows "1953 edition, as of 31 December 1953". It is
   never a build date.
+- `identifier` is the source's own, as store records it: for a map, its scan. Studio finds
+  the scan's tiles by it, in `public/fixtures/scans/index.json`. The sample has a scan
+  for its 1937 map only, and its line from Hask to Sorrel is printed away from its trace
+  on purpose.
 - `locator` is a place in the source (a page, a grid reference). The trace file a map
   reading was drawn in is not a place in the source; it goes in `file` and is shown
   last.
