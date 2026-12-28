@@ -1,17 +1,11 @@
 import { cn } from "@/lib/utils"
 
 /**
- * How a section can be drawn: placed is "In a
- * pipeline", unplaced "In no pipeline", unknown "Unknown stretch".
+ * How a section can be drawn: placed is "In a pipeline", unplaced
+ * "Unplaced".
  */
 type MapLineKind =
-  | "placed"
-  | "unplaced"
-  | "unknown"
-  | "proposed"
-  | "selected"
-  | "pointed"
-  | "faint"
+  "placed" | "unplaced" | "proposed" | "selected" | "pointed" | "faint"
 
 /**
  * The line widths the map draws, in pixels, as MapLine has them. Weight says
@@ -29,8 +23,7 @@ export const LINE_WIDTH = {
 
 /**
  * A short sample of a line drawn the way the map draws it, 44 by 12: for the
- * map key. Heavy and solid in a pipeline, thin in none, dotted where a fact
- * is Unknown, purple and dashed for proposed, blue and wide when selected, a
+ * map key. Heavy in a pipeline, thin in none, purple and dashed for proposed, blue and wide when selected, a
  * pale halo under a line pointed at, and pale for the rest of the network.
  */
 export function MapLine({ kind }: { kind: MapLineKind }) {
@@ -60,9 +53,7 @@ export function MapLine({ kind }: { kind: MapLineKind }) {
       <path
         d="M3 6H41"
         strokeWidth={width}
-        strokeDasharray={
-          kind === "unknown" ? "0.5 5" : kind === "proposed" ? "6 6" : undefined
-        }
+        strokeDasharray={kind === "proposed" ? "6 6" : undefined}
         className={cn(
           kind === "faint" && "stroke-off-foreground",
           kind === "proposed" && "stroke-state-proposed",

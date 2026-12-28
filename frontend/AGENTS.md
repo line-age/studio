@@ -262,7 +262,7 @@ This is a Vite SPA. The Vercel skills are written for Next.js as well. Do not fo
   image serves the files alone and leaves `/store` and `/agent` to the gate. No token,
   and no name starting with `VITE_` that holds one, ever goes in the code or the bundle.
 - There is no Settings: nothing a person sets may change what others see
-  (`top-bar.tsx`). A section is drawn solid, or dotted while a fact it needs is Unknown.
+  (`top-bar.tsx`). A section is drawn heavy in a pipeline and thin when unplaced.
 - The year of an edition is when a map first shows a line ("First seen"). It is never a
   build date.
 - An edition is one year's printing of the source map. No edition is in force: there
