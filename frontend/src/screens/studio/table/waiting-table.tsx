@@ -14,6 +14,7 @@ import { useStudioData } from "../studio-data"
 import { useStudio } from "../studio-store"
 import { Cell, Filler } from "./cell"
 import { FilterButton } from "./filter-button"
+import { spanOf } from "./lead-columns"
 import { HeadCell } from "./head-cell"
 import { TableBar } from "./table-bar"
 import { CloseTable, TableFrame } from "./table-frame"
@@ -106,7 +107,7 @@ export function WaitingTable({ onClose }: { onClose: () => void }) {
       >
         {rows.length === 0 ? (
           <tr>
-            <td colSpan={COLUMNS.length + 2} className="p-0">
+            <td colSpan={spanOf(COLUMNS.length)} className="p-0">
               <p className="py-8 text-center type-body-strong text-strong-foreground">
                 Nothing waiting for review.
               </p>
