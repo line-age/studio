@@ -1,0 +1,95 @@
+name: release
+
+# Makes a release of main: run it by hand with the new version (RELEASING.md). The version
+# names the images main already built and checked for that commit; nothing is rebuilt. The
+# GitHub release and its tag come last, so a release never names an image that is missing.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "New version, without the v: 0.2.0"
+        required: true
+        type: string
+      highlights:
+        description: "What matters in this release, in a few sentences; shown above the list of pull requests"
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: release
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      packages: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      VERSION: ${{ inputs.version }}
+      HIGHLIGHTS: ${{ inputs.highlights }}
+      SHA: ${{ github.sha }}
+      OWNER: ${{ github.repository_owner }}
+    steps:
+      - name: The version is new and higher than the last
+        shell: bash
+        run: |
+          set -euo pipefail
+          number='(0|[1-9][0-9]*)'
+          if [[ ! "$VERSION" =~ ^$number\.$number\.$number$ ]]; then
+            echo "::error::'$VERSION' is not a version like 0.2.0"
+            exit 1
+          fi
+          last=$(gh api --paginate "repos/$GH_REPO/tags" --jq '.[].name' |
+            { grep -E "^v$number\.$number\.$number$" || true; } | sed 's/^v//' | sort -V | tail -n 1)
+          if [[ -n "$last" ]]; then
+            highest=$(printf '%s\n' "$last" "$VERSION" | sort -V | tail -n 1)
+            if [[ "$VERSION" == "$last" || "$highest" != "$VERSION" ]]; then
+              echo "::error::$VERSION is not higher than the last release, $last"
+              exit 1
+            fi
+          fi
+          echo "Last release: ${last:-none}. This one: $VERSION, at $SHA."
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Name the three images of this commit
+        shell: bash
+        run: |
+          set -euo pipefail
+          prefix="ghcr.io/${OWNER,,}/studio"
+          built="deploy-${SHA:0:7}"
+
+          # All three are looked up before any is named.
+          declare -A digest
+          for part in agent backend frontend; do
+            if ! digest[$part]=$(docker buildx imagetools inspect --format '{{.Manifest.Digest}}' "$prefix-$part:$built"); then
+              echo "::error::studio-$part:$built could not be read. Wait until main's workflows, deploy-tag last, are green for this commit, then run this again."
+              exit 1
+            fi
+          done
+
+          for part in agent backend frontend; do
+            image="$prefix-$part"
+            docker buildx imagetools create \
+              --tag "$image:$VERSION" --tag "$image:${VERSION%.*}" --tag "$image:latest" \
+              "$image@${digest[$part]}"
+            echo "- \`$image:$VERSION\` (\`${digest[$part]}\`)" >> "$GITHUB_STEP_SUMMARY"
+          done
+      - name: Publish the release
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh release create "v$VERSION" --target "$SHA" --title "v$VERSION" \
+            --notes "$HIGHLIGHTS" --generate-notes --latest
