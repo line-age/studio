@@ -512,7 +512,10 @@ export function StudioMap({ token }: { token: string }) {
         </div>
         {/* One area of the Help tour. */}
         <div data-tour="layers">
-          <MapKey colours={colouring?.legend} />
+          <MapKey
+            colours={colouring?.legend}
+            onRemoveColours={() => useStudio.setState({ chatColour: null })}
+          />
         </div>
       </div>
 
