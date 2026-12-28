@@ -24,25 +24,25 @@ import {
   type TracedSection,
 } from "./geometry-edit"
 
-/* Invented lines on round coordinates, traced from two invented scans. */
+/* Invented lines on round coordinates, traced from two invented maps. */
 const line = (
   id: string,
   coordinates: Position[],
-  scan: string | null = "scan-a"
+  map: string | null = "map-a"
 ): TracedSection => ({
   id,
   geometry: { type: "LineString", coordinates },
-  scan,
+  map,
 })
 
 const parts = (id: string, coordinates: Position[][]): TracedSection => ({
   id,
   geometry: { type: "MultiLineString", coordinates },
-  scan: "scan-a",
+  map: "map-a",
 })
 
 const open = (edited: TracedSection, others: TracedSection[] = []) =>
-  openGeometryEdit({ ...edited, scan: "scan-a" }, others)
+  openGeometryEdit({ ...edited, map: "map-a" }, others)
 
 const at = (index: number, part = 0) => ({ part, index })
 
@@ -141,7 +141,7 @@ describe("moving a point", () => {
     })
   })
 
-  it("leaves a joined section of another scan, or of none, and names it as staying", () => {
+  it("leaves a joined section of another map, or of none, and names it as staying", () => {
     const edit = open(main, [
       line("same", [
         [3, 0],
@@ -153,7 +153,7 @@ describe("moving a point", () => {
           [3, 0],
           [9, 0],
         ],
-        "scan-b"
+        "map-b"
       ),
       line(
         "unsaid",
@@ -332,7 +332,7 @@ describe("removing a point", () => {
       ]),
     ],
     [
-      "a section of another scan is joined there",
+      "a section of another map is joined there",
       "section-joined",
       open(main, [
         line(
@@ -341,7 +341,7 @@ describe("removing a point", () => {
             [1, 0],
             [1, 5],
           ],
-          "scan-b"
+          "map-b"
         ),
       ]),
     ],
@@ -420,7 +420,7 @@ describe("undo and redo", () => {
           type: "LineString",
           coordinates,
         })),
-        scan: fc.constantFrom("scan-a", "scan-b", null),
+        map: fc.constantFrom("map-a", "map-b", null),
       }),
       { maxLength: 4 }
     )
@@ -641,12 +641,12 @@ describe("replacing a stretch by a path", () => {
         [3, -5],
       ]),
       line(
-        "other scan",
+        "other map",
         [
           [2, 0],
           [2, -5],
         ],
-        "scan-b"
+        "map-b"
       ),
     ])
     const next = replaceStretch(

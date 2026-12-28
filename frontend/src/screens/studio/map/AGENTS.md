@@ -19,9 +19,10 @@ Paths: `src/...` is from `frontend/`; any other path (`panels/`, `map/`, `table/
   far enough to stay on the map (`map/keep-in-view.ts`).
 - Lines are at full width from zoom 7 and thin evenly to half at zoom 4, so a whole
   network can be read; heavy stays twice thin.
-- The map key (`map/map-key.tsx`) has four rows: in a pipeline (heavy),
-  in no pipeline (thin), a fact is Unknown (dotted) and Proposed (purple, dashed), then
-  the chat's colours while there are any. Weight says placement and colour never does; the
+- The map key (`map/map-key.tsx`) has three rows: in a pipeline (heavy),
+  Unplaced (thin) and Proposed (purple, dashed), then the chat's colours while there are
+  any. No line says a value is Unknown: almost every section has one, so it said nothing
+  (the owner, 2026-12-28). Weight says placement and colour never does; the
   widths are `LINE_WIDTH` in `map/map-line.tsx`, read by the map and its key.
 - What the filters leave out, and a hidden pipeline, is not drawn. What the left list's
   choice or `scope` leaves out is drawn faint, as is what the chat fades
@@ -59,7 +60,7 @@ Paths: `src/...` is from `frontend/`; any other path (`panels/`, `map/`, `table/
   it says which one it goes under (`beforeId`).
 - A section's geometry is edited on the map only, never in Details (the owner,
   2026-12-27). "Edit geometry" (the tool bar, the selection bar's menu)
-  shows for one selected section whose traced map has a scan (`map/traced-map.ts`).
+  shows for one selected section, whatever map it was traced from (`map/traced-map.ts`).
   - One bar in the ToolBar's place: Undo, Redo, Cancel, Save, nothing else. What a person
     needs to know is one line at the top of the map (`map/geometry-edit-bar.tsx`); saved,
     failed and "not changed" are toasts, over the bar while it shows (`--toast-bottom` in
@@ -68,7 +69,7 @@ Paths: `src/...` is from `frontend/`; any other path (`panels/`, `map/`, `table/
   - The rules of moving points (joined ends move together, steps, snapping) are pure, in
     `map/geometry-edit.ts`; the edit under way is `map/geometry-edit-session.ts`; keys,
     pointer and saving are `map/use-geometry-edit.ts`; what is drawn is
-    `map/geometry-edit-layers.tsx`, the scan under every line.
+    `map/geometry-edit-layers.tsx`.
   - A save writes every moved section or none. After someone else's change the next Save
     replaces theirs, drawn grey. A save with no answer is sent again as it was, with its
     keys, before anything newer; until its answer is in, nothing says that nothing changed.

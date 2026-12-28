@@ -24,10 +24,7 @@ import { EarlierLines } from "./earlier-line"
 import type { MapColors } from "./map-colors"
 import { LINE_WIDTH } from "./map-line"
 import { PointHandle } from "./point-handle"
-import { FIRST_LINE_LAYER } from "./section-lines"
 import type { GeometryEditActions } from "./use-geometry-edit"
-
-export const SCAN_SOURCE = "edit-scan"
 
 /** Two dots closer than this, in pixels, leave no room for one between. */
 const ROOM_FOR_MIDPOINT = 40
@@ -46,9 +43,8 @@ const collection = (
 const ROUND = { "line-cap": "round", "line-join": "round" } as const
 
 /**
- * The geometry being edited, on the map: the scan it was traced from under
- * every line, the lines as saved in grey, the joined ones that move, the
- * line itself in blue, and its dots.
+ * The geometry being edited, on the map: the lines as saved in grey, the
+ * joined ones that move, the line itself in blue, and its dots.
  */
 export function GeometryEditLayers({
   colors,
@@ -73,7 +69,7 @@ function Layers({
   actions: GeometryEditActions
 }) {
   const { sectionById } = useStudioData()
-  const { map, mapTry, saved } = session
+  const { saved } = session
   const edit = shownEdit(session)
   const [edited, ...joined] = useMemo(() => movedSections(edit), [edit])
   const before = sectionsToSave(session, edit).flatMap(
@@ -85,27 +81,8 @@ function Layers({
       return { geometry, placed: section ? isPlaced(section) : true }
     })
   )
-  const { tiles, bounds, minzoom, maxzoom } = map.tiles
   return (
     <>
-      <Source
-        key={`${SCAN_SOURCE}-${mapTry}`}
-        id={SCAN_SOURCE}
-        type="raster"
-        // Mapbox asks for tiles by whole address.
-        tiles={[tiles.startsWith("/") ? window.location.origin + tiles : tiles]}
-        tileSize={256}
-        bounds={bounds}
-        minzoom={minzoom}
-        maxzoom={maxzoom}
-      >
-        <Layer
-          id="edit-scan"
-          type="raster"
-          beforeId={FIRST_LINE_LAYER}
-          paint={{ "raster-fade-duration": 150 }}
-        />
-      </Source>
       <EarlierLines id="edit-before" lines={before} colors={colors} />
       <Source id="edit-joined" type="geojson" data={joinedLines}>
         <Layer

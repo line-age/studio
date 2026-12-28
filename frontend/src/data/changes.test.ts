@@ -50,6 +50,24 @@ describe("applyChange on the sample", () => {
     expect(sectionOf(after, "s-4").pipelineId).toBe(made?.id)
   })
 
+  it("gives a new pipeline's sections the owner a person gave it", () => {
+    const after = applyChange(
+      testNetwork(),
+      {
+        kind: "place",
+        sectionIds: ["s-4"],
+        target: {
+          kind: "new",
+          facts: [{ attribute: "Owner", value: "Calder Gas" }],
+        },
+      },
+      "k"
+    )
+    expect(
+      sectionOf(after, "s-4").values.find((v) => v.attribute === "Owner")
+    ).toMatchObject({ value: "Calder Gas", fromPipeline: true })
+  })
+
   it("makes a new pipeline with the name a person gave it, cited to their edit", () => {
     const after = applyChange(
       testNetwork(),
@@ -441,6 +459,49 @@ describe("sendChange to store", () => {
     expect(body.sources[0]).toMatchObject({ title: "Studio edit" })
   })
 
+  it("makes a pipeline with its facts in the same bundle, and says which it made", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() =>
+        Promise.resolve(
+          Response.json({ ids: { line: 77, "claim-0": 1, "claim-1": 2 } })
+        )
+      )
+    )
+    const made = await sendChange(
+      testNetwork(),
+      {
+        kind: "place",
+        sectionIds: ["s-4"],
+        target: {
+          kind: "new",
+          facts: [
+            { attribute: "Name", value: "Calder Valley" },
+            { attribute: "Operator", value: " " },
+            { attribute: "Status", value: "proposed" },
+          ],
+        },
+      },
+      "k"
+    )
+    expect(made).toEqual({ claimIds: ["1", "2"], pipelineId: "77" })
+    const [, init] = vi.mocked(fetch).mock.calls[0]
+    const body = JSON.parse(String(init?.body))
+    expect(body.claims).toEqual([
+      expect.objectContaining({
+        feature: "line",
+        attribute: "name",
+        value_text: "Calder Valley",
+        external_key: { system: "studio", key: "k:claim:line:name" },
+      }),
+      expect.objectContaining({
+        feature: "line",
+        attribute: "status",
+        value_text: "proposed",
+      }),
+    ])
+  })
+
   it("saves a pipeline's added and removed sections in one bundle", async () => {
     const calls = capture()
     const network = withPlacedProposal()
@@ -492,7 +553,7 @@ describe("sendChange to store", () => {
     expect(calls()).toHaveLength(1)
   })
 
-  it("replaces three joined lines in one bundle, with a key for each", async () => {
+  it("replaces three joined lines in one call, with a key for each", async () => {
     const calls = capture()
     const geometry = {
       type: "LineString" as const,
@@ -515,12 +576,12 @@ describe("sendChange to store", () => {
     )
     expect(calls()).toEqual([
       [
-        "/store/bundles",
+        "/store/sections",
         {
-          corrections: ["s-1", "s-2", "s-3"].map((id, i) => ({
-            ref: `line-${i}`,
-            claim: `route-${id}`,
-            replacement: { value_geom: geometry },
+          sections: ["s-1", "s-2", "s-3"].map((id) => ({
+            id,
+            route: geometry,
+            replaces: `route-${id}`,
             external_key: { system: "studio", key: `save-1:${id}` },
           })),
         },

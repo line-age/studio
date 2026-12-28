@@ -69,18 +69,6 @@ describe("the table", { timeout: 30_000 }, () => {
     expect(useStudio.getState().pointedIds).toBeNull()
   })
 
-  it("zooms the map to a row's section from its first column, and selects nothing", async () => {
-    const { user, table } = await openTable()
-    expect(table.getByRole("columnheader", { name: "Zoom to" })).toBeVisible()
-    expect(useStudio.getState().fit).toBeNull()
-    await user.click(
-      table.getByRole("button", { name: "Zoom to Alder to Birch" })
-    )
-    expect(useStudio.getState().fit?.follow).toBe(true)
-    expect(useStudio.getState().selection.size).toBe(0)
-    expect(useStudio.getState().clicked).toBeNull()
-  })
-
   it("on a pipeline drops the Pipeline column and names the choice in a chip", async () => {
     const { user, table } = await openTable()
     await user.click(
@@ -200,11 +188,14 @@ describe("the table", { timeout: 30_000 }, () => {
       })),
     }
     const { user, table } = await openTable()
+    const at = table
+      .getAllByRole("columnheader")
+      .findIndex((head: HTMLElement) => /Last seen/.test(head.textContent))
     const lastSeenShown = () =>
       table
         .getAllByRole("row")
         .slice(1, -1)
-        .map((row: HTMLElement) => row.children[11]?.textContent ?? "")
+        .map((row: HTMLElement) => row.children[at]?.textContent ?? "")
     await user.click(table.getByRole("button", { name: "Last seen" }))
     await user.click(
       await screen.findByRole("menuitem", { name: "Sort A to Z" })
@@ -247,29 +238,131 @@ describe("the table", { timeout: 30_000 }, () => {
     ).toHaveAttribute("aria-sort", "descending")
   })
 
-  it("sums up each column under it: the count once, Unknown, the years, the length", async () => {
+  it("sums up each column under it: the count once, Unknown, the years", async () => {
     const { table } = await openTable()
+    const heads = table
+      .getAllByRole("columnheader")
+      .map((head: HTMLElement) => head.textContent)
     const cells = within(table.getAllByRole("row").at(-1) ?? document.body)
       .getAllByRole("cell")
       // What shows, without what a click on an Unknown count says to a screen reader.
       .map((cell: HTMLElement) =>
         (cell.textContent ?? "").replace(/, show only .*$/, "")
       )
-    // Row number, Zoom to, Section, Code, Pipeline, Owner, Operator, Diameter, Status, Build date, First seen.
-    expect(cells.slice(0, 11)).toEqual([
-      "",
-      "",
-      "5 sections",
-      "",
-      "1 in no pipeline",
-      "3 Unknown",
-      "5 Unknown",
-      "3 Unknown",
-      "1 Unknown",
-      "3 Unknown",
-      "1931 to 1937",
-    ])
-    expect(cells[12]).toMatch(/^Sum: [\d,]+ km$/)
+    const under = (name: string) =>
+      cells[heads.findIndex((head: string) => head.includes(name))]
+    expect(under("Section")).toBe("5 sections")
+    expect(under("Pipeline")).toBe("1 in no pipeline")
+    expect(under("Owner")).toBe("3 Unknown")
+    expect(under("Diameter")).toBe("3 Unknown")
+    expect(under("Status")).toBe("1 Unknown")
+    expect(under("First seen")).toBe("1931 to 1937")
+    expect(cells.some((cell: string) => cell.startsWith("Sum:"))).toBe(false)
+  })
+
+  it("has no column for what Studio works out itself or for a section's code", async () => {
+    const { table } = await openTable()
+    for (const name of ["Code", "Build date", "Length", "State", "Traced by"])
+      expect(
+        table.queryByRole("columnheader", { name: new RegExp(`^${name}`) })
+      ).toBeNull()
+  })
+
+  it("puts the columns that are not attributes first, each saying where it is from", async () => {
+    const { table } = await openTable()
+    const heads = table
+      .getAllByRole("columnheader")
+      .slice(1)
+      .map(
+        (head: HTMLElement) =>
+          within(head).getAllByRole("button")[0] as HTMLElement
+      )
+    const described = heads.map((head: HTMLElement) =>
+      head.getAttribute("aria-description")
+    )
+    const marked = described.map((words: string | null) => words !== null)
+    expect(marked).toEqual([false, true, true, true, false, false, false])
+    expect(described[1]).toContain("(feature)")
+    expect(described[2]).toContain("section's pipeline (feature_link)")
+    expect(described[3]).toContain("(source)")
+  })
+
+  it("shows a column only once a section of the network has its value, and offers the rest in Columns", async () => {
+    const { user, table } = await openTable()
+    expect(table.queryByRole("columnheader", { name: /^Operator/ })).toBeNull()
+    expect(table.getByRole("columnheader", { name: /^Owner/ })).toBeVisible()
+
+    await user.click(table.getByRole("button", { name: "Columns" }))
+    const notHeld = within(
+      await screen.findByRole("group", { name: "No section has one yet" })
+    )
+    const operator = notHeld.getByRole("menuitemcheckbox", { name: "Operator" })
+    expect(operator).not.toBeChecked()
+    expect(
+      within(screen.getByRole("group", { name: "In this network" })).getByRole(
+        "menuitemcheckbox",
+        { name: "Owner" }
+      )
+    ).toBeChecked()
+    await user.click(operator)
+    expect(table.getByRole("columnheader", { name: /^Operator/ })).toBeVisible()
+  })
+
+  it("shows a column while its only value is a proposal waiting", async () => {
+    const network = testNetwork()
+    load.network = {
+      ...network,
+      sections: network.sections.map((s, i) => ({
+        ...s,
+        values: s.values.map((v) =>
+          v.attribute === "Operator" && i === 0 ? { ...v, proposals: 1 } : v
+        ),
+      })),
+    }
+    const { table } = await openTable()
+    expect(table.getByRole("columnheader", { name: /^Operator/ })).toBeVisible()
+  })
+
+  it("lists the sections in their own order when the address sorts by a fact with no column", async () => {
+    const { table } = await openTable()
+    const unsorted = names(table)
+    act(() => useStudio.getState().setSort({ fact: "length", desc: true }))
+    expect(names(table)).toEqual(unsorted)
+  })
+
+  it("shows the Pipeline column while sections are only proposed for one", async () => {
+    const network = testNetwork()
+    const proposed = network.sections.map((s) => ({
+      ...s,
+      pipelineId: null,
+      proposedMemberships: [],
+    }))
+    const waiting = network.sections.flatMap((s) => s.proposedMemberships)
+    expect(waiting.length).toBeGreaterThan(0)
+    load.network = {
+      ...network,
+      sections: proposed.map((s, i) =>
+        i === 0 ? { ...s, proposedMemberships: waiting.slice(0, 1) } : s
+      ),
+    }
+    const { table } = await openTable()
+    expect(table.getByRole("columnheader", { name: /^Pipeline/ })).toBeVisible()
+  })
+
+  it("says the day a section was added under Created", async () => {
+    const network = testNetwork()
+    load.network = {
+      ...network,
+      sections: network.sections.map((s, i) =>
+        i === 0 ? { ...s, addedAt: "2026-11-12" } : s
+      ),
+    }
+    const { table } = await openTable()
+    expect(table.getByRole("columnheader", { name: /^Created/ })).toBeVisible()
+    expect(table.getByText("12 Nov 2026")).toBeVisible()
+    expect(
+      table.queryByRole("button", { name: /whose Created is Unknown/ })
+    ).toBeNull()
   })
 
   it("says a section is in no pipeline in the same words in the cell, the footer and the filter", async () => {
@@ -330,11 +423,11 @@ describe("the table", { timeout: 30_000 }, () => {
   it("opens columns at widths a person set before", async () => {
     localStorage.setItem(
       "studio.table-columns.gas",
-      JSON.stringify({ code: 90, nonsense: "wide" })
+      JSON.stringify({ owner: 90, nonsense: "wide" })
     )
     const { table } = await openTable()
     expect(
-      table.getByRole("separator", { name: "Code column width" })
+      table.getByRole("separator", { name: "Owner column width" })
     ).toHaveAttribute("aria-valuenow", "90")
   })
 
@@ -355,5 +448,88 @@ describe("the table", { timeout: 30_000 }, () => {
       "{Shift>}{ArrowDown}{ArrowDown}{ArrowDown}{ArrowDown}{ArrowDown}{ArrowDown}{ArrowDown}{/Shift}"
     )
     expect(edge).toHaveAttribute("aria-valuenow", "160")
+  })
+})
+
+describe("editing the ticked sections", { timeout: 30_000 }, () => {
+  const details = () =>
+    within(screen.getByRole("tabpanel", { name: "Details" }))
+
+  it("ticks every section the filter leaves from the head, and none again", async () => {
+    const { user, table } = await openTable()
+    await user.click(
+      screen.getByRole("button", { name: "North line, 2 sections" })
+    )
+    const all = table.getByRole("checkbox", {
+      name: "All 2 sections in the table",
+    })
+    await user.click(all)
+    expect(table.getByText("2 selected")).toBeVisible()
+    expect(all).toBeChecked()
+    await user.click(
+      table.getByRole("checkbox", { name: "Select Alder to Birch" })
+    )
+    expect(all).toBePartiallyChecked()
+    await user.click(all)
+    await user.click(all)
+    expect(useStudio.getState().selection.size).toBe(0)
+    expect(table.getByText("2 of 5")).toBeVisible()
+  })
+
+  it("opens the right panel on the first tick, follows the ticks, and Clear selects nothing", async () => {
+    const { user, table } = await openTable()
+    const tick = (name: string) =>
+      user.click(table.getByRole("checkbox", { name: `Select ${name}` }))
+    await tick("Alder to Birch")
+    expect(details().getByText("Alder to Birch")).toBeVisible()
+    await tick("Birch to Cedar")
+    expect(details().getByText("2 sections")).toBeVisible()
+    await user.click(table.getByRole("button", { name: "Clear" }))
+    expect(table.getByText("5 of 5")).toBeVisible()
+  })
+
+  it("leaves the right panel shut once a person closes it", async () => {
+    const { user, table } = await openTable()
+    const tick = (name: string) =>
+      user.click(table.getByRole("checkbox", { name: `Select ${name}` }))
+    await tick("Alder to Birch")
+    await user.click(screen.getByRole("button", { name: "Details" }))
+    await tick("Birch to Cedar")
+    await tick("Birch to Cedar")
+    expect(screen.queryByRole("tabpanel", { name: "Details" })).toBeNull()
+  })
+
+  it("says what each value becomes, and leaves a section that says it already", async () => {
+    const network = testNetwork()
+    const set = (id: string, value: string | null) => {
+      const values = network.sections.find((s) => s.id === id)?.values ?? []
+      const row = values.find((v) => v.attribute === "Diameter")
+      if (row) row.value = value
+      else values.push({ attribute: "Diameter", value, proposals: 0 })
+    }
+    set("s-1", "8 in")
+    set("s-2", "20 in")
+    set("s-3", null)
+    load.network = network
+    const { user, table } = await openTable()
+    for (const id of ["s-1", "s-2", "s-3"]) {
+      const name = network.sections.find((s) => s.id === id)?.name
+      await user.click(table.getByRole("checkbox", { name: `Select ${name}` }))
+    }
+    await user.click(details().getByRole("button", { name: /^Diameter:/ }))
+    await user.type(
+      details().getByRole("spinbutton", { name: "Diameter" }),
+      "20"
+    )
+    const lines = within(details().getByRole("list", { name: "What changes" }))
+      .getAllByRole("listitem")
+      .map((li) => li.textContent)
+    expect(lines).toEqual([
+      "Unknown→becomes20 in1 section",
+      "8 in→becomes20 in1 section",
+    ])
+    expect(
+      details().getByRole("button", { name: "Save on 2 sections" })
+    ).toBeEnabled()
   })
 })

@@ -4,7 +4,6 @@ import { editsBundle } from "./write-edits"
 import {
   decideMembershipsBundle,
   mergeBundles,
-  moveLinesBundle,
   placeBundle,
   type Bundle,
 } from "./write"
@@ -118,25 +117,6 @@ const bundles: [string, Bundle][] = [
         { kind: "none" },
         "k"
       )
-    ),
-  ],
-  [
-    "lines moved together",
-    moveLinesBundle(
-      [
-        {
-          sectionId: "s-1",
-          claimId: "c-1",
-          geometry: {
-            type: "LineString",
-            coordinates: [
-              [-100, 31],
-              [-99, 32],
-            ],
-          },
-        },
-      ],
-      "k"
     ),
   ],
   [

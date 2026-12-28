@@ -14,12 +14,12 @@ import type { Geometry, Position } from "@/data/schema"
  * comes off again alone.
  */
 
-/** A section as the edit needs it: its line and the scan that was traced. */
+/** A section as the edit needs it: its line and the map it was traced from. */
 export interface TracedSection {
   id: string
   geometry: Geometry
-  /** The scan its geometry is cited to; null when it names none. */
-  scan: string | null
+  /** The map its geometry is cited to; null when it names none. */
+  map: string | null
 }
 
 type Line = readonly number[]
@@ -34,7 +34,7 @@ interface Shape {
 export interface GeometryEdit {
   /** As they were: the section being edited, then those that move with it. */
   readonly moving: readonly TracedSection[]
-  /** Joined, and traced from another scan: they stay where they are. */
+  /** Joined, and traced from another map: they stay where they are. */
   readonly staying: readonly TracedSection[]
   /** Every section this edit does not move, to snap to. */
   readonly fixed: readonly TracedSection[]
@@ -105,11 +105,11 @@ export function joinedTo<T extends { geometry: Geometry }>(
 
 /** Opens an edit of `edited`; `others` is the rest of the network. */
 export function openGeometryEdit(
-  edited: TracedSection & { scan: string },
+  edited: TracedSection,
   others: readonly TracedSection[]
 ): GeometryEdit {
   const joined = joinedTo(edited.geometry, others)
-  const moving = [edited, ...joined.filter((s) => s.scan === edited.scan)]
+  const moving = [edited, ...joined.filter((s) => s.map === edited.map)]
   const moves = new Set(moving.map((s) => s.id))
 
   const places: Position[] = []

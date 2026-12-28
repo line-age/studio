@@ -1,8 +1,6 @@
 import { useState } from "react"
 
 import { toastFailed, toastKept } from "@/components/toast"
-import { Icon } from "@/components/icons/icon"
-import { IconButton } from "@/components/icon-button"
 import { Checkbox } from "@/components/ui/checkbox"
 import {
   Popover,
@@ -32,6 +30,7 @@ import {
 } from "../panels/section-edits"
 import { useStudioData } from "../studio-data"
 import { useStudio } from "../studio-store"
+import { tickSections } from "./tick-sections"
 import { useWords } from "../words-context"
 import { Cell, Filler } from "./cell"
 import {
@@ -103,7 +102,7 @@ export function SectionRow({
   }
   const place = async (target: Target, said: string) => {
     try {
-      const undo = await undoable(
+      const { undo } = await undoable(
         { kind: "place", sectionIds: [section.id], target },
         actionKey()
       )
@@ -251,9 +250,7 @@ export function SectionRow({
           <Checkbox
             aria-label={`Select ${name}`}
             checked={selected}
-            onCheckedChange={() =>
-              useStudio.getState().toggleSelected([section.id])
-            }
+            onCheckedChange={() => tickSections([section.id])}
             className={cn(
               "absolute",
               !boxShown &&
@@ -262,21 +259,6 @@ export function SectionRow({
           />
         </div>
       </Cell>
-      <td className="h-table-row border-r border-b border-border-subtle p-0">
-        <div className="flex h-[calc(var(--spacing-table-row)-1px)] items-center justify-center">
-          <IconButton
-            label={`Zoom to ${name}`}
-            className="size-6"
-            onClick={() =>
-              useStudio
-                .getState()
-                .requestFit(geometryBounds(section.geometry), true)
-            }
-          >
-            <Icon name="focus" className="size-4" />
-          </IconButton>
-        </div>
-      </td>
       {columns.map(cellOf)}
       <Filler />
     </tr>

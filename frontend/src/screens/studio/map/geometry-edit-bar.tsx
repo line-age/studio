@@ -27,7 +27,7 @@ export function GeometryEditBar({
   onUndo?: () => void
   onRedo?: () => void
   onCancel: () => void
-  /** None while nothing has changed, or the map cannot be shown. */
+  /** None while nothing has changed. */
   onSave?: () => void
   saving?: boolean
 }) {

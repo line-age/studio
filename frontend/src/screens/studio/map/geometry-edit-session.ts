@@ -2,7 +2,6 @@ import { create } from "zustand"
 
 import type { Change } from "@/data/changes"
 import type { Geometry } from "@/data/schema"
-import type { MapScan } from "@/data/scans"
 
 import {
   changedSections,
@@ -14,19 +13,9 @@ import {
 } from "./geometry-edit"
 
 /*
- * The geometry edit that is open: its points, the map it is drawn over and
- * how its save stands. The map draws it and Details reads it. What is done
+ * The geometry edit that is open: its points and how its save stands. The map draws it and Details reads it. What is done
  * with it is `use-geometry-edit.ts`.
  */
-
-/** The map the section was traced from. */
-export interface TracedMap {
-  /** Its scan's name, as the source records it. */
-  identifier: string
-  /** The year of its edition; null when the source gives none. */
-  year: string | null
-  tiles: MapScan
-}
 
 export interface GeometrySession {
   sectionId: string
@@ -34,11 +23,6 @@ export interface GeometrySession {
   edit: GeometryEdit
   /** The same while a point is dragged; null while none is. */
   dragged: GeometryEdit | null
-  map: TracedMap
-  /** The map could not be shown: nothing to follow, so nothing to save. */
-  mapFailed: boolean
-  /** Goes up with each try to show the map. */
-  mapTry: number
   /** The claim each line in `saved` is, for a save to replace. */
   claimIds: ReadonlyMap<string, string>
   /** The lines as they are saved now: what the grey line shows. */
@@ -95,8 +79,7 @@ export function sectionsToSave(
 
 /** Whether Save would do anything, and may. */
 export const canSave = (s: GeometrySession) =>
-  !s.mapFailed &&
-  (s.unanswered !== null || s.behind || sectionsToSave(s, s.edit).length > 0)
+  s.unanswered !== null || s.behind || sectionsToSave(s, s.edit).length > 0
 
 /** This section's line as the open edit has it; null when it moves none. */
 export function useEditedLine(sectionId: string): Geometry | null {

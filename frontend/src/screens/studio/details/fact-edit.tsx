@@ -1,5 +1,6 @@
-import { useId, useState, type KeyboardEvent } from "react"
+import { useId, useState, type KeyboardEvent, type ReactNode } from "react"
 
+import { SuggestInput } from "@/components/suggest-input"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import {
@@ -98,6 +99,7 @@ export function useFactEdit({
     kind,
     text,
     unit,
+    value,
     saving,
     shown,
     ready: !error && !unchanged && !saving,
@@ -146,15 +148,16 @@ export function FactFields({
     "aria-label": name,
     "aria-invalid": shown ? true : undefined,
     "aria-describedby": shown ? `${id}-why` : undefined,
-    onChange: (event: { target: { value: string } }) =>
-      edit.setText(event.target.value),
     onKeyDown: keys,
   }
+  const typed = (event: { target: { value: string } }) =>
+    edit.setText(event.target.value)
   if (kind.type === "quantity")
     return (
       <div className="flex min-w-0 flex-1 items-center gap-1.5">
         <Input
           {...field}
+          onChange={typed}
           type="number"
           inputMode="decimal"
           step="any"
@@ -203,6 +206,7 @@ export function FactFields({
     return (
       <Input
         {...field}
+        onChange={typed}
         inputMode="numeric"
         maxLength={4}
         placeholder="1947"
@@ -211,21 +215,15 @@ export function FactFields({
     )
   if (kind.type === "name")
     return (
-      <>
-        <Input
-          {...field}
-          list={`${id}-used`}
-          autoComplete="off"
-          className={className}
-        />
-        <datalist id={`${id}-used`}>
-          {kind.suggestions.map((used) => (
-            <option key={used} value={used} />
-          ))}
-        </datalist>
-      </>
+      <SuggestInput
+        {...field}
+        label={label}
+        suggestions={kind.suggestions}
+        onValueChange={edit.setText}
+        className={className}
+      />
     )
-  return <Input {...field} className={className} />
+  return <Input {...field} onChange={typed} className={className} />
 }
 
 /**
@@ -243,6 +241,7 @@ export function FactEdit({
   onSave,
   onCancel,
   saveWords = "Save",
+  changes,
   startOn,
 }: {
   /** The fact, as the field's name. */
@@ -256,8 +255,10 @@ export function FactEdit({
   /** Saves the text; throws with the reason when it was not saved. */
   onSave: (text: string) => Promise<void>
   onCancel: () => void
-  /** What Save says: "Save on 3 sections". */
-  saveWords?: string
+  /** What Save says, by the value typed: "Save on 3 sections". */
+  saveWords?: string | ((value: string) => string)
+  /** What saving the value typed changes, shown over Save once it can be saved. */
+  changes?: (value: string) => ReactNode
   /** "unit" opens the units at once. */
   startOn?: "unit"
 }) {
@@ -286,6 +287,7 @@ export function FactEdit({
             {edit.shown}
           </p>
         )}
+        {edit.ready && changes?.(edit.value)}
         <div
           onKeyDown={(event) => {
             if (event.key === "Escape" && !edit.saving) edit.keys(event)
@@ -297,7 +299,11 @@ export function FactEdit({
             disabled={!edit.ready}
             onClick={() => void edit.save()}
           >
-            {edit.saving ? "Saving" : saveWords}
+            {edit.saving
+              ? "Saving"
+              : typeof saveWords === "string"
+                ? saveWords
+                : saveWords(edit.value)}
           </Button>
           <Button
             size="xs"

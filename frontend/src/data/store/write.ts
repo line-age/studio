@@ -1,6 +1,6 @@
 /*
  * Writing to store. The frontend's one place for store's write shapes: pure
- * builders for each change, and the POST. The Agent service writes too (its
+ * builders for each change, and the request. The Agent service writes too (its
  * proposals, through its own pipeline token); both are checked against
  * store's bundle schema (`bundle.schema.json`, from store's model).
  *
@@ -39,12 +39,16 @@ interface Placed {
 }
 
 /**
- * Where the sections go: an existing pipeline, a new one (with a name a
- * person gave it, or none until a source gives one), or none.
+ * Where the sections go: an existing pipeline, a new one (with the name and
+ * the other facts a person gave it, or none until a source gives them), or none.
  */
 export type Target =
   | { kind: "pipeline"; pipelineId: string }
-  | { kind: "new"; name?: string }
+  | {
+      kind: "new"
+      name?: string
+      facts?: readonly { attribute: string; value: string }[]
+    }
   | { kind: "none" }
 
 export interface BundleReview {
@@ -68,14 +72,6 @@ export interface BundleClaim {
   citations: { citation: string; role: string }[]
 }
 
-/** A person's replacement of one accepted claim: what it leaves out is the old claim's. */
-interface BundleCorrection {
-  ref: string
-  claim: string
-  replacement: { value_geom: Geometry }
-  external_key: { system: string; key: string }
-}
-
 export interface Bundle {
   sources?: {
     ref: string
@@ -90,7 +86,6 @@ export interface Bundle {
     external_key?: { system: string; key: string }
   }[]
   claims?: BundleClaim[]
-  corrections?: BundleCorrection[]
   features?: {
     ref: string
     kind: "line"
@@ -170,8 +165,6 @@ export function mergeBundles(...parts: readonly Bundle[]): Bundle {
   if (citations.length > 0) merged.citations = citations
   const claims = all((p) => p.claims)
   if (claims.length > 0) merged.claims = claims
-  const corrections = all((p) => p.corrections)
-  if (corrections.length > 0) merged.corrections = corrections
   const features = all((p) => p.features)
   if (features.length > 0) merged.features = features
   const reviews = all((p) => p.reviews)
@@ -198,25 +191,6 @@ export interface MovedLine {
   sectionId: string
   claimId: string
   geometry: Geometry
-}
-
-/**
- * Sections' lines replaced together, as one bundle: store takes all of them,
- * or none when one has been replaced since. The citations are left out, so
- * each new line cites the map the one before it did.
- */
-export function moveLinesBundle(
-  moved: readonly MovedLine[],
-  key: string
-): Bundle {
-  return {
-    corrections: moved.map((m, i) => ({
-      ref: `line-${i}`,
-      claim: m.claimId,
-      replacement: { value_geom: m.geometry },
-      external_key: { system: SYSTEM, key: `${key}:${m.sectionId}` },
-    })),
-  }
 }
 
 type WriteErrorKind =
@@ -270,11 +244,17 @@ export function writeErrorKind(status: number, detail: string): WriteErrorKind {
   return "invalid"
 }
 
-export async function post(path: string, body: unknown): Promise<unknown> {
+export const post = (path: string, body: unknown) => send("POST", path, body)
+
+async function send(
+  method: "POST" | "PATCH",
+  path: string,
+  body: unknown
+): Promise<unknown> {
   let response: Response
   try {
     response = await studioFetch(`${BASE}${path}`, {
-      method: "POST",
+      method,
       headers: {
         "Content-Type": "application/json",
         Accept: "application/json",
@@ -309,6 +289,25 @@ export function claimIdsOf(answer: unknown): string[] {
 
 export function postBundle(bundle: Bundle): Promise<unknown> {
   return post("/bundles", bundle)
+}
+
+/**
+ * Replaces sections' lines together: store takes all of them, or none when
+ * one is no longer the line drawn. Each new line cites the map the one
+ * before it did.
+ */
+export function patchSections(
+  moved: readonly MovedLine[],
+  key: string
+): Promise<unknown> {
+  return send("PATCH", "/sections", {
+    sections: moved.map((m) => ({
+      id: m.sectionId,
+      route: m.geometry,
+      replaces: m.claimId,
+      external_key: { system: SYSTEM, key: `${key}:${m.sectionId}` },
+    })),
+  })
 }
 
 /** A person's own value in place of a claim's: store's correction. */

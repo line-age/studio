@@ -88,41 +88,6 @@ public sealed class ProxyTests : StudioTest
     }
 
     [Test]
-    public async Task Map_scans_are_closed_to_a_person_who_is_not_signed_in()
-    {
-        var read = await Browser.Get("/scans/index.json");
-
-        await Assert.That(read.StatusCode).IsEqualTo(HttpStatusCode.Unauthorized);
-        await Assert.That(Scans.Requests).IsEmpty();
-    }
-
-    [Test]
-    public async Task A_signed_in_read_of_map_scans_is_passed_on_with_no_token_and_no_cookie()
-    {
-        await Browser.SignIn();
-
-        var read = await Browser.Send(HttpMethod.Get, "/scans/index.json", authorization: "Bearer forged");
-
-        await Assert.That(read.StatusCode).IsEqualTo(HttpStatusCode.OK);
-        var seen = Scans.To("/index.json").Single();
-        await Assert.That(seen.Header("Authorization")).IsNull();
-        await Assert.That(seen.Header("Cookie")).IsNull();
-    }
-
-    [Test]
-    [Arguments("PUT")]
-    [Arguments("DELETE")]
-    public async Task Map_scans_are_only_read(string method)
-    {
-        await Browser.SignIn();
-
-        var write = await Browser.Send(new HttpMethod(method), "/scans/index.json");
-
-        await Assert.That(write.IsSuccessStatusCode).IsFalse();
-        await Assert.That(Scans.Requests).IsEmpty();
-    }
-
-    [Test]
     public async Task Pages_are_served_to_anyone_and_never_get_the_session_cookie()
     {
         await Browser.SignIn();
@@ -181,24 +146,5 @@ public sealed class NoAgentTests : StudioTest
         await Assert.That(ask.StatusCode).IsEqualTo(HttpStatusCode.NotFound);
         await Assert.That(await ask.Content.ReadAsStringAsync())
             .IsEqualTo("""{"error":"the Agent is not set up here"}""");
-    }
-}
-
-public sealed class NoScansTests : StudioTest
-{
-    protected override void Adjust(Dictionary<string, string?> settings) => settings.Remove("Upstreams:Scans");
-
-    [Test]
-    public async Task Without_map_scans_their_paths_say_they_are_not_set_up_and_store_still_answers()
-    {
-        await Browser.SignIn();
-
-        var scans = await Browser.Get("/scans/index.json");
-        var sections = await Browser.Get("/store/sections");
-
-        await Assert.That(scans.StatusCode).IsEqualTo(HttpStatusCode.NotFound);
-        await Assert.That(await scans.Content.ReadAsStringAsync())
-            .IsEqualTo("""{"error":"map scans are not set up here"}""");
-        await Assert.That(sections.StatusCode).IsEqualTo(HttpStatusCode.OK);
     }
 }

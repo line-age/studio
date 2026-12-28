@@ -42,6 +42,31 @@ export const Default: Story = {
   },
 }
 
+/** A column that is not an attribute: a small word after its name, and where it is from on pointing. */
+export const NotAnAttribute: Story = {
+  name: "Not an attribute",
+  args: {
+    label: "Created",
+    origin: {
+      word: "record",
+      note: "Part of the section's record (feature), not an attribute.",
+    },
+  },
+  play: async ({ canvas, userEvent }) => {
+    await expect(canvas.getByText("record")).toBeVisible()
+    const head = canvas.getByRole("button", { name: "Created" })
+    await expect(head).toHaveAccessibleDescription(
+      "Part of the section's record (feature), not an attribute."
+    )
+    await userEvent.hover(head)
+    await expect(
+      await screen.findByText(
+        "Created: Part of the section's record (feature), not an attribute."
+      )
+    ).toBeInTheDocument()
+  },
+}
+
 /** The name column, tinted (Key=yes). */
 export const Name: Story = {
   args: { label: "Section", name: true, width: 214, onHide: undefined },

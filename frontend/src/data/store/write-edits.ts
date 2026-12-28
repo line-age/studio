@@ -1,4 +1,10 @@
-import { appliesTo, isTyped, readTyped, ruleFor } from "../edit-rules"
+import {
+  appliesTo,
+  isTyped,
+  readStated,
+  readTyped,
+  ruleFor,
+} from "../edit-rules"
 import { factLabel, lineFacts } from "../fact-catalogue"
 import { attributeStoreKey } from "./to-network"
 import {
@@ -140,7 +146,7 @@ export function editsBundle(
       claims.push({ ...base, value_text: edit.value, valid_edtf: edit.valid })
       return
     }
-    const read = readTyped(edit.key, edit.value)
+    const read = readStated(edit.key, edit.value)
     if (!read.ok) {
       throw new Error(
         `${edit.label} "${edit.value}": ${read.message} Nothing was changed.`

@@ -145,6 +145,16 @@ export function typedValueSchema(
   return undefined
 }
 
+/** The same for a value typed or chosen: an enum takes one of store's words. */
+export function readStated(
+  key: string,
+  text: string
+): ReturnType<typeof readTyped> {
+  return ruleFor(key)?.enum_values?.includes(text)
+    ? { ok: true, value: { value_text: text } }
+    : readTyped(key, text)
+}
+
 /** What typed text comes to for an attribute key: its value, or why not. */
 export function readTyped(
   key: string,

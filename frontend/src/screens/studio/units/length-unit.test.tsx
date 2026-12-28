@@ -20,12 +20,7 @@ import { FILTERS, filterState } from "../filters"
 import { addPoint, measureWords, startMeasure } from "../map/measure"
 import { ScaleBar } from "../map/scale-bar"
 import { useStudio } from "../studio-store"
-import {
-  columnsFor,
-  footerOf,
-  groupOfColumn,
-  type ColumnContext,
-} from "../table/columns"
+import { factsFor, groupOfColumn, type ColumnContext } from "../table/columns"
 import { asKept, asTyped, filterFacts, rowWords } from "../table/filter-facts"
 import { FilterLine } from "../table/filter-row"
 import { useUnits } from "./length-unit-store"
@@ -52,10 +47,10 @@ const ctx = (lengthUnit?: "mi" | "km"): ColumnContext => ({
   lengthUnit,
 })
 
-const lengthColumn = () => {
-  const column = columnsFor(GAS_WORDS).find((c) => c.id === "length")
-  if (!column) throw new Error("no Length column")
-  return column
+const lengthFact = () => {
+  const fact = factsFor(GAS_WORDS).find((c) => c.id === "length")
+  if (!fact) throw new Error("no Length fact")
+  return fact
 }
 
 describe("a length in words", () => {
@@ -94,19 +89,13 @@ describe("the unit this browser keeps", () => {
   })
 })
 
-describe("the table's Length column in miles", () => {
-  it("words a cell, the sum and the band in miles, and still sorts by the line", () => {
-    const column = lengthColumn()
+describe("the table grouped by Length in miles", () => {
+  it("words the band in miles, and still orders by the line", () => {
+    const fact = lengthFact()
     const one = section("s-1")
-    expect(column.text(one, ctx("mi"))).toBe("68 mi")
-    expect(column.text(one, ctx("km"))).toBe("110 km")
-    expect(column.text(one, ctx())).toBe("110 km")
-    expect(footerOf(column, [one, one], ctx("mi"))).toBe("Sum: 136 mi")
-    expect(groupOfColumn(column, one, ctx("mi"))?.label).toBe("50 to 100 mi")
-    expect(groupOfColumn(column, one, ctx("km"))?.label).toBe("100 km and over")
-    expect(column.sortValue(one, ctx("mi"))).toBe(
-      column.sortValue(one, ctx("km"))
-    )
+    expect(groupOfColumn(fact, one, ctx("mi"))?.label).toBe("50 to 100 mi")
+    expect(groupOfColumn(fact, one, ctx("km"))?.label).toBe("100 km and over")
+    expect(fact.sortValue(one, ctx("mi"))).toBe(fact.sortValue(one, ctx("km")))
   })
 })
 

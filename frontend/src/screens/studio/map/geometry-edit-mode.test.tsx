@@ -18,7 +18,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { Toaster } from "@/components/ui/sonner"
 import { TooltipProvider } from "@/components/ui/tooltip"
-import { loadScans, type MapScan } from "@/data/scans"
 import {
   withClaims,
   type Claim,
@@ -79,7 +78,6 @@ const mapbox = {
 }
 
 vi.mock("mapbox-gl/dist/mapbox-gl.css", () => ({}))
-vi.mock("@/data/scans", () => ({ loadScans: vi.fn() }))
 vi.mock("react-map-gl/mapbox", async () => {
   const { useEffect } = await import("react")
   return {
@@ -140,7 +138,7 @@ const geometryClaim = (n: number, year: string, version = 1): Claim => ({
       role: "map_shows",
       sourceKind: "map_sheet",
       asOf: year,
-      identifier: `scan-${year}.tif`,
+      identifier: `sheet-${year}`,
     },
   ],
   proposals: [],
@@ -189,13 +187,6 @@ function network(
         : s
     ),
   }
-}
-
-const SCAN: MapScan = {
-  tiles: "/scans/invented/{z}/{x}/{y}.png",
-  bounds: [0, 8, 6, 12],
-  minzoom: 3,
-  maxzoom: 7,
 }
 
 // ---- The screen ----
@@ -322,7 +313,6 @@ beforeEach(() => {
   unread = false
   box.sources.clear()
   mapbox.fitBounds.mockClear()
-  vi.mocked(loadScans).mockResolvedValue(new Map([["scan-1937.tif", SCAN]]))
   useStudio.setState(useStudio.getInitialState(), true)
   useCamera.setState({ zoom: ZOOM, center: [2, 10] })
   useGeometrySession.setState(useGeometrySession.getInitialState(), true)
@@ -330,7 +320,7 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals())
 
 describe("starting", () => {
-  it("offers Edit geometry for one section whose map can be shown", async () => {
+  it("offers Edit geometry for one section", async () => {
     await show()
     act(() => void useStudio.getState().selectSection("s-1"))
     expect(
@@ -342,23 +332,26 @@ describe("starting", () => {
     ).toBeVisible()
   })
 
-  it("does not offer it for two sections, or one whose map has no scan", async () => {
+  it("does not offer it for two sections", async () => {
     await show()
     act(() => void useStudio.getState().select(["s-1", "s-2"]))
     await act(async () => {})
     expect(screen.queryByRole("button", { name: "Edit geometry" })).toBeNull()
-    act(() => void useStudio.getState().selectSection("s-3"))
+  })
+
+  it("does not offer it on store's data when the line has no claim to replace", async () => {
+    held = {
+      ...held,
+      sections: held.sections.map((s) => ({ ...s, lineClaimId: undefined })),
+    }
+    await show("store")
+    act(() => void useStudio.getState().selectSection("s-1"))
     await act(async () => {})
     expect(screen.queryByRole("button", { name: "Edit geometry" })).toBeNull()
   })
 
-  it("lays the map under the line, names its edition and moves to the section", async () => {
+  it("moves to the section, with nothing to save yet", async () => {
     await edit()
-    expect(box.sources.get("edit-scan")).toMatchObject({
-      tiles: [`${window.location.origin}/scans/invented/{z}/{x}/{y}.png`],
-      bounds: SCAN.bounds,
-    })
-    expect(screen.getByText("1937 edition", { selector: "span" })).toBeVisible()
     expect(mapbox.fitBounds).toHaveBeenLastCalledWith(
       [
         [1, 10],
@@ -608,42 +601,16 @@ describe("leaving", () => {
   })
 })
 
-describe("a map that cannot be shown", () => {
-  it("keeps Save off until it is tried again", async () => {
-    vi.spyOn(console, "error").mockImplementation(() => {})
-    await edit()
-    moveMiddle()
-    act(() => map().onError({ error: new Error("502"), sourceId: "edit-scan" }))
-    await said("The 1937 map couldn't be shown.")
-    expect(button("Save")).toBeDisabled()
-    await press("Try again")
-    expect(button("Save")).toBeEnabled()
-  })
-
-  it("tries again when its message is closed, so Save is never off for good", async () => {
-    vi.spyOn(console, "error").mockImplementation(() => {})
-    await edit()
-    moveMiddle()
-    act(() => map().onError({ error: new Error("502"), sourceId: "edit-scan" }))
-    await said("The 1937 map couldn't be shown.")
-    const [message] = await screen.findAllByRole("listitem")
-    await userEvent.click(
-      within(message).getByRole("button", { name: "Close toast" })
-    )
-    await waitFor(() => expect(button("Save")).toBeEnabled())
-  })
-})
-
 describe("saving", () => {
   interface Sent {
-    corrections: {
-      claim: string
-      replacement: { value_geom: Geometry }
+    sections: {
+      replaces: string
+      route: Geometry
       external_key: { key: string }
     }[]
   }
   const sent: Sent[] = []
-  /** What the server answers each bundle with, in order; then 200. */
+  /** What the server answers each save with, in order; then 200. */
   let answers: (() => Promise<Response>)[]
   const ok = () => Promise.resolve(Response.json({ ids: {} }))
   const refused = () =>
@@ -663,9 +630,8 @@ describe("saving", () => {
       })
     )
   })
-  const claims = (n: number) => sent[n].corrections.map((c) => c.claim)
-  const lines = (n: number) =>
-    sent[n].corrections.map((c) => c.replacement.value_geom)
+  const claims = (n: number) => sent[n].sections.map((s) => s.replaces)
+  const lines = (n: number) => sent[n].sections.map((s) => s.route)
 
   it("writes every moved section in one change, and shows it saved", async () => {
     await edit("store")
@@ -686,7 +652,6 @@ describe("saving", () => {
       line([4, 10.5], [5, 11]),
     ])
     expect(editing()).toBeNull()
-    expect(box.sources.has("edit-scan")).toBe(false)
   })
 
   it("does not write a section put back where it was", async () => {
@@ -749,8 +714,8 @@ describe("saving", () => {
     expect(sent[1]).toEqual(sent[0])
     expect(claims(2)).toEqual(["line-1-v2"])
     expect(lines(2)[0].coordinates[1]).toEqual([2, 11])
-    expect(sent[2].corrections[0].external_key.key).not.toBe(
-      sent[0].corrections[0].external_key.key
+    expect(sent[2].sections[0].external_key.key).not.toBe(
+      sent[0].sections[0].external_key.key
     )
   })
 

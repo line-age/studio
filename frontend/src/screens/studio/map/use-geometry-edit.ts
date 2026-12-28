@@ -7,7 +7,6 @@ import { toastDone, toastFailed, toastKept } from "@/components/toast"
 import type { Change } from "@/data/changes"
 import { geometryBounds, plural } from "@/data/derive"
 import { ensureDetails } from "@/data/detail-store"
-import { loadScans } from "@/data/scans"
 import type { Geometry, Network, Position } from "@/data/schema"
 import {
   actionKey,
@@ -44,7 +43,7 @@ import {
   useGeometrySession,
   type GeometrySession,
 } from "./geometry-edit-session"
-import { mapOf, tracedLine, type TracedLine } from "./traced-map"
+import { citedMaps } from "./traced-map"
 
 /** How near, in pixels, a dragged end takes the end or line it is close to. */
 const SNAP = 8
@@ -149,9 +148,8 @@ const drawnScale = (map: MapRef) => {
 }
 
 /**
- * Editing a section's geometry on the map: its points are dragged onto the
- * printed line of the map it was traced from, and nothing is written until
- * Save. The state itself is in `geometry-edit-session.ts`.
+ * Editing a section's geometry on the map: its points are dragged, and
+ * nothing is written until Save. The state itself is in `geometry-edit-session.ts`.
  */
 export function useGeometryEdit(
   mapRef: RefObject<MapRef | null>,
@@ -190,18 +188,17 @@ export function useGeometryEdit(
   // ---- Opening and closing ----
 
   /** The maps each section's line cites; null when one could not be read. */
-  const readLines = async (ids: readonly string[]) => {
+  const readMaps = async (ids: readonly string[]) => {
     const lookup = await ensureDetails(ids, DETAILS_WAIT, true)
     const { sectionById } = latest.current
-    const lines = new Map<string, TracedLine>()
+    const maps = new Map<string, string[]>()
     for (const id of ids) {
       const section = sectionById.get(id)
       const detail = section && lookup(section)
       if (!detail) return null
-      const line = tracedLine(detail.claims)
-      if (line) lines.set(id, line)
+      maps.set(id, citedMaps(detail.claims))
     }
-    return lines
+    return maps
   }
 
   /** Shows a session, with whatever else is open on the map put away. */
@@ -227,35 +224,30 @@ export function useGeometryEdit(
     try {
       const others = network.sections.filter((s) => s.id !== sectionId)
       const joined = joinedTo(section.geometry, others)
-      const [scans, lines] = await Promise.all([
-        loadScans(),
-        readLines([sectionId, ...joined.map((s) => s.id)]),
-      ])
-      if (!lines) {
+      const maps = await readMaps([sectionId, ...joined.map((s) => s.id)])
+      if (!maps) {
         notRead()
         return
       }
-      const map = mapOf(lines.get(sectionId), scans)
       const { selection } = useStudio.getState()
       // The person may have gone on to something else meanwhile.
-      if (!map || !selection.has(sectionId)) return
-      /** The scan a section was traced from: this one, when it cites it. */
-      const scanOf = (id: string) => {
-        const cited = lines.get(id)?.scans.map((s) => s.identifier) ?? []
-        return cited.includes(map.identifier)
-          ? map.identifier
-          : (cited[0] ?? null)
+      if (!selection.has(sectionId)) return
+      const map = maps.get(sectionId)?.[0] ?? null
+      /** The map a section was traced from: this one, when it cites it. */
+      const mapOf = (id: string) => {
+        const cited = maps.get(id) ?? []
+        return map !== null && cited.includes(map) ? map : (cited[0] ?? null)
       }
       const edit = openGeometryEdit(
         {
           id: sectionId,
           geometry: section.geometry,
-          scan: map.identifier,
+          map,
         },
         others.map((s) => ({
           id: s.id,
           geometry: s.geometry,
-          scan: scanOf(s.id),
+          map: mapOf(s.id),
         }))
       )
       const saved = savedIn(network, edit, source)
@@ -267,9 +259,6 @@ export function useGeometryEdit(
         sectionId,
         edit,
         dragged: null,
-        map,
-        mapFailed: false,
-        mapTry: 0,
         ...saved,
         written: new Set(),
         saving: false,
@@ -303,8 +292,7 @@ export function useGeometryEdit(
     if (words)
       toastDone(words, () => {
         if (open() || !mapRef.current) return
-        // The map is tried again: its failure went with the edit.
-        show({ ...left, dragged: null, mapFailed: false })
+        show({ ...left, dragged: null })
       })
     return true
   }
@@ -535,7 +523,7 @@ export function useGeometryEdit(
 
   const save = async () => {
     const s = open()
-    if (!s || s.saving || s.dragged || s.mapFailed) return
+    if (!s || s.saving || s.dragged) return
     toast.dismiss()
     patch({ saving: true })
     /** Whether what is being sent is the save that got no answer. */
@@ -598,26 +586,6 @@ export function useGeometryEdit(
     } finally {
       patch({ saving: false })
     }
-  }
-
-  // ---- The map it was traced from ----
-
-  /** The map's scan did not load; says so once for each try. */
-  const mapDidNotLoad = () => {
-    const s = open()
-    if (!s || s.mapFailed) return
-    patch({ mapFailed: true })
-    const again = () => {
-      const now = open()
-      if (now) patch({ mapFailed: false, mapTry: now.mapTry + 1 })
-    }
-    toastFailed(
-      `The ${s.map.year ? `${s.map.year} ` : ""}map couldn't be shown.`,
-      "The shape can be saved once it is.",
-      again,
-      // Closed: tried again too, or Save would stay off with no way on.
-      again
-    )
   }
 
   // ---- What reaches the whole window ----
@@ -690,7 +658,6 @@ export function useGeometryEdit(
     nudge,
     remove,
     dropDrag,
-    mapDidNotLoad,
     /** Whether a mouse event on the map came from one of the dots. */
     onDot: (event: { originalEvent: Event }) =>
       on &&

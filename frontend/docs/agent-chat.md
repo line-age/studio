@@ -155,7 +155,7 @@ Paths are written as in `frontend/AGENTS.md`: `src/...` is from `frontend/`; a b
   (`studio.chat-colour`) and comes back after a reload; its Undo does not. Every rule is in
   `chat-colours.ts`: up to six groups get the map's six line colours (`PALETTE` in `map/pipeline-style.ts`, not tokens yet); past six, the
   five largest and the rest as one "n more owners" row in the sixth; Unknown keeps
-  its own colour, last, its line dotted. A set is drawn in the
+  its own colour, last. A set is drawn in the
   colour asked for (the owner, 2026-12-14): red, green, orange, purple and yellow are
   the state tokens, and blue, slate and their shades are chart-2 to chart-5 (`TOKEN_OF`).
   It is never chart-1, the selection's blue. With no colour named, or a word with no

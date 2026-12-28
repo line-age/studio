@@ -64,8 +64,11 @@ describe("every attribute of a network", () => {
       expect(columns).toEqual(expect.arrayContaining(held))
       expect(sectionAttributes(network)).toEqual(expect.arrayContaining(held))
       expect(columns).toEqual(
-        expect.arrayContaining([...sectionAttributes(network)])
+        expect.arrayContaining(
+          sectionAttributes(network).filter((a) => a !== "Build date")
+        )
       )
+      expect(columns).not.toContain("Build date")
     }
   )
 

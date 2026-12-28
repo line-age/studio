@@ -53,9 +53,10 @@ export const Folded: Story = {
 export const LinesOnly: Story = {
   name: "Lines only",
   play: async ({ canvas }) => {
-    await waitFor(() =>
-      expect(canvas.getByText("A fact is Unknown")).toBeVisible()
-    )
+    await waitFor(() => expect(canvas.getByText("Unplaced")).toBeVisible())
+    await expect(
+      canvas.getAllByRole("listitem").map((row) => row.textContent)
+    ).toEqual(["In a pipeline", "Unplaced", "Proposed"])
     await expect(canvas.queryByText(/^Colour:/)).toBeNull()
   },
 }

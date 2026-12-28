@@ -54,8 +54,8 @@ Paths are written as in `frontend/AGENTS.md`: `src/...` is from `frontend/`; a b
   `sendChange` sends it to store; `change()` on the data provider picks one and, on
   store, reads the network again once store answers. Nothing shows as done before that.
   A section is in one pipeline for its whole life: leaving one says it was wrong.
-  `move-lines` replaces the lines of several sections: store takes each as a correction of
-  the current claim, all or none. A
+  `move-lines` replaces the lines of several sections: store's
+  `PATCH /sections` takes all of them or none. A
   proposed pipeline is decided whole; a confirm leaves a section already in another
   pipeline where it is, with its proposal (D2).
 - `src/data/store/to-network.ts` is the only place that knows store's shapes. It shows
@@ -91,9 +91,6 @@ Paths are written as in `frontend/AGENTS.md`: `src/...` is from `frontend/`; a b
   construction in 1939", "In service by 1940"; never from a status store's list gives
   a map's date for. The sample's sections get the same rows when the file is read
   (`withDerivedRows` in `schema.ts`).
-- Which map scans can be shown is `src/data/scans.ts`: one index, read once per page and
-  keyed by the map source's `identifier`. No index, or one that does not fit, means no
-  scans, never an error; only a read that got no answer is tried again on the next call.
 - Evidence is worded in `src/data/evidence.ts`, nowhere else: the role ("Shown on",
   "Not on", "States"), a map's date ("1953 edition, as of 31 December 1953"), a period
   (`formatValid`: "by August 1929", "between 1929 and 1931") and a proposed end or cut.

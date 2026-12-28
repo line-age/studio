@@ -12,7 +12,7 @@ import { useLengthUnit } from "../units/length-unit-store"
 import { useChatColouring } from "../use-chat-colouring"
 import { EarlierLine } from "./earlier-line"
 import { GeometryEditBar, GeometryEditNote } from "./geometry-edit-bar"
-import { GeometryEditLayers, SCAN_SOURCE } from "./geometry-edit-layers"
+import { GeometryEditLayers } from "./geometry-edit-layers"
 import { canRedo, canUndo } from "./geometry-edit"
 import { canSave, useGeometrySession } from "./geometry-edit-session"
 import { keepInView } from "./keep-in-view"
@@ -262,7 +262,6 @@ export function StudioMap({ token }: { token: string }) {
     if (editable) void geometryEdit.start(editable, fromKeyboard)
   }
   const movingSections = useGeometrySession((s) => s.session?.edit.moving)
-  const editedMap = useGeometrySession((s) => s.session?.map)
   const editing = useMemo(
     () => (movingSections ? new Set(movingSections.map((s) => s.id)) : null),
     [movingSections]
@@ -400,11 +399,6 @@ export function StudioMap({ token }: { token: string }) {
           }}
           onError={(event) => {
             console.error(event.error)
-            // The scan under an edited line: the map itself is fine.
-            if ("sourceId" in event && event.sourceId === SCAN_SOURCE) {
-              geometryEdit.mapDidNotLoad()
-              return
-            }
             if (!mapRef.current?.isStyleLoaded()) setFailed(true)
           }}
           style={{ width: "100%", height: "100%" }}
@@ -553,9 +547,7 @@ export function StudioMap({ token }: { token: string }) {
       </div>
 
       <div className="absolute right-1 bottom-1">
-        <MapAttribution
-          edition={editedMap?.year ? `${editedMap.year} edition` : undefined}
-        />
+        <MapAttribution />
       </div>
     </div>
   )
