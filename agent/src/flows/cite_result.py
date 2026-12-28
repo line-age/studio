@@ -12,9 +12,9 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-# cite's attribute names, and the ones the Agent asks for (plan D1). LineType is never
-# asked for: store refuses `commodity`.
-CiteAttribute = Literal["YearConstructed", "Ownership", "Size", "LineType"]
+# cite's own attribute names, or store's key for any other. LineType is never asked for:
+# store refuses `commodity`.
+CiteAttribute = str
 DateSense = Literal["by", "laying", "completed", "in_operation"]
 
 

@@ -870,11 +870,6 @@
           "type": "string"
         },
         "attribute": {
-          "enum": [
-            "owner",
-            "diameter",
-            "built"
-          ],
           "title": "Attribute",
           "type": "string"
         },
@@ -2080,7 +2075,7 @@
     },
     "SearchOffer": {
       "additionalProperties": false,
-      "description": "A search the guard let through, read out before it runs. Studio sends its id back\nin the action search; the request itself stays in the thread, so nothing Studio sends\ncan change what is searched.",
+      "description": "A search the guard let through, read out before it runs. Studio sends its id back\nin the action search, with what the person changed on the card (`SearchChange`); the\nrequest itself stays in the thread.",
       "properties": {
         "id": {
           "title": "Id",
@@ -2096,6 +2091,32 @@
           },
           "title": "Attributes",
           "type": "array"
+        },
+        "searchable": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Searchable",
+          "type": "array"
+        },
+        "left_out": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Left Out",
+          "type": "array"
+        },
+        "name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Name"
         },
         "years": {
           "items": {

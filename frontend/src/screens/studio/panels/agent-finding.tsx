@@ -6,6 +6,7 @@ import { StepDetails } from "@/components/step-details"
 import { WaitingRow } from "@/components/waiting-row"
 import { ATTRIBUTE_LABEL, type AgentFinding } from "@/data/agent/answer"
 import { sectionLabel } from "@/data/derive"
+import { factLabel } from "@/data/fact-catalogue"
 
 import { useStudioData } from "../studio-data"
 import { AgentCards } from "./agent-cards"
@@ -27,6 +28,9 @@ export const ProposeOutcomes = createContext<
 export const PipelineOfSection = createContext<
   (sectionId: string) => { id: string; name: string } | null
 >(() => null)
+
+/** The facts a section reads from its pipeline, so a source for one goes there. */
+const ON_PIPELINE = new Set(["owner", "operator"])
 
 const IN_STORE_WORDS = {
   accepted: "Already accepted",
@@ -55,10 +59,8 @@ function confidenceWords(f: AgentFinding): string {
 
 /** The card's title: what was found, as a fact would read. */
 function titleOf(f: AgentFinding): string {
-  if (f.attribute === "owner") return `Owner: ${f.value}`
-  if (f.attribute === "diameter")
-    return `${ATTRIBUTE_LABEL[f.attribute]}: ${f.value}`
-  return `Built: ${f.date_words}`
+  if (f.attribute === "built") return `Built: ${f.date_words}`
+  return `${ATTRIBUTE_LABEL[f.attribute] ?? factLabel(f.attribute)}: ${f.value}`
 }
 
 /**
@@ -95,8 +97,9 @@ export function AgentFindingCard({
   const cards = use(AgentCards)
   const { sectionById } = useStudioData()
   const pipelineOf = use(PipelineOfSection)
-  const pipeline =
-    finding.attribute === "owner" ? pipelineOf(finding.section_id) : null
+  const pipeline = ON_PIPELINE.has(finding.attribute)
+    ? pipelineOf(finding.section_id)
+    : null
   const [sectionOnly, setSectionOnly] = useState(false)
   const toPipeline = pipeline !== null && !sectionOnly
   const dismissed = cards.outcome(finding.handle)?.state === "dismissed"

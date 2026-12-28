@@ -42,7 +42,7 @@ import {
 import { stopChat } from "@/data/agent/chats"
 import { useChats } from "@/data/agent/use-chats"
 import { networkKey, wordsOf } from "@/data/network-words"
-import type { Question } from "@/data/question"
+import type { Question, SearchChange } from "@/data/question"
 import { useSession } from "@/data/session-context"
 import type { Section } from "@/data/schema"
 
@@ -61,6 +61,7 @@ import {
   AgentCards,
   CardQuestion,
   drawnStatements,
+  changeOf,
   isPress,
   outcomesIn,
   searchesIn,
@@ -608,7 +609,7 @@ function Conversation({
     report: async (id, state, detail) => report(id, state, detail),
     start: agent.busy
       ? null
-      : (id: string) =>
+      : (id: string, change?: SearchChange) =>
           new Promise<boolean>((resolve) => {
             let refused = false
             void Promise.resolve(
@@ -617,7 +618,11 @@ function Conversation({
                   words: "Search",
                   about: [],
                   network: networkKey(network),
-                  action: { kind: "search", offer: id },
+                  action: {
+                    kind: "search",
+                    offer: id,
+                    ...(change ? { change } : {}),
+                  },
                 },
                 () => {
                   refused = true
@@ -628,6 +633,7 @@ function Conversation({
               if (!refused) resolve(true)
             })
           }),
+    changed: (id) => changeOf(agent.turns, id),
     stop,
     ask: agent.busy ? null : (question: Question) => void agent.ask(question),
     draft: (words: string) => askAgent([], { words }),

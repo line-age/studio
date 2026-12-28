@@ -12,7 +12,7 @@ from evals import world as fake_cite
 from evals.world import FakeCite, FakeStore, load_world
 from src.agent.graph import build_graph
 from src.answer import finding as finding_words
-from src.answer.schemas import Answer, Ref
+from src.answer.schemas import Answer, Ref, SearchChange
 from src.flows import cite_flow
 from src.flows.cite_flow import CITE_LINES
 from src.flows.cite_result import CiteResult
@@ -248,12 +248,113 @@ def test_steering_years_and_a_turned_down_value_reach_cite(world):
     assert {"attribute": "Ownership", "value": "Other Gas Co."} in sent["ruled_out"]
 
 
-def test_operator_and_name_cannot_be_searched_yet(world):
+@pytest.mark.parametrize("key", ["operator", "name"])
+def test_any_fact_store_has_for_a_section_can_be_searched(world, key):
     s01 = world["codes"]["s01"]
-    chat = Chat(world, request(s01, attribute="operator", places=["Sampleton"]))
-    out = chat.ask("Find who operated it, through Sampleton.", [s01])
-    assert out["answer"]["statements"][0]["text"].startswith("I cannot look for the operator")
+    chat = Chat(world, request(s01, attribute=key, places=["Sampleton"]))
+    chat.ask(f"Find the {key}, through Sampleton.", [s01])
+    [sent] = chat.cite.inputs
+    assert sent["attributes"] == [key]
+    [fact] = sent["facts"]
+    assert (fact["key"], fact["kind"]) == (key, "words")
+
+
+def test_two_facts_one_of_them_not_cites_own_are_one_search(world):
+    s01 = world["codes"]["s01"]
+    drafts = {
+        "statements": [
+            request(s01, attribute=key, places=["Sampleton"])["statements"][0]
+            for key in ("owner", "operator")
+        ]
+    }
+    chat = Chat(world, drafts)
+    chat.ask("Find owner or operator for this section, through Sampleton.", [s01])
+    [sent] = chat.cite.inputs
+    assert sent["attributes"] == ["Ownership", "operator"]
+
+
+def test_a_fact_no_source_can_be_searched_for_is_left_out_and_said(world):
+    s01 = world["codes"]["s01"]
+    drafts = {
+        "statements": [
+            request(s01, attribute=key, places=["Sampleton"])["statements"][0]
+            for key in ("owner", "commodity")
+        ]
+    }
+    chat = Chat(world, drafts)
+    out = chat.ask("Find the owner and commodity, through Sampleton.", [s01], press=False)
+    [offer] = [s["search"] for s in out["answer"]["statements"] if s["search"]]
+    assert (offer["attributes"], offer["left_out"]) == (["owner"], ["commodity"])
+
+
+def test_only_facts_that_cannot_be_searched_get_a_sentence_and_no_card(world):
+    s01 = world["codes"]["s01"]
+    chat = Chat(world, request(s01, attribute="commodity", places=["Sampleton"]))
+    out = chat.ask("Find the commodity, through Sampleton.", [s01])
+    text = out["answer"]["statements"][0]["text"]
+    assert text.startswith("I cannot look for the commodity yet. I can look for the owner, ")
+    assert "the operator" in text
     assert chat.cite.inputs == []
+
+
+def waiting_card(chat, s01, words="Find the owner, through Sampleton."):
+    out = chat.ask(words, [s01], press=False)
+    return next(s["search"] for s in out["answer"]["statements"] if s["search"])
+
+
+def press_changed(chat, offer, change):
+    action = {"kind": "search", "offer": offer["id"], "change": change}
+    return chat.ask("Search", action=action)
+
+
+def test_search_runs_what_the_person_changed_on_the_card(world):
+    s01 = world["codes"]["s01"]
+    chat = Chat(world, request(s01, places=["Sampleton"]))
+    offer = waiting_card(chat, s01)
+    assert {"owner", "diameter", "status", "operator", "name"} <= set(offer["searchable"])
+    change = {
+        "attributes": ["operator", "diameter"],
+        "years": [1928, 1935],
+        "places": ["Exampleville", " Exampleville ", "Dunmere"],
+    }
+    press_changed(chat, offer, change)
+    [sent] = chat.cite.inputs
+    assert sent["attributes"] == ["operator", "Size"]
+    assert sent["search_window"] == {"from": 1928, "to": 1935}
+    assert sent["places"] == ["Exampleville", "Dunmere"]
+
+
+def test_years_taken_off_the_card_leave_no_window(world):
+    s01 = world["codes"]["s01"]
+    chat = Chat(world, request(s01, places=["Sampleton"]))
+    press_changed(chat, waiting_card(chat, s01), {"years": []})
+    [sent] = chat.cite.inputs
+    assert "search_window" not in sent
+
+
+@pytest.mark.parametrize(
+    ("change", "line"),
+    [
+        ({"attributes": []}, "no_fact"),
+        ({"attributes": ["commodity"]}, "not_on_offer"),
+        ({"years": [1935, 1928]}, "bad_years"),
+        ({"years": [1935]}, "bad_years"),
+    ],
+)
+def test_a_change_that_cannot_be_searched_runs_nothing(world, change, line):
+    s01 = world["codes"]["s01"]
+    chat = Chat(world, request(s01, places=["Sampleton"]))
+    out = press_changed(chat, waiting_card(chat, s01), change)
+    assert out["answer"]["statements"][0]["text"] == CITE_LINES[line]
+    assert chat.cite.inputs == []
+
+
+def test_towns_left_from_the_line_stay_the_lines_and_an_added_one_makes_them_the_persons():
+    job = {"attributes": ["owner"], "places": ["Sampleton", "Dunmere"], "from_line": True}
+    fewer = cite_flow.changed(job, SearchChange(places=["Dunmere"]))
+    more = cite_flow.changed(job, SearchChange(places=["Dunmere", "Harlow"]))
+    assert isinstance(fewer, dict) and isinstance(more, dict)
+    assert (fewer["from_line"], more["from_line"]) == (True, False)
 
 
 def test_searched_not_found_names_what_was_read_and_leaves_out_an_outage(world):
@@ -384,12 +485,12 @@ def test_a_search_nobody_follows_any_more_is_cancelled():
     assert run.idle(15)
 
 
-def test_an_operator_question_is_never_searched_as_the_owner(world):
+def test_an_operator_question_is_searched_as_the_operator_never_the_owner(world):
     s01 = world["codes"]["s01"]
     chat = Chat(world, request(s01, attribute="owner", places=["Sampleton"]))
-    out = chat.ask("Who operated this section? Look in the journals, through Sampleton.", [s01])
-    assert out["answer"]["statements"][0]["text"].startswith("I cannot look for the operator")
-    assert chat.cite.inputs == []
+    chat.ask("Who operated this section? Look in the journals, through Sampleton.", [s01])
+    [sent] = chat.cite.inputs
+    assert sent["attributes"] == ["operator"]
 
 
 def test_two_owners_found_are_not_a_disagreement_and_no_name_ends_in_two_stops():
@@ -704,7 +805,7 @@ def test_a_follow_up_that_names_no_fact_and_has_none_to_fall_back_on_asks_which(
         [{"section_id": s01, "attributes": ["owner"], "places": []}],
     )
     assert isinstance(verdict, cite_flow.Refused)
-    assert verdict.line == CITE_LINES["which_fact"]
+    assert verdict.line.startswith("Which fact should I search for? I can look for the owner, ")
     assert "the that" not in verdict.line
 
 

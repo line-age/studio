@@ -114,7 +114,7 @@ export const NothingFound: Story = {
     },
     summary:
       "1 page listed from our journals mentions its name or towns for 1947 to 1950, but it did not give the owner.",
-    ways: ["Widen the years", "Change towns", "Set it by hand"],
+    ways: ["Widen the years", "Change towns"],
     note: "The section stays Unknown",
   },
   play: async ({ canvas, userEvent, args }) => {
@@ -140,7 +140,6 @@ export const NothingFoundWhatWasAsked: Story = {
     summary:
       "1 page listed from our journals mentions its name or towns for 1947 to 1950, but it did not give the owner. Only a town's name alone found these pages, so most will be about something else.",
     ways: ["Widen the years", "Change towns"],
-    note: "What was searched is above.",
   },
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Asked our journals")).toBeVisible()

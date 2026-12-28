@@ -12,19 +12,9 @@ import type {
 
 export const GIVEN: Given[] = [
   {
-    label: "Years",
-    values: ["1947 to 1950"],
-    note: "The last map without the line and the first with it",
-  },
-  {
-    label: "Towns",
-    values: ["Pell Creek", "Orrin", "Harlow"],
-    note: "Along the line, ticked by you. Also searched as Hartsville",
-  },
-  {
-    label: "Pipeline",
+    label: "Name",
     values: ["Harlow to Dunmere trunk"],
-    note: "From store",
+    note: "Pages that name it come first.",
   },
 ]
 

@@ -6,7 +6,7 @@ import type {
   JournalsSearched,
 } from "@/data/agent/answer"
 import type { AgentTurn } from "@/data/agent/use-agent"
-import type { OutcomeState, Question } from "@/data/question"
+import type { OutcomeState, Question, SearchChange } from "@/data/question"
 
 /*
  * What became of each card in the chat, read from the thread (plan
@@ -53,6 +53,16 @@ export function outcomesIn(
   }
   return out
 }
+
+/** What the person changed on a card before pressing its Search, as sent. */
+export const changeOf = (
+  turns: readonly AgentTurn[],
+  id: string
+): SearchChange | undefined =>
+  turns.findLast(
+    ({ question: { action } }) =>
+      action?.kind === "search" && action.offer === id
+  )?.question.action?.change
 
 /** A search's own lines and what it found, without the line that started it. */
 function searchStatements(turn: AgentTurn): AgentStatement[] {
@@ -151,11 +161,17 @@ export function shownOfSearch(turn: AgentTurn): AgentStatement[] {
   const started = (turn.answer?.statements ?? []).some(
     (s) => s.kind === "citation_request" && s.request
   )
-  // A search's steps, and why it failed, are on its card: not repeated below.
+  // A search's steps, why it failed and what it did not find are on its card: not
+  // repeated below.
   if (!started) return []
   const report = searchStatements(turn)
   const failure = failureIn(report)
-  return report.filter((s) => s.kind !== "search_step" && s !== failure)
+  return report.filter(
+    (s) =>
+      s.kind !== "search_step" &&
+      s !== failure &&
+      !(s.kind === "searched" && s.attribute)
+  )
 }
 
 /** What a card can do, from the conversation. Null while it cannot. */
@@ -172,7 +188,9 @@ export interface AgentCardsValue {
    * Start a search an offer holds: resolves false when it was not taken. Null
    * while the Agent is busy.
    */
-  start: ((id: string) => Promise<boolean> | void) | null
+  start: ((id: string, change?: SearchChange) => Promise<boolean> | void) | null
+  /** What the person changed on the card before pressing Search. */
+  changed?: (id: string) => SearchChange | undefined
   /** Stop the search going on. */
   stop: () => void
   /** Ask a question again: the card's own, for Ask again. */

@@ -111,7 +111,7 @@ def build_result(state: SectionState, ctx: CiteContext) -> RunResult:
         terms=terms,
         citations=citations,
         claims=claims,
-        unknowns=[unknowns[a] for a in ATTRIBUTES if a in unknowns],
+        unknowns=sorted(unknowns.values(), key=lambda u: _place(u.attribute)),
         attempts=attempts,
         searched=steps,
         web_searches=searches,
@@ -122,6 +122,10 @@ def build_result(state: SectionState, ctx: CiteContext) -> RunResult:
         cost=cost(state, ctx, len(searches)),
         models=ctx.models,
     )
+
+
+def _place(attribute: str) -> int:
+    return ATTRIBUTES.index(attribute) if attribute in ATTRIBUTES else len(ATTRIBUTES)
 
 
 def missed(state: SectionState) -> list[NotRead]:
@@ -331,7 +335,7 @@ def render_html(r: RunResult) -> str:
     parts.append("<h2>Claims</h2><table><tr><th>Attribute</th><th>Value</th>"
                  "<th>Kind</th><th>Confidence</th><th>Citation</th></tr>")  # fmt: skip
     citations = {c.id: c for c in r.citations}
-    for claim in sorted(r.claims, key=lambda c: ATTRIBUTES.index(c.attribute)):
+    for claim in sorted(r.claims, key=lambda c: _place(c.attribute)):
         checks = ", ".join(
             f"{'+' if c.passed else '-'} {c.name.replace('_', ' ')}" for c in claim.checks
         )

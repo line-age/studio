@@ -20,13 +20,25 @@ from src.json_types import Json
 
 RESULT_SCHEMA_VERSION = "0.4"
 
-Attribute = Literal["YearConstructed", "Ownership", "Size", "LineType"]
+Attribute = str
 ATTRIBUTES: tuple[Attribute, ...] = ("YearConstructed", "Ownership", "Size", "LineType")
 DateSense = Literal["by", "laying", "completed", "in_operation"]
 LineType = Literal["crude oil", "natural gas", "manufactured gas", "refined products", "other"]
 PlaceFoundIn = Literal["quote", "paragraph", "headline"]
 AttemptStage = Literal["source", "verifier", "ruled_out", "judge"]
 CheckName = Literal["quote_on_page", "company_near", "town_near", "date_fits", "second_source"]
+
+
+class Fact(BaseModel):
+    """An attribute the engine has no rules of its own for: what it means, and what kind
+    of value the passage must state. Its key is the name claims are proposed under."""
+
+    key: str = Field(min_length=1)
+    kind: Literal["words", "number", "choice"]
+    means: str = Field(min_length=1)
+    # A number's units, each with the ways a page writes it.
+    units: dict[str, list[str]] = {}
+    choices: list[str] = []
 
 
 class Observation(BaseModel):
@@ -88,11 +100,21 @@ class Section(BaseModel):
     places_given: list[str] = []
     observations: list[Observation] = Field(min_length=1)
     attributes: list[Attribute] = list(ATTRIBUTES)
+    # What `attributes` holds besides the engine's own four. Never part of a result.
+    facts: list[Fact] = Field(default=[], exclude=True)
     search_window: SearchWindow | None = None
     ruled_out: list[RuledOut] = []
     # The section's drawn line, as (lon, lat) polylines; empty when not known.
     line: list[list[tuple[float, float]]] = []
     place_facts: list[PlaceFact] = []
+
+    @model_validator(mode="after")
+    def _attributes_known(self):
+        known = {*ATTRIBUTES, *(f.key for f in self.facts)}
+        asked = [*self.attributes, *(r.attribute for r in self.ruled_out)]
+        if unknown := [a for a in asked if a not in known]:
+            raise ValueError(f"no rules for the attribute {unknown[0]}")
+        return self
 
 
 class SearchTerms(BaseModel):

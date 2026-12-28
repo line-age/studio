@@ -59,8 +59,9 @@ describe("a search card", () => {
       ...offer,
       search: { ...offer.search!, attributes: ["owner", "diameter"] },
     })
-    const it = card(/^Find a source: Owner, Diameter$/)
-    expect(it.getByText(/Owner, Diameter are/)).toBeVisible()
+    const it = card(/^Find a source: 2 facts$/)
+    expect(it.getByRole("button", { name: "Remove Owner" })).toBeVisible()
+    expect(it.getByRole("button", { name: "Remove Diameter" })).toBeVisible()
   })
 
   it("reads out the search, and starts it only on Search", async () => {
@@ -88,23 +89,19 @@ describe("a search card", () => {
     expect(value.report).toHaveBeenCalledWith(offer.search!.id, "declined")
   })
 
-  it("puts the towns in the message box for the person to change", async () => {
-    const { user, value } = await show(offer)
-    await user.click(screen.getByRole("button", { name: "Change towns" }))
-    expect(value.draft).toHaveBeenCalledWith("Search by Sampleton")
-  })
-
-  it("waits for a town when there is nothing to search by", async () => {
-    await show({
+  it("waits for a town when there is nothing to search by, and one added on the card is enough", async () => {
+    const { user, value } = await show({
       ...offer,
       search: { ...offer.search!, ready: false, places: [] },
     })
     expect(screen.getByRole("button", { name: "Search" })).toBeDisabled()
-    expect(screen.queryByRole("button", { name: "Change towns" })).toBeNull()
-    expect(screen.getByText(/Say a town it runs through/)).toBeVisible()
-    expect(
-      screen.getByText("None. It has no name to search by either.")
-    ).toBeVisible()
+    expect(screen.getByText("Add a town to search")).toBeVisible()
+    await user.click(screen.getByRole("button", { name: "Add a town" }))
+    await user.type(screen.getByLabelText("Town to add"), "Dunmere{Enter}")
+    await user.click(screen.getByRole("button", { name: "Search" }))
+    expect(value.start).toHaveBeenCalledWith(offer.search!.id, {
+      places: ["Dunmere"],
+    })
   })
 
   it("follows the search while it runs, and Stop ends it", async () => {
@@ -268,7 +265,6 @@ describe("what cite is given, and why", () => {
   it("lists what cite will be given before Search, each with where it came from", async () => {
     await show(offer)
     const it = card(/^Find a source: Owner$/)
-    expect(it.getByText("Given")).toBeVisible()
     expect(it.getByText(yearsWords(offer.search!.years))).toBeVisible()
     expect(
       it.getByText(/The 1926 map does not show the line; the 1932 map does/)
@@ -316,8 +312,8 @@ describe("what cite is given, and why", () => {
   })
 
   it.each<[boolean, RegExp]>([
-    [true, /Along the traced line/],
-    [false, /You named them/],
+    [true, /Found along the line/],
+    [false, /Named by you/],
   ])(
     "says where the towns came from: from the line %s",
     async (from_line, words) => {
@@ -328,6 +324,124 @@ describe("what cite is given, and why", () => {
       expect(screen.getByText(words)).toBeVisible()
     }
   )
+})
+
+describe("changing the search on its card", () => {
+  const open = {
+    ...offer,
+    search: {
+      ...offer.search!,
+      searchable: ["owner", "diameter", "status", "operator"],
+      places: ["Sampleton", "Dunmere"],
+      from_line: true,
+      ruled_out: [],
+    },
+  }
+  const press = (name: string | RegExp) => screen.getByRole("button", { name })
+
+  it("sends every change with Search, and spends nothing before it", async () => {
+    const { user, value } = await show(open)
+    await user.click(press("Add a fact"))
+    await user.click(await screen.findByRole("menuitem", { name: /^Operator/ }))
+    await user.click(press("Remove Owner"))
+    await user.click(press("Remove Sampleton"))
+    await user.click(press("Add a town"))
+    await user.type(
+      screen.getByLabelText("Town to add"),
+      "Harlow, Orrin{Enter}"
+    )
+    await user.click(press(/^Change the years/))
+    await user.clear(screen.getByLabelText("From year"))
+    await user.type(screen.getByLabelText("From year"), "1928")
+    await user.click(press("Save"))
+    expect(card(/^Find a source: Operator$/)).toBeDefined()
+    expect(value.start).not.toHaveBeenCalled()
+    await user.click(press("Search"))
+    expect(value.start).toHaveBeenCalledWith(open.search.id, {
+      attributes: ["operator"],
+      years: [1928, 1932],
+      places: ["Dunmere", "Harlow", "Orrin"],
+    })
+  })
+
+  it("sends no change once everything was put back", async () => {
+    const { user, value } = await show(open)
+    await user.click(press("Remove Sampleton"))
+    expect(screen.getByText(/You took Sampleton off/)).toBeVisible()
+    await user.click(press("Back to the line's towns"))
+    await user.click(press("Remove the years"))
+    expect(screen.getByText(/^No years: it reads the five/)).toBeVisible()
+    await user.click(press("Back to 1926 to 1932"))
+    await user.click(press("Search"))
+    expect(value.start).toHaveBeenCalledWith(open.search.id)
+  })
+
+  it("is off with no fact left, and says what to add", async () => {
+    const { user } = await show(open)
+    await user.click(press("Remove Owner"))
+    expect(
+      card(/^Find a source$/).getByText(/nothing is looked for/)
+    ).toBeDefined()
+    expect(screen.getByText("Add a fact to search")).toBeVisible()
+    expect(press("Search")).toBeDisabled()
+  })
+
+  it("can do without towns when it has a name to search by", async () => {
+    const { user } = await show({
+      ...open,
+      search: { ...open.search, name: "Dunmere trunk", places: ["Dunmere"] },
+    })
+    expect(screen.getByText("Dunmere trunk")).toBeVisible()
+    await user.click(press("Remove Dunmere"))
+    expect(screen.getByText(/It is searched by its name/)).toBeVisible()
+    expect(press("Search")).toBeEnabled()
+  })
+
+  it("names towns the person gave as theirs to go back to", async () => {
+    const { user } = await show({
+      ...open,
+      search: { ...open.search, from_line: false },
+    })
+    await user.click(press("Remove Sampleton"))
+    expect(press("Back to the towns you named")).toBeVisible()
+  })
+
+  it("says which fact was asked for and left out", async () => {
+    await show({
+      ...open,
+      search: { ...open.search, left_out: ["commodity"] },
+    })
+    expect(
+      screen.getByText(
+        "Commodity cannot be searched for yet, so it is left out."
+      )
+    ).toBeVisible()
+  })
+
+  it("shows what was sent once it ran, as the thread holds it", async () => {
+    await show(open, {
+      ...running({ state: "done", statements: [] }),
+      changed: () => ({ attributes: ["operator"], years: [1928, 1935] }),
+    })
+    const it = card(/^No source found: Operator$/)
+    expect(it.getByText("1928 to 1935 · 2 towns")).toBeVisible()
+  })
+
+  it("says on the card which facts a search did not find", async () => {
+    await show(
+      open,
+      running({
+        state: "done",
+        statements: [
+          { kind: "finding", text: "", refs: [] },
+          { kind: "searched", text: "", refs: [], attribute: "status" },
+        ],
+      })
+    )
+    expect(
+      screen.getByText("1 passage found, below. Not found: Build date.")
+    ).toBeVisible()
+  })
 })
 
 describe("the pages of our journals a search listed", () => {

@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useState, type ReactNode } from "react"
 
 import { Icon } from "@/components/icons/icon"
 import { StatusWord } from "@/components/status-word"
@@ -49,7 +49,7 @@ type SearchState =
   "request" | "searching" | "done" | "nothing" | "stopped" | "failed"
 
 const TITLE: Record<SearchState, (fact: string) => string> = {
-  request: (f) => `Find a source: ${f}`,
+  request: (f) => (f ? `Find a source: ${f}` : "Find a source"),
   searching: (f) => `Finding a source: ${f}`,
   done: (f) => `Found a source: ${f}`,
   nothing: (f) => `No source found: ${f}`,
@@ -72,6 +72,7 @@ export function SearchCard({
   section,
   code,
   value,
+  terms,
   given,
   givenLine,
   place,
@@ -86,12 +87,10 @@ export function SearchCard({
   onWay,
   searchDisabled = false,
   notNowDisabled = false,
-  blocked,
-  onChangeTowns,
   onSearchAgain,
 }: {
   state: SearchState
-  /** The fact looked for, "Owner", or several: "Owner, Operator". */
+  /** The fact looked for, "Owner", or how many: "3 facts"; "" for none left. */
   fact: string
   /** "are" when several facts are looked for. */
   verb?: "is" | "are"
@@ -101,7 +100,9 @@ export function SearchCard({
   code: string
   /** What store holds now; null is Unknown. */
   value: string | null
-  /** Before it runs, in full. */
+  /** Before it runs: the facts, years and towns, for the person to change. */
+  terms?: ReactNode
+  /** Before it runs: what else it is given, not the person's to change. */
   given: Given[]
   /** Once it runs, what was given in one line: "1947 to 1950 · 3 towns". */
   givenLine?: string
@@ -111,7 +112,7 @@ export function SearchCard({
   /** Done: the one line under our journals. */
   summary?: string
   /** The line at the foot. */
-  note: string
+  note?: string
   /** Nothing found, stopped, failed: the ways on, each a new request. */
   ways?: string[]
   /** While running: how many steps "Show all" opens. */
@@ -124,10 +125,6 @@ export function SearchCard({
   searchDisabled?: boolean
   /** Not now is off while the Agent is busy. */
   notNowDisabled?: boolean
-  /** Why Search is off, said under what is given. */
-  blocked?: string
-  /** Puts the towns in the message box for the person to change. */
-  onChangeTowns?: () => void
   /** Done: a new request for the same search, at the foot. */
   onSearchAgain?: () => void
 }) {
@@ -173,44 +170,46 @@ export function SearchCard({
         ) : null
       }
     >
-      <div className="flex flex-col">
-        <p className="type-label-strong text-strong-foreground">{section}</p>
-        <p className="flex items-baseline gap-1 type-micro text-muted-foreground">
-          {request ? (
-            <>
-              {code} · {fact} {verb}{" "}
-              {value === null ? (
-                <StatusWord kind="unknown" className="type-micro" />
-              ) : (
-                <span className="text-foreground">{value}</span>
-              )}
-            </>
+      {request ? (
+        <div className="flex items-center gap-2 rounded-lg border border-border px-2 py-1.5">
+          <Icon name="section-card" className="size-4 text-muted-foreground" />
+          <div className="flex min-w-0 flex-1 flex-col">
+            <p className="truncate type-label-strong text-strong-foreground">
+              {section}
+            </p>
+            <p className="truncate type-micro text-muted-foreground">
+              {code} · {fact ? `${fact} ${verb}` : "nothing is looked for"}
+            </p>
+          </div>
+          {!fact ? null : value === null ? (
+            <StatusWord kind="unknown" className="type-label" />
           ) : (
-            givenLine
+            <span className="type-label text-foreground">{value}</span>
           )}
-        </p>
-      </div>
+        </div>
+      ) : (
+        <div className="flex flex-col">
+          <p className="type-label-strong text-strong-foreground">{section}</p>
+          <p className="type-micro text-muted-foreground">{givenLine}</p>
+        </div>
+      )}
 
       {request ? (
         <>
-          <div className="flex flex-col gap-2">
-            <CardHeading>Given</CardHeading>
+          {terms}
+          {given.length > 0 ? (
             <dl className="flex flex-col gap-2">
               {given.map((g) => (
-                <div key={g.label} className="flex gap-2">
+                <div
+                  key={`${g.label} ${g.values.join()}`}
+                  className="flex gap-2"
+                >
                   <dt className="w-16 shrink-0 type-label text-muted-foreground">
                     {g.label}
                   </dt>
-                  <dd className="flex min-w-0 flex-1 flex-col gap-0.5">
-                    <span className="flex flex-wrap gap-1">
-                      {g.values.map((v) => (
-                        <span
-                          key={v}
-                          className="rounded-sm bg-input px-1.5 py-0.5 type-label text-foreground"
-                        >
-                          {v}
-                        </span>
-                      ))}
+                  <dd className="flex min-w-0 flex-1 flex-col">
+                    <span className="type-label text-foreground">
+                      {g.values.join(", ")}
                     </span>
                     <span className="type-micro text-muted-foreground">
                       {g.note}
@@ -219,20 +218,7 @@ export function SearchCard({
                 </div>
               ))}
             </dl>
-            {blocked ? (
-              <p className="type-label text-muted-foreground">{blocked}</p>
-            ) : null}
-            {onChangeTowns ? (
-              <Button
-                size="sm"
-                variant="ghost"
-                className="self-start"
-                onClick={onChangeTowns}
-              >
-                Change towns
-              </Button>
-            ) : null}
-          </div>
+          ) : null}
           <div className="flex flex-col gap-2">
             <CardHeading>Where</CardHeading>
             <div className="flex flex-col">

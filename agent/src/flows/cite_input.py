@@ -16,24 +16,35 @@ request. Nothing here comes from the model.
 
 import re
 from dataclasses import dataclass, field
-from typing import Literal
 
 from src.answer.render import Unfillable, value_words
 from src.clients.store_client import objects_in
-from src.flows.cite_networks import CITE_FACTS, cite_network
+from src.flows.cite_networks import CITE_FACTS, cite_network, described
 from src.json_types import Json
 from src.worked_out import geometry, places
 from src.worked_out.context import Editions, first_shown, route_lines
 
 # Store's attribute, as the person asks for it, to cite's (plan D1). Built is a status
 # claim in store: under construction or operational, with when.
-TO_CITE = {store: fact.cite for store, fact in CITE_FACTS.items()}
-FROM_CITE = {cite: store for store, cite in TO_CITE.items()}
-# The finding's word for each, as Studio shows it.
-WORDS: dict[str, Literal["owner", "diameter", "built"]] = {
-    store: fact.finding for store, fact in CITE_FACTS.items()
-}
+_FROM_CITE = {fact.cite: store for store, fact in CITE_FACTS.items()}
 _YEAR = re.compile(r"\d{4}")
+
+
+def to_cite(attribute: str) -> str:
+    """cite's name for a fact: its own for the ones it knows, store's key for any other."""
+    return CITE_FACTS[attribute].cite if attribute in CITE_FACTS else attribute
+
+
+def from_cite(attribute: str) -> str | None:
+    """Store's key; None for the line type, which is never asked for."""
+    if attribute == "LineType":
+        return None
+    return _FROM_CITE.get(attribute, attribute)
+
+
+def finding_word(attribute: str) -> str:
+    """The finding's word for a fact, as Studio shows it."""
+    return CITE_FACTS[attribute].finding if attribute in CITE_FACTS else attribute
 
 
 class NoEdition(Exception):
@@ -46,12 +57,22 @@ class CiteAsk:
     the person gave to steer it."""
 
     section_id: str
-    attributes: list[str]  # store keys: owner, diameter, status
+    attributes: list[str]  # store keys: owner, diameter, status or any other searchable
     places: list[str] = field(default_factory=list)
     years: tuple[int, int] | None = None
     ruled_out: list[tuple[str, str]] = field(default_factory=list)  # (store key, value)
     # The towns are code's, found along the traced line (places.py), not the person's.
     from_line: bool = False
+    # Asked for as well, and not something a source can be searched for.
+    left_out: list[str] = field(default_factory=list)
+    # The person took the years off the card: no window, not even the maps'.
+    no_years: bool = False
+
+
+def window_of(ask: CiteAsk, first_year: int, editions: Editions) -> tuple[int, int] | None:
+    if ask.no_years:
+        return None
+    return ask.years or default_window(first_year, editions)
 
 
 def _name_hint(features: list[Json]) -> str | None:
@@ -116,7 +137,7 @@ def reasons(ask: CiteAsk, feature: Json, merged: list[Json], editions: Editions)
     year, _ = _first_shown(own)
     if ask.years:
         years: Json = {"kind": "asked", "first": year, "asked": list(ask.years)}
-    elif default_window(year, editions):
+    elif window_of(ask, year, editions):
         without = max(y for y in editions.years if y < year)
         years = {"kind": "maps", "first": year, "without": without}
     else:
@@ -125,7 +146,8 @@ def reasons(ask: CiteAsk, feature: Json, merged: list[Json], editions: Editions)
     for pair in _rejected(own, ask.attributes):
         by.setdefault(pair, "rejected")
     for pair in ask.ruled_out:
-        by.setdefault(pair, "asked")
+        if pair[0] in ask.attributes:
+            by.setdefault(pair, "asked")
     ruled = [{"attribute": a, "value": v, "by": who} for (a, v), who in by.items()]
     return Reasons(years=years, ruled_out=ruled)
 
@@ -144,8 +166,12 @@ def build(
         (c.get("source_title") for c in objects_in(claim, "citations") if c.get("source_title")),
         None,
     )
-    window = ask.years or default_window(year, editions)
-    ruled = list(dict.fromkeys([*_rejected(own, ask.attributes), *ask.ruled_out]))
+    window = window_of(ask, year, editions)
+    ruled = [
+        pair
+        for pair in dict.fromkeys([*_rejected(own, ask.attributes), *ask.ruled_out])
+        if pair[0] in ask.attributes
+    ]
     entry = cite_network(feature.get("network"))
     section: Json = {
         "pipe_id": pipeline["id"] if pipeline else feature["id"],
@@ -157,9 +183,11 @@ def build(
         # Only towns the person named count as given; towns along the line are code's.
         "places_given": [] if ask.from_line else list(ask.places),
         "observations": [{"year": year, "source": source}],
-        "attributes": [TO_CITE[a] for a in ask.attributes],
-        "ruled_out": [{"attribute": TO_CITE[a], "value": v} for a, v in ruled],
+        "attributes": [to_cite(a) for a in ask.attributes],
+        "ruled_out": [{"attribute": to_cite(a), "value": v} for a, v in ruled],
     }
+    if facts := [f for a in ask.attributes if (f := described(a))]:
+        section["facts"] = facts
     if window:
         section["search_window"] = {"from": window[0], "to": window[1]}
     lines = [line for f in own for line in route_lines(f)]

@@ -1,7 +1,12 @@
+import { useState } from "react"
+
 import type { JournalQuery } from "@/data/agent/answer"
 import { plural } from "@/data/derive"
 
-import { CardHeading } from "./card-frame"
+import { CardHeading, LINK } from "./card-frame"
+
+/** How many questions show before "Show all": a long search asks many. */
+const SHOWN = 5
 
 const STEP: Record<
   Exclude<NonNullable<JournalQuery["step"]>, "two_towns">,
@@ -56,12 +61,13 @@ export function JournalQueries({
   /** In the order they were asked. */
   queries: readonly JournalQuery[]
 }) {
+  const [all, setAll] = useState(false)
   if (queries.length === 0) return null
   return (
     <div className="flex flex-col gap-1.5">
       <CardHeading>Asked our journals</CardHeading>
       <ul className="flex flex-col gap-1">
-        {queries.map((query, i) => (
+        {(all ? queries : queries.slice(0, SHOWN)).map((query, i) => (
           <li
             key={`${queryWords(query)}-${i}`}
             className="flex items-baseline justify-between gap-3 type-micro text-muted-foreground"
@@ -73,6 +79,15 @@ export function JournalQueries({
           </li>
         ))}
       </ul>
+      {!all && queries.length > SHOWN ? (
+        <button
+          type="button"
+          onClick={() => setAll(true)}
+          className={`self-start ${LINK}`}
+        >
+          Show all {queries.length} questions
+        </button>
+      ) : null}
       <p className="type-micro text-muted-foreground">{byWords(queries)}</p>
     </div>
   )

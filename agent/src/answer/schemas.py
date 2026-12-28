@@ -112,6 +112,17 @@ class QuestionItem(_Strict):
 OutcomeState = Literal["done", "declined", "failed", "out_of_date", "dismissed", "undone"]
 
 
+class SearchChange(_Strict):
+    """What the person changed on a waiting search card before pressing Search. Only what
+    changed is sent; code checks it before anything runs (`cite_flow.changed`)."""
+
+    # Store keys, each one the offer said could be searched for.
+    attributes: list[str] | None = Field(default=None, max_length=20)
+    # [from, to]; empty: no years, taken off the card.
+    years: list[int] | None = Field(default=None, max_length=2)
+    places: list[Annotated[str, Field(max_length=80)]] | None = Field(default=None, max_length=20)
+
+
 class Action(_Strict):
     """A button the person pressed, not words: code acts on it, no model reads it.
 
@@ -143,6 +154,8 @@ class Action(_Strict):
     # an Unknown fact. The answer is the search card, as for a next step.
     section_id: str | None = None
     attribute: str | None = None
+    # For search: what the person changed on the card before pressing Search.
+    change: SearchChange | None = None
 
 
 # Store's networks (`lineage_model.shapes.Network`). A question is read in one of them.
@@ -543,12 +556,19 @@ class RuledOut(_Strict):
 
 class SearchOffer(_Strict):
     """A search the guard let through, read out before it runs. Studio sends its id back
-    in the action search; the request itself stays in the thread, so nothing Studio sends
-    can change what is searched."""
+    in the action search, with what the person changed on the card (`SearchChange`); the
+    request itself stays in the thread."""
 
     id: str
     section_id: str
     attributes: list[str]
+    # Every fact a source can be searched for on this network, by store key, for the
+    # card's Add a fact; none in an offer saved before 2026-12-28.
+    searchable: list[str] = Field(default_factory=list)
+    # Asked for as well, and not something a source can be searched for.
+    left_out: list[str] = Field(default_factory=list)
+    # The name searched with the towns, from store; none when it has none.
+    name: str | None = None
     # The years cite will read, [from, to], when known.
     years: list[int] = Field(default_factory=list)
     places: list[str] = Field(default_factory=list)

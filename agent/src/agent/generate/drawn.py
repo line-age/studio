@@ -8,7 +8,7 @@ from src.answer.schemas import Draft, Statement
 from src.answer.widgets import WidgetSpec
 from src.clients.store_client import object_in, objects_in
 from src.flows import next_steps, read_flow
-from src.flows.cite_networks import cite_network
+from src.flows.cite_networks import searchable
 from src.json_types import Json
 from src.worked_out import fact_history, section_card
 
@@ -142,8 +142,7 @@ def section_cards(
     does when no search can start."""
     if not asks_whole(draft):
         return [], {}
-    entry = cite_network(network) if can_search else None
-    searchable = entry.facts if entry is not None else ()
+    can = searchable(network) if can_search else ()
     cards: dict[str, Json] = {
         section: card for a in artifacts for section, card in object_in(a, "cards").items()
     }
@@ -155,7 +154,7 @@ def section_cards(
     kept: Json = {}
     for section, card in list(shown.items())[:CARDS]:
         widget = WidgetSpec.model_validate(card["widget"])
-        key = next((k for k in card["unknown"] if k in searchable), None)
+        key = next((k for k in can if k in card["unknown"]), None)
         if key is not None:
             way = next_steps.search_way(section, key)
             widget = section_card.with_search(widget, key, way.id)

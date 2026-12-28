@@ -18,6 +18,7 @@ from src.cite.confidence import years_that_fit
 from src.cite.judge import review
 from src.cite.progress import progress, query_line
 from src.cite.schemas import (
+    ATTRIBUTES,
     Attempt,
     AttemptStage,
     Attribute,
@@ -200,6 +201,7 @@ def propose_claim(url: str, quote: str, claims: list[ClaimIn], runtime: Runtime)
             ctx.vocab,
             ctx.budget.quote_threshold,
             ctx.budget.min_quote_chars,
+            state["section"].facts,
         )
     except (NotReadable, verifier.Rejected) as e:
         stage = "source" if isinstance(e, NotReadable) else "verifier"
@@ -304,6 +306,10 @@ class UnknownArgs(BaseModel):
 
 @tool("mark_unknown", description=prompts.MARK_UNKNOWN, args_schema=UnknownArgs)
 def mark_unknown(attribute: Attribute, note: str, runtime: Runtime) -> Command[Any]:
+    known = {*ATTRIBUTES, *runtime.state["section"].attributes}
+    if attribute not in known:
+        asked = ", ".join(runtime.state["section"].attributes)
+        return _reply(runtime, f"Not asked for in this run: {attribute}. Asked for: {asked}.")
     if runtime.state.get("attributes", {}).get(attribute) == "found":
         return _reply(runtime, f"{attribute} already has a verified claim; not marked unknown.")
     return _reply(

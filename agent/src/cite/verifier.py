@@ -10,12 +10,13 @@
 """
 
 import re
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from functools import lru_cache
 
 from rapidfuzz import fuzz, process
 
-from src.cite.schemas import ClaimIn, DateSense, PlaceFoundIn, SearchTerms, Vocab
+from src.cite.schemas import ClaimIn, DateSense, Fact, PlaceFoundIn, SearchTerms, Vocab
 from src.cite.sources.base import Doc
 from src.json_types import Json
 
@@ -312,7 +313,74 @@ def owner_tokens(name: str) -> list[str]:
     return [b for b in Text(split_words(name)).bare if b and b not in _OWNER_NOISE]
 
 
-def normalize_value(claim: ClaimIn, vocab: Vocab) -> Json:
+def _fact_of(claim: ClaimIn, facts: Sequence[Fact]) -> Fact:
+    fact = next((f for f in facts if f.key == claim.attribute), None)
+    if fact is None:
+        raise Rejected(f"unsupported attribute {claim.attribute}")
+    return fact
+
+
+def _numbers(text: str, forms: Sequence[str], vocab: Vocab) -> set[float]:
+    """The numbers a text gives, only those followed by one of `forms` when it has any."""
+    after = (
+        rf"\s?(?:{'|'.join(re.escape(normalize(f)) for f in forms)})(?!\w)" if forms else r"(?!\w)"
+    )
+    found = {
+        float(m.group(1).replace(",", ""))
+        for m in re.finditer(rf"(?<![\w.,])(\d[\d,]*(?:\.\d+)?){after}", text)
+    }
+    for word, n in vocab.number_words.items():
+        if re.search(rf"\b{re.escape(word)}{after}", text):
+            found.add(float(n))
+    return found
+
+
+def _fact_value(claim: ClaimIn, fact: Fact, vocab: Vocab) -> Json:
+    if fact.kind == "words":
+        tokens = owner_tokens(claim.value) or [b for b in Text(split_words(claim.value)).bare if b]
+        if not tokens:
+            raise Rejected(f"'{claim.value}' holds no words")
+        return {"words": " ".join(tokens)}
+    value = normalize(claim.value)
+    if fact.kind == "choice":
+        for choice in fact.choices:
+            if value.replace("_", " ") == normalize(choice.replace("_", " ")):
+                return {"choice": choice}
+        raise Rejected(f"{fact.key} is one of: {', '.join(fact.choices)}")
+    for unit, forms in fact.units.items():
+        if numbers := _numbers(value, [unit, *forms], vocab):
+            return {"number": min(numbers), "unit": unit}
+    if fact.units:
+        raise Rejected(f"{fact.key} needs a number with its unit: {' or '.join(fact.units)}")
+    if numbers := _numbers(value, (), vocab):
+        return {"number": min(numbers)}
+    raise Rejected(f"cannot read a number from '{claim.value}'")
+
+
+def _check_fact(claim: ClaimIn, fact: Fact, value: Json, span: Text, vocab: Vocab) -> None:
+    if fact.kind == "words":
+        if not _names(span, value["words"].split()):
+            raise Rejected(f"{fact.key} '{claim.value}' is not named in the quote")
+    elif fact.kind == "choice":
+        if not span.find(value["choice"].replace("_", " ")):
+            raise Rejected(f"the quote does not say {value['choice'].replace('_', ' ')}")
+    else:
+        unit = value.get("unit")
+        forms = [unit, *fact.units[unit]] if unit else []
+        if value["number"] not in _numbers(span.norm, forms, vocab):
+            raise Rejected(f"{fact.key} {claim.value} is not stated in the quote")
+
+
+def _names(span: Text, tokens: list[str]) -> bool:
+    words = set(span.bare)
+    for token in tokens:
+        best = process.extractOne(token, words, scorer=fuzz.ratio) if words else None
+        if best is None or best[1] < 85:
+            return False
+    return True
+
+
+def normalize_value(claim: ClaimIn, vocab: Vocab, facts: Sequence[Fact] = ()) -> Json:
     """The value as compared across passages, without looking at any page.
 
     Raises Rejected when the value cannot be read at all. `check_value` adds what the
@@ -335,7 +403,7 @@ def normalize_value(claim: ClaimIn, vocab: Vocab) -> Json:
         if line_type is None:
             raise Rejected(f"unknown line type '{claim.value}'")
         return {"line_type": line_type}
-    raise Rejected(f"unsupported attribute {claim.attribute}")
+    return _fact_value(claim, _fact_of(claim, facts), vocab)
 
 
 def same_value(a: Json, b: Json) -> bool:
@@ -352,9 +420,10 @@ def check_value(
     sense: DateSense,
     map_year: int,
     vocab: Vocab,
+    facts: Sequence[Fact] = (),
 ) -> Json:
     """Return the normalized value, or raise Rejected if the page text doesn't state it."""
-    value = normalize_value(claim, vocab)
+    value = normalize_value(claim, vocab, facts)
     if claim.attribute == "Size":
         if value["inches"] not in diameters(span, vocab):
             raise Rejected(f"diameter {claim.value} is not stated in the quote")
@@ -380,11 +449,11 @@ def check_value(
             )
         return {"year": year, "basis": "issue_date"}
     if claim.attribute == "Ownership":
-        span_words = set(span.bare)
-        for token in value["owner"].split():
-            best = process.extractOne(token, span_words, scorer=fuzz.ratio) if span_words else None
-            if best is None or best[1] < 85:
-                raise Rejected(f"owner '{claim.value}' is not named in the quote")
+        if not _names(span, value["owner"].split()):
+            raise Rejected(f"owner '{claim.value}' is not named in the quote")
+        return value
+    if claim.attribute != "LineType":
+        _check_fact(claim, _fact_of(claim, facts), value, span, vocab)
         return value
     line_type = value["line_type"]
     if not any(span.find(w) for w in vocab.line_types[line_type]["words"]):
@@ -464,6 +533,7 @@ def check(
     vocab: Vocab,
     threshold: float = 90.0,
     min_chars: int = 20,
+    facts: Sequence[Fact] = (),
 ) -> Verification:
     """Run every check. Raises Rejected if the quote itself fails; claims that fail
     their value check come back in `rejected`, the rest in `accepted`."""
@@ -491,7 +561,9 @@ def check(
     rejected: list[tuple[ClaimIn, str]] = []
     for claim in claims:
         try:
-            normalized = check_value(claim, match.span, page.year, sense, terms.map_year, vocab)
+            normalized = check_value(
+                claim, match.span, page.year, sense, terms.map_year, vocab, facts
+            )
         except Rejected as e:
             rejected.append((claim, str(e)))
             continue

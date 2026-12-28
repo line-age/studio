@@ -16,7 +16,7 @@ class InvalidSection(Exception):
 def load_section(raw: object, vocab: Vocab) -> Section:
     """Validate and normalize one section."""
     if isinstance(raw, Section):
-        raw = raw.model_dump()
+        raw = {**raw.model_dump(), "facts": [f.model_dump() for f in raw.facts]}
     try:
         section = Section.model_validate(raw)
     except ValidationError as e:
@@ -38,7 +38,9 @@ def load_section(raw: object, vocab: Vocab) -> Section:
     ruled_out: list[RuledOut] = []
     for n, r in enumerate(section.ruled_out):
         try:
-            value = normalize_value(ClaimIn(attribute=r.attribute, value=r.value), vocab)
+            value = normalize_value(
+                ClaimIn(attribute=r.attribute, value=r.value), vocab, section.facts
+            )
         except Rejected as e:
             raise InvalidSection(f"ruled_out.{n}: {e}") from None
         ruled_out.append(r.model_copy(update={"normalized": value}))
@@ -51,7 +53,10 @@ def load_section(raw: object, vocab: Vocab) -> Section:
             "places": places,
             "places_given": given,
             # Kept in the canonical order, so prompts and unknowns read the same way.
-            "attributes": [a for a in ATTRIBUTES if a in section.attributes],
+            "attributes": [
+                *(a for a in ATTRIBUTES if a in section.attributes),
+                *dict.fromkeys(a for a in section.attributes if a not in ATTRIBUTES),
+            ],
             "ruled_out": ruled_out,
             "name": name,
             "line_type": line_type,

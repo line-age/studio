@@ -7,12 +7,19 @@ import {
   type JournalsSearched,
   type SearchOffer,
 } from "@/data/agent/answer"
-import { plural, sectionLabel } from "@/data/derive"
+import { BUILD_DATE_ATTRIBUTE, plural, sectionLabel } from "@/data/derive"
 import { valueWords } from "@/data/evidence"
+import { factLabel } from "@/data/fact-catalogue"
+import type { SearchChange } from "@/data/question"
+import type { Section } from "@/data/schema"
 
 import { useStudioData } from "../studio-data"
-import { useStudio } from "../studio-store"
 import { SearchCard, type Given } from "../widgets/citation/search-card"
+import {
+  SearchTerms,
+  type RowNote,
+  type SearchFact,
+} from "../widgets/citation/search-terms"
 import { useWords } from "../words-context"
 import { AgentCards } from "./agent-cards"
 
@@ -48,18 +55,35 @@ export function yearsNote(basis: YearsBasis | null | undefined): string | null {
   return `The ${basis.first} map shows the line, and there is no earlier map to count back from.`
 }
 
-/** The facts a search looks for, as Details names them: "Owner". */
-function factsOf(offer: SearchOffer, title: string): string[] {
-  const named = offer.attributes.flatMap((key) => ATTRIBUTE_LABEL[key] ?? [])
-  return named.length > 0 ? named : [lookingFor(title) ?? "A fact"]
-}
+/** A fact by store's key, as Details names it: when it was built is Build date. */
+const nameOf = (key: string): string =>
+  key === "status"
+    ? BUILD_DATE_ATTRIBUTE
+    : (ATTRIBUTE_LABEL[key] ?? factLabel(key))
 
-/**
- * What cite is given, each with where it came from (Figma `132:437`,
- * Given): code chose them all, the notes say how.
- */
-function givenOf(offer: SearchOffer, carries: string | null): Given[] {
+const heldIn = (section: Section | undefined, label: string) =>
+  section?.values.find((v) => v.attribute === label)
+
+/** "Owner", "3 facts", or "" when every one was taken off. */
+const factsTitle = (names: readonly string[]): string =>
+  names.length > 1 ? `${names.length} facts` : (names[0] ?? "")
+
+/** What the search is given that is not the person's to change on the card. */
+function givenOf(
+  offer: SearchOffer,
+  facts: readonly string[],
+  carries: string | null
+): Given[] {
   return [
+    ...(offer.name
+      ? [
+          {
+            label: "Name",
+            values: [offer.name],
+            note: "Pages that name it come first.",
+          },
+        ]
+      : []),
     ...(carries
       ? [
           {
@@ -69,30 +93,109 @@ function givenOf(offer: SearchOffer, carries: string | null): Given[] {
           },
         ]
       : []),
-    {
-      label: "Years",
-      values: [yearsWords(offer.years)],
-      note: yearsNote(offer.years_basis) ?? "",
-    },
-    {
-      label: "Towns",
-      values: offer.places,
-      note:
-        offer.places.length === 0
-          ? "None. It has no name to search by either."
-          : offer.from_line
-            ? "Along the traced line: its two ends and the largest town it passes."
-            : "You named them.",
-    },
-    ...offer.ruled_out.map((r) => ({
-      label: "Not",
-      values: [r.value],
-      note:
-        r.by === "rejected"
-          ? "Rejected earlier, so the Agent does not look for it again."
-          : "You ruled it out.",
-    })),
+    ...offer.ruled_out
+      .filter((r) => facts.includes(r.attribute))
+      .map((r) => ({
+        label: "Not",
+        values: [r.value],
+        note:
+          r.by === "rejected"
+            ? "Rejected earlier, so the Agent does not look for it again."
+            : "You ruled it out.",
+      })),
   ]
+}
+
+function factsNote(offer: SearchOffer, facts: readonly string[]): string {
+  const left = (offer.left_out ?? []).map(nameOf)
+  return [
+    facts.length === 0
+      ? "Nothing to look for yet."
+      : facts.length > 1
+        ? "Any of them. Each one a page gives is its own finding."
+        : null,
+    left.length > 0
+      ? `${left.join(", ")} cannot be searched for yet, so ${left.length === 1 ? "it is" : "they are"} left out.`
+      : null,
+  ]
+    .filter(Boolean)
+    .join(" ")
+}
+
+function yearsRowNote(offer: SearchOffer, changed?: number[]): RowNote {
+  if (!changed)
+    return {
+      text:
+        yearsNote(offer.years_basis) ??
+        (offer.years.length === 0
+          ? "None given: the years up to the first map that shows it."
+          : ""),
+    }
+  const before = offer.years.length > 0 ? yearsWords(offer.years) : null
+  return {
+    text:
+      changed.length === 0
+        ? "No years: it reads the five up to the first map that shows it."
+        : `Changed by you.${before ? ` It was ${before}.` : ""}`,
+    back: before ? `Back to ${before}` : undefined,
+  }
+}
+
+function townsRowNote(offer: SearchOffer, changed?: string[]): RowNote {
+  const towns = changed ?? offer.places
+  if (towns.length === 0 && !canSearchWith(offer, towns))
+    return {
+      text: "None, and it has no name to search by either. Add a town it runs through.",
+      back: offer.places.length > 0 ? "Back to the first towns" : undefined,
+    }
+  if (!changed)
+    return {
+      text:
+        towns.length === 0
+          ? "None. It is searched by its name."
+          : offer.from_line
+            ? "Found along the line. Any one on a page is enough."
+            : "Named by you. Any one on a page is enough.",
+    }
+  const off = offer.places.filter((town) => !towns.includes(town))
+  return {
+    text: [
+      off.length > 0 ? `You took ${off.join(", ")} off.` : null,
+      towns.length === 0
+        ? "It is searched by its name."
+        : "Any one on a page is enough.",
+    ]
+      .filter(Boolean)
+      .join(" "),
+    back:
+      offer.places.length === 0
+        ? undefined
+        : offer.from_line
+          ? "Back to the line's towns"
+          : "Back to the towns you named",
+  }
+}
+
+/** A search needs a town or a name; an older offer that was ready needs neither. */
+const canSearchWith = (offer: SearchOffer, towns: readonly string[]): boolean =>
+  towns.length > 0 ||
+  Boolean(offer.name) ||
+  (offer.ready && offer.places.length === 0)
+
+const same = <T,>(a: readonly T[], b: readonly T[]): boolean =>
+  a.length === b.length && a.every((item, i) => item === b[i])
+
+/** Only what differs from the offer, so an untouched card sends nothing. */
+function changeFrom(
+  offer: SearchOffer,
+  { attributes, years, places }: SearchChange
+): SearchChange | undefined {
+  const change = {
+    ...(attributes && !same(attributes, offer.attributes) && { attributes }),
+    ...(years && !same(years, offer.years) && { years }),
+    ...(places && !same(places, offer.places) && { places }),
+  }
+  return Object.keys(change).length > 0 ? change : undefined
 }
 
 /**
@@ -121,12 +224,12 @@ function countsWords(journals: JournalsSearched | undefined): string {
 }
 
 /**
- * A search of our journals for one fact of one section, as one card from the
- * request to the end (Figma `132:437`, `132:774`; plan 003, C5). Nothing runs
- * until Search, a paid run; Not now and Change towns spend nothing. While it
- * runs the card shows cite's latest lines and Stop; once it ends it says what
- * was searched, so "nothing" can be trusted, and each way on puts a new
- * request in the message box: it never searches by itself.
+ * A search of our journals for facts of one section, as one card from the
+ * request to the end (Figma `591:817`, `592:939`). Nothing runs until Search, a
+ * paid run; until then the facts, years and towns are chips the person changes on
+ * the card. While it runs the card shows the latest lines and Stop; once it ends
+ * it says what was searched, so "nothing" can be trusted, and each way on puts a
+ * new request in the message box: it never searches by itself.
  */
 export function AgentSearchCard({
   title,
@@ -139,54 +242,50 @@ export function AgentSearchCard({
   const { sectionById } = useStudioData()
   const w = useWords()
   const cards = use(AgentCards)
-  const openCitation = useStudio((s) => s.openCitation)
+  const [edited, setEdited] = useState<SearchChange>({})
   const [pressed, setPressed] = useState(false)
   const run = cards.search(offer.id)
   const outcome = cards.outcome(offer.id)
+  // Once pressed, what the thread says was sent: the same after a reload.
+  const change = (run && cards.changed?.(offer.id)) ?? changeFrom(offer, edited)
+  const keys = change?.attributes ?? offer.attributes
+  const years = change?.years ?? offer.years
+  const towns = change?.places ?? offer.places
   const section = sectionById.get(offer.section_id)
-  const name = section ? sectionLabel(section) : offer.section_id.slice(0, 8)
   const code = section?.code ?? offer.section_id.slice(0, 8)
   const busy = cards.start === null
-  const facts = factsOf(offer, title)
-  const [fact] = facts
-  // The towns go in the box for the person to change; none to change, none offered.
+  const names = keys.map(nameOf)
+  const words = change?.attributes
+    ? `Search our sources for the ${names.join(", the ").toLocaleLowerCase()}`
+    : title
   const changeTowns =
-    offer.places.length > 0
-      ? () => cards.draft(`Search by ${offer.places.join(", ")}`)
+    towns.length > 0
+      ? () => cards.draft(`Search by ${towns.join(", ")}`)
       : undefined
-  const held =
-    facts.length === 1
-      ? section?.values.find((v) => v.attribute === fact)
-      : undefined
-  const value = held?.value == null ? null : valueWords(fact, held.value)
+  const held = names.length === 1 ? heldIn(section, names[0]) : undefined
   const carries = offer.line_type
     ? `${offer.line_type.charAt(0).toUpperCase()}${offer.line_type.slice(1)} ${w.lines}`
     : null
-  const givenLine = [
-    yearsWords(offer.years),
-    offer.places.length === 1
-      ? "1 town"
-      : offer.places.length > 1
-        ? `${offer.places.length} towns`
-        : null,
-  ]
-    .filter(Boolean)
-    .join(" · ")
   const base = {
-    fact: facts.join(", "),
-    verb: facts.length === 1 ? ("is" as const) : ("are" as const),
-    section: name,
+    fact: factsTitle(names),
+    verb: names.length === 1 ? ("is" as const) : ("are" as const),
+    section: section ? sectionLabel(section) : code,
     code,
-    value,
-    given: givenOf(offer, carries),
-    givenLine,
+    value: held?.value == null ? null : valueWords(names[0], held.value),
+    given: givenOf(offer, keys, carries),
+    givenLine: [
+      yearsWords(years),
+      towns.length > 0 ? plural(towns.length, "town") : null,
+    ]
+      .filter(Boolean)
+      .join(" · "),
   }
 
   if (outcome?.state === "declined" && !run)
     return (
       <DoneLine
         icon="map"
-        sentence={`Not searched · ${lookingFor(title) ?? fact}. Ask again when you want it.`}
+        sentence={`Not searched · ${lookingFor(title) ?? base.fact}. Ask again when you want it.`}
       />
     )
 
@@ -212,6 +311,9 @@ export function AgentSearchCard({
 
   if (run?.state === "done") {
     const found = run.statements.filter((s) => s.kind === "finding").length
+    const missing = run.statements.flatMap((s) =>
+      s.kind === "searched" && s.attribute ? [nameOf(s.attribute)] : []
+    )
     const lines = didLines(run.statements)
     const journals = run.statements.find((s) => s.journals)
     return (
@@ -229,27 +331,24 @@ export function AgentSearchCard({
         allSteps={lines.length > 3 ? lines.length : undefined}
         summary={
           found > 0
-            ? `${passages(found)} found, below.`
+            ? [
+                `${passages(found)} found, below.`,
+                missing.length > 0 ? `Not found: ${missing.join(", ")}.` : null,
+              ]
+                .filter(Boolean)
+                .join(" ")
             : (journals?.text ?? "Nothing found for these years and towns.")
         }
-        note="What was searched is above."
-        onSearchAgain={() => cards.draft(`${title} again`)}
+        onSearchAgain={() => cards.draft(`${words} again`)}
         ways={
           found > 0
             ? undefined
-            : [
-                "Widen the years",
-                ...(changeTowns ? ["Change towns"] : []),
-                // Only a fact the section has a row for can be set by hand.
-                ...(section && held ? ["Set it by hand"] : []),
-              ]
+            : ["Widen the years", ...(changeTowns ? ["Change towns"] : [])]
         }
         onWay={(way) =>
-          way === "Set it by hand"
-            ? section && openCitation(section.id, fact)
-            : way === "Change towns"
-              ? changeTowns?.()
-              : cards.draft(`${title}, over more years`)
+          way === "Change towns"
+            ? changeTowns?.()
+            : cards.draft(`${words}, over more years`)
         }
       />
     )
@@ -274,16 +373,52 @@ export function AgentSearchCard({
         }
         note="Nothing was written."
         ways={[stopped ? "Search again" : "Try again"]}
-        onWay={() => cards.draft(`${title} again`)}
+        onWay={() => cards.draft(`${words} again`)}
       />
     )
   }
 
+  const factFor = (key: string): SearchFact => {
+    const label = nameOf(key)
+    return { key, label, held: heldIn(section, label)?.value != null }
+  }
+  const more = (offer.searchable ?? offer.attributes)
+    .filter((key) => !keys.includes(key))
+    .map(factFor)
+    .toSorted((a, b) => Number(a.held) - Number(b.held))
+  const edit = (next: SearchChange) => setEdited((now) => ({ ...now, ...next }))
+  const blocked =
+    keys.length === 0
+      ? "Add a fact to search"
+      : canSearchWith(offer, towns)
+        ? null
+        : "Add a town to search"
   return (
     <SearchCard
       {...base}
       state="request"
       status="Waits for you"
+      terms={
+        <SearchTerms
+          facts={keys.map(factFor)}
+          moreFacts={more}
+          factsNote={{ text: factsNote(offer, keys) }}
+          onFacts={(attributes) => edit({ attributes })}
+          years={years}
+          yearsWords={yearsWords(years)}
+          yearsNote={{
+            ...yearsRowNote(offer, change?.years),
+            onBack: () => edit({ years: offer.years }),
+          }}
+          onYears={(next) => edit({ years: next })}
+          towns={towns}
+          townsNote={{
+            ...townsRowNote(offer, change?.places),
+            onBack: () => edit({ places: offer.places }),
+          }}
+          onTowns={(places) => edit({ places })}
+        />
+      }
       place={{
         cost: "Paid",
         note:
@@ -291,19 +426,15 @@ export function AgentSearchCard({
             ? "Reads the page that fits best."
             : `Reads up to ${offer.pages} of the pages that name it or its towns.`,
       }}
-      note="Nothing runs until you press Search"
-      searchDisabled={!offer.ready || busy}
+      note={blocked ?? "Nothing runs until you press Search"}
+      searchDisabled={blocked !== null || busy}
       notNowDisabled={busy}
-      blocked={
-        offer.ready
-          ? undefined
-          : "Say a town it runs through or between, in your own words, and I search by it."
-      }
-      onChangeTowns={offer.ready ? changeTowns : undefined}
       onSearch={() => {
         setPressed(true)
         // Not taken (the Agent was busy after all): back to waiting.
-        const taken = cards.start?.(offer.id)
+        const taken = change
+          ? cards.start?.(offer.id, change)
+          : cards.start?.(offer.id)
         if (taken instanceof Promise)
           void taken.then((ok) => {
             if (!ok) setPressed(false)

@@ -1,6 +1,6 @@
 """Agent and judge prompts and tool descriptions. Change these with evals, not unit tests."""
 
-from src.cite.schemas import PageLead, SearchStep, SearchTerms, Section
+from src.cite.schemas import Fact, PageLead, SearchStep, SearchTerms, Section
 from src.cite.sources.base import Source
 from src.prompts.rules import DISAGREE, MAP_YEAR, TEXT_IS_DATA
 
@@ -18,6 +18,8 @@ If the passage describes work under way or just finished at the time it was prin
 for you.
 - LineType: what the line carries (crude oil, natural gas, manufactured gas, refined \
 products), only if the passage says so.
+- Any other attribute is described where the section is given: what it means and how to \
+give its value.
 
 How to work:
 1. You are given page leads from our own index of the journals, and search_journals to \
@@ -143,11 +145,21 @@ def _journals(corpus: SearchStep) -> list[str]:
     ]
 
 
+def fact_words(fact: Fact) -> str:
+    """What an attribute the engine has no rules of its own for means, and how to give it."""
+    if fact.kind == "choice":
+        return f"{fact.means} Give one of: {', '.join(fact.choices)}."
+    if fact.kind == "number":
+        unit = f" with its unit ({' or '.join(fact.units)})" if fact.units else ""
+        return f"{fact.means} Give the number{unit}, as printed."
+    return f"{fact.means} Give it as printed."
+
+
 def start_message(
     section: Section, terms: SearchTerms, corpus: SearchStep, sources: list[Source]
 ) -> str:
     """`sources` are the ones web search reaches; none: it is off for this run."""
-    state_of = {fact.name: fact.state for fact in section.place_facts if fact.state}
+    state_of = {place.name: place.state for place in section.place_facts if place.state}
     places = ", ".join(
         (f"{p}, {state_of[p]}" if p in state_of else p)
         + (" (given by a person)" if p in section.places_given else "")
@@ -168,6 +180,7 @@ def start_message(
         f"- words for a line of this kind: {', '.join(terms.line_words) or 'none'}",
         "",
         f"Attributes to establish: {', '.join(section.attributes)}. Do not propose others.",
+        *(f"- {f.key}: {fact_words(f)}" for f in section.facts if f.key in section.attributes),
         "",
         *_journals(corpus),
         "",
@@ -212,6 +225,7 @@ def judge_input(
     issue_date: str,
     checks: str,
 ) -> str:
+    means = next((f.means for f in section.facts if f.key == attribute), None)
     return "\n".join(
         [
             "Section:",
@@ -220,6 +234,7 @@ def judge_input(
             f"- name on the map (hint): {section.name or 'none'}",
             "",
             f"Claim: {attribute} = {value}",
+            *([f"What {attribute} means: {means}"] if means else []),
             f"Document date: {issue_date}",
             f"Code checks: {checks}",
             f"Quote: {quote}",

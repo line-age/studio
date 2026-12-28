@@ -18,8 +18,9 @@ from src.answer.render import FIXED_LINES, feature_name
 from src.answer.schemas import Answer, CitationRequest, Ref, Statement, StatementKind
 from src.clients import store_writer
 from src.clients.store_client import StoreError, object_in, objects_in
+from src.clients.value_rules import READ_FROM_PIPELINE
 from src.flows import change_flow, cite_flow, cite_input
-from src.flows.cite_networks import cite_network
+from src.flows.cite_networks import cite_network, searchable
 from src.json_types import Json
 from src.tools.views import with_merged
 from src.worked_out.context import route_lines
@@ -93,14 +94,14 @@ def propose(deps: Deps, state: AgentState) -> Json:
             and link["to_feature_id"] == target
             for link in objects_in(feature, "links")
         )
-        if not in_it or record["store_key"] != "owner":
+        if not in_it or record["store_key"] not in READ_FROM_PIPELINE:
             return say("refusal", cite_flow.CITE_LINES["not_its_pipeline"])
         try:
             feature, merged = store.feature(target), []
         except StoreError as error:
             return say("failure", FIXED_LINES[STORE_FAILURES.get(error.kind, "store_unreachable")])
     subject = feature_name(feature)
-    what = {"built": "build date"}.get(f["attribute"], f["attribute"])
+    what = {"built": "build date"}.get(f["attribute"], f["attribute"].replace("_", " "))
     held = cite_flow.held_in_store(record, [feature, *merged])
     if held is not None:
         text = cite_flow.CITE_LINES["already_in_store"].format(
@@ -167,6 +168,11 @@ def search(deps: Deps, state: AgentState) -> Json:
         return say(cite_flow.CITE_LINES["already_searched"])
     if deps.cite is None:
         return say(cite_flow.CITE_LINES[deps.no_search])
+    if action.change is not None:
+        changed = cite_flow.changed(job, action.change)
+        if isinstance(changed, str):
+            return say(changed)
+        job = changed
     ask = ask_of(job)
     ref = Ref(type="feature", id=job["section_id"], label=job["subject"])
     line = Statement(
@@ -238,16 +244,11 @@ def way(deps: Deps, state: AgentState) -> Json:
         )
     if deps.cite is None:
         return say(Statement(kind="refusal", text=cite_flow.CITE_LINES[deps.no_search]))
-    searched = cite_network(section.get("network"))
-    if searched is None:
+    if cite_network(section.get("network")) is None:
         return say(Statement(kind="refusal", text=cite_flow.CITE_LINES["network_not_searched"]))
-    if kept["attribute"] not in searched.facts:
-        what = str(kept["attribute"]).replace("_", " ")
-        return say(
-            Statement(
-                kind="refusal", text=cite_flow.CITE_LINES["not_implemented"].format(what=what)
-            )
-        )
+    if kept["attribute"] not in searchable(section.get("network")):
+        line = cite_flow.cannot_look([str(kept["attribute"])], section.get("network"))
+        return say(Statement(kind="refusal", text=line))
     attributes = [kept["attribute"]]
     places = towns_along(route_lines(section))
     if not places:
@@ -257,6 +258,7 @@ def way(deps: Deps, state: AgentState) -> Json:
                 cite_flow.AskForPlaces(section["id"], attributes),
                 refs,
                 section.get("network"),
+                feature_name(section),
             )
         )
     ask = cite_input.CiteAsk(section["id"], attributes, places, from_line=True)

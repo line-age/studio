@@ -23,6 +23,8 @@ const meta = {
       id: "search-1",
       section_id: "s-1",
       attributes: ["owner"],
+      searchable: ["owner", "diameter", "status", "operator", "name"],
+      name: "Alder to Birch line",
       years: [1931, 1932],
       places: ["Alder", "Birch"],
       from_line: true,
@@ -43,19 +45,20 @@ const meta = {
 export default meta
 type Story = StoryObj<Args>
 
-/** Ready: nothing runs until Search; Change towns puts words in the box. */
+/** Ready: facts, years and towns are chips to change; nothing runs until Search. */
 export const Ready: Story = {
   play: async ({ canvas, userEvent, args, step }) => {
-    await step("Change towns spends nothing", async () => {
+    await step("Taking a town off spends nothing", async () => {
       await userEvent.click(
-        canvas.getByRole("button", { name: "Change towns" })
+        canvas.getByRole("button", { name: "Remove Birch" })
       )
-      await expect(args.onDraft).toHaveBeenCalledWith("Search by Alder, Birch")
       await expect(args.onStart).not.toHaveBeenCalled()
     })
     await step("Search starts it", async () => {
       await userEvent.click(canvas.getByRole("button", { name: "Search" }))
-      await expect(args.onStart).toHaveBeenCalledWith("search-1")
+      await expect(args.onStart).toHaveBeenCalledWith("search-1", {
+        places: ["Alder"],
+      })
     })
   },
 }

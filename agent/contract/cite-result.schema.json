@@ -159,12 +159,6 @@
           "type": "string"
         },
         "attribute": {
-          "enum": [
-            "YearConstructed",
-            "Ownership",
-            "Size",
-            "LineType"
-          ],
           "title": "Attribute",
           "type": "string"
         },
@@ -261,12 +255,6 @@
     "CiteClaimIn": {
       "properties": {
         "attribute": {
-          "enum": [
-            "YearConstructed",
-            "Ownership",
-            "Size",
-            "LineType"
-          ],
           "title": "Attribute",
           "type": "string"
         },
@@ -630,12 +618,6 @@
     "CiteUnknown": {
       "properties": {
         "attribute": {
-          "enum": [
-            "YearConstructed",
-            "Ownership",
-            "Size",
-            "LineType"
-          ],
           "title": "Attribute",
           "type": "string"
         },

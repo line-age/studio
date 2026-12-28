@@ -19,7 +19,7 @@ from src.clients.cite_service import LONGEST_WAIT, CiteBusy, CiteService
 from src.clients.store_client import StoreError, object_in, objects_in
 from src.config import CITE_STEPS
 from src.flows import change_flow, cite_flow, cite_input
-from src.flows.cite_networks import cite_network
+from src.flows.cite_networks import CITE_FACTS, cite_network, searchable
 from src.flows.cite_result import CiteResult
 from src.json_types import Json
 from src.tools.views import with_merged
@@ -91,27 +91,51 @@ def ask_of(job: Json) -> cite_input.CiteAsk:
         years=tuple(job["years"]) if job.get("years") else None,
         ruled_out=_pairs(job.get("ruled_out")),
         from_line=bool(job.get("from_line")),
+        no_years=bool(job.get("no_years")),
     )
 
 
 def ask_for_places(
-    cite_state: Json, verdict: cite_flow.AskForPlaces, refs: list[Ref], network: str | None
+    cite_state: Json,
+    verdict: cite_flow.AskForPlaces,
+    refs: list[Ref],
+    network: str | None,
+    subject: str,
 ) -> Statement:
     """A search card that waits for a town: nothing to search by yet. Recorded as the
-    pending search, so the person's next words can give the towns."""
+    pending search, so the person's next words can give the towns, and as an offer, so a
+    town added on the card can start it."""
     cite_flow.searched_on(cite_state, verdict.section_id, network)
     cite_state["pending"] = {
         "section_id": verdict.section_id,
         "attributes": verdict.attributes,
+    }
+    offer_id = str(uuid.uuid4())
+    can = list(searchable(network))
+    cite_state["offers"] = {
+        **object_in(cite_state, "offers"),
+        offer_id: {
+            "section_id": verdict.section_id,
+            "attributes": verdict.attributes,
+            "searchable": can,
+            "places": [],
+            "years": None,
+            "ruled_out": [],
+            "subject": subject,
+            "from_line": False,
+            "hints": [],
+        },
     }
     return Statement(
         kind="search_offer",
         text=cite_flow.offer_line(verdict.attributes),
         refs=refs,
         search=SearchOffer(
-            id=str(uuid.uuid4()),
+            id=offer_id,
             section_id=verdict.section_id,
             attributes=verdict.attributes,
+            searchable=can,
+            left_out=verdict.left_out,
             ready=False,
         ),
     )
@@ -133,6 +157,7 @@ def offer_search(
     section, why, network = given
     offer_id = str(uuid.uuid4())
     window = section.get("search_window")
+    can = list(searchable(network))
     line = Statement(
         kind="search_offer",
         text=cite_flow.offer_line(verdict.attributes),
@@ -141,6 +166,9 @@ def offer_search(
             id=offer_id,
             section_id=verdict.section_id,
             attributes=verdict.attributes,
+            searchable=can,
+            left_out=verdict.left_out,
+            name=section.get("name"),
             years=[window["from"], window["to"]] if window else [],
             places=section["places"],
             from_line=verdict.from_line,
@@ -156,6 +184,7 @@ def offer_search(
         offer_id: {
             "section_id": verdict.section_id,
             "attributes": verdict.attributes,
+            "searchable": can,
             "places": verdict.places,
             "years": list(verdict.years) if verdict.years else None,
             "ruled_out": [list(r) for r in verdict.ruled_out],
@@ -187,9 +216,9 @@ def with_search(turn: Turn, draft: Draft, rendered: Answer, read: Read) -> Json:
             pipeline_id = change_flow.confirmed_pipeline(feature)
             pipeline = store.feature(pipeline_id) if pipeline_id else None
         except StoreError:
-            return [d.attribute for d, _ in pairs if d.attribute] or list(cite_input.TO_CITE)
+            return [d.attribute for d, _ in pairs if d.attribute] or list(CITE_FACTS)
         searched = cite_network(feature.get("network"))
-        facts = searched.facts if searched else tuple(cite_input.TO_CITE)
+        facts = searched.facts if searched else tuple(CITE_FACTS)
         return context.search_gaps(feature, merged, pipeline, facts)
 
     verdict = cite_flow.check_request(
@@ -208,7 +237,7 @@ def with_search(turn: Turn, draft: Draft, rendered: Answer, read: Read) -> Json:
         line = Statement(kind="citation_request", text=verdict.line, refs=refs)
     elif isinstance(verdict, cite_flow.AskForPlaces):
         asked_of = read.features.get(verdict.section_id) or {}
-        line = ask_for_places(cite_state, verdict, refs, asked_of.get("network"))
+        line = ask_for_places(cite_state, verdict, refs, asked_of.get("network"), subject)
     else:
         # Guard passed: offered as a card, never started from words (plan 2b). Only
         # the person's Search starts it: a search costs money and minutes.

@@ -9,6 +9,7 @@ import type { AgentTurn } from "@/data/agent/use-agent"
 import type { QuestionAction } from "@/data/question"
 
 import {
+  changeOf,
   isPress,
   outcomesIn,
   searchesIn,
@@ -219,7 +220,7 @@ describe("a press is drawn on its card", () => {
       notFound,
       step,
     ])
-    expect(shownOfSearch(searched)).toEqual([notFound])
+    expect(shownOfSearch(searched)).toEqual([])
     expect(searchesIn([searched], false, []).get("s1")).toEqual({
       state: "done",
       statements: [notFound, step],
@@ -237,6 +238,19 @@ describe("found in review", () => {
     expect(
       shownOfSearch(turn({ kind: "search", offer: "s1" }, [refusal]))
     ).toEqual([])
+  })
+})
+
+describe("what was changed on a search card", () => {
+  it("is what its press sent, and nothing for one sent as offered", () => {
+    const change = { places: ["Birch"] }
+    const turns = [
+      turn({ kind: "search", offer: "s1", change }),
+      turn({ kind: "search", offer: "s2" }),
+    ]
+    expect(changeOf(turns, "s1")).toEqual(change)
+    expect(changeOf(turns, "s2")).toBeUndefined()
+    expect(changeOf(turns, "s3")).toBeUndefined()
   })
 })
 

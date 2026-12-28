@@ -13,9 +13,10 @@
 """
 
 import datetime as dt
+import json
 import re
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 from src.answer.finding import (
@@ -36,11 +37,13 @@ from src.answer.schemas import (
     JournalSnippet,
     JournalsSearched,
     Ref,
+    SearchChange,
     Statement,
 )
 from src.clients.store_client import object_in, objects_in
-from src.flows.cite_input import FROM_CITE, TO_CITE, WORDS, CiteAsk, years_in
-from src.flows.cite_networks import CITE_FACTS, cite_network
+from src.clients.value_rules import RULES, found_value
+from src.flows.cite_input import CiteAsk, finding_word, from_cite, years_in
+from src.flows.cite_networks import cite_network, facts_named, said_list, searchable
 from src.flows.cite_result import CiteClaim, CiteResult, CiteSearchStep
 from src.json_types import Json
 from src.worked_out.context import route_lines
@@ -64,14 +67,11 @@ CITE_LINES = {
         "Which towns does it run between or through? I search the journals by place names. "
         "Say them, or say to search without them."
     ),
-    "not_implemented": (
-        "I cannot look for the {what} yet. I can look for the owner, the diameter and when "
-        "it was built."
-    ),
-    "which_fact": (
-        "Which fact should I search for? I can look for the owner, the diameter and when "
-        "it was built."
-    ),
+    "not_implemented": ("I cannot look for the {what} yet. I can look for {facts}."),
+    "no_fact": "There is no fact to search for. Add one on the card.",
+    "not_on_offer": "The card holds a fact I cannot search for. Ask again.",
+    "bad_years": "The years are not a span I can search, so nothing was searched.",
+    "which_fact": "Which fact should I search for? I can look for {facts}.",
     "one_section": "I search for one section at a time. Attach one section and ask again.",
     # Draft, for the owner's review (plan 2026-12-06-003, phase 1).
     "network_not_searched": (
@@ -161,9 +161,6 @@ CITE_LINES = {
 }
 OUR_JOURNALS = "Our journals"
 _SPACE = re.compile(r"\s+")
-# Asking about what cite cannot look for yet, and the words for what it can.
-_ASKED_ONLY = re.compile(r"\b(operat\w*|called|named)\b", re.IGNORECASE)
-_WORDS_FOR = {store: fact.asked for store, fact in CITE_FACTS.items()}
 # The person saying, in so many words, to search with no towns.
 _WITHOUT_TOWNS = re.compile(
     r"\bwithout (?:any |the )?(?:towns?|places?|place names)\b", re.IGNORECASE
@@ -191,6 +188,7 @@ class AskForPlaces:
 
     section_id: str
     attributes: list[str]
+    left_out: list[str] = field(default_factory=list)
 
 
 def check_request(
@@ -218,36 +216,36 @@ def check_request(
     if feature is None or network is None:
         return Refused(CITE_LINES["network_not_searched"])
     attributes = list(dict.fromkeys(d.attribute for d in drafts if d.attribute))
-    # Asked about what cite cannot look for: never searched as something else instead.
-    asked = _ASKED_ONLY.findall(words[-1]) if words else []
-    if asked and not any(a in TO_CITE and _WORDS_FOR[a].search(words[-1]) for a in attributes):
-        attributes = list(
-            dict.fromkeys(["operator" if "operat" in a.lower() else "name" for a in asked])
-        )
+    said_facts = facts_named(words[-1], feature.get("network")) if words else []
+    # Asked about a fact outside the default ones ("who operated it"): never searched as
+    # something else instead.
+    beyond = [a for a in said_facts if a not in network.facts]
+    if not attributes or (beyond and not set(attributes) & set(said_facts)):
+        attributes = said_facts or attributes
     # No attribute named in the person's words, and no earlier search or question for
     # towns being steered: search for what the section is missing, never a guess
-    # (2026-11-23). Code reads the words; the model's attribute is not trusted here.
-    named = bool(words) and any(rx.search(words[-1]) for rx in _WORDS_FOR.values())
-    if named and not attributes and not asked:
-        attributes = [a for a, rx in _WORDS_FOR.items() if rx.search(words[-1])]
+    # (2026-11-23). The model's attribute is trusted alone only outside the default ones:
+    # those it has drafted when none was named.
+    named = bool(said_facts) or any(a not in network.facts for a in attributes)
     steering = any(r["section_id"] == sections[0] for r in runs or []) or (
         bool(pending) and pending.get("section_id") == sections[0]
     )
-    if gaps is not None and not named and not asked and not steering:
+    if gaps is not None and not named and not steering:
         attributes = gaps(sections[0])
         if not attributes:
             return Refused(CITE_LINES["nothing_missing"])
-    if not attributes and not asked and steering:
+    if not attributes and steering:
         held = pending if pending and pending.get("section_id") == sections[0] else None
         attributes = list(held["attributes"]) if held else gaps(sections[0]) if gaps else []
         if not attributes and gaps is not None:
             return Refused(CITE_LINES["nothing_missing"])
+    can = searchable(feature.get("network"))
     if not attributes:
-        return Refused(CITE_LINES["which_fact"])
-    cannot = [a for a in attributes if a not in network.facts]
-    if cannot:
-        what = " or the ".join(a.replace("_", " ") for a in cannot)
-        return Refused(CITE_LINES["not_implemented"].format(what=what))
+        return Refused(CITE_LINES["which_fact"].format(facts=said_list(can)))
+    left_out = [a for a in attributes if a not in can]
+    attributes = [a for a in attributes if a in can]
+    if not attributes:
+        return Refused(cannot_look(left_out, feature.get("network")))
     said = _fold(" ".join(words))
     found_values = {_fold(str(f["finding"]["value"])) for f in findings.values()}
     found_years = {y for f in findings.values() for y in years_in(f["finding"].get("date") or "")}
@@ -300,12 +298,38 @@ def check_request(
         # none is near it does the person get asked.
         places = towns_along(route_lines(feature))
         if not places:
-            return AskForPlaces(sections[0], attributes)
+            return AskForPlaces(sections[0], attributes, left_out)
         from_line = True
     if without and "without" not in said:
         return Refused(CITE_LINES["not_given"].format(what="Searching without towns"))
     window = (years[0], years[-1]) if years else None
-    return CiteAsk(sections[0], attributes, places, window, ruled, from_line)
+    return CiteAsk(sections[0], attributes, places, window, ruled, from_line, left_out)
+
+
+def changed(job: Json, change: SearchChange) -> Json | str:
+    """The offer's search with what the person changed on its card, or the line saying why
+    it cannot run. The offer says which facts can be searched for (`searchable`)."""
+    out = dict(job)
+    if change.attributes is not None:
+        attributes = list(dict.fromkeys(change.attributes))
+        can = job.get("searchable") or job["attributes"]
+        if not attributes:
+            return CITE_LINES["no_fact"]
+        if any(a not in can for a in attributes):
+            return CITE_LINES["not_on_offer"]
+        out["attributes"] = attributes
+    if change.years is not None:
+        if change.years and (
+            len(change.years) != 2 or not 1800 <= change.years[0] <= change.years[1] <= 2100
+        ):
+            return CITE_LINES["bad_years"]
+        out["years"] = change.years or None
+        out["no_years"] = not change.years
+    if change.places is not None:
+        places = list(dict.fromkeys(p.strip() for p in change.places if p.strip()))
+        out["from_line"] = bool(job.get("from_line")) and set(places) <= set(job["places"])
+        out["places"] = places
+    return out
 
 
 def _span(years: list[int] | None) -> tuple[int, int]:
@@ -322,15 +346,15 @@ def _years(window: tuple[int, int] | list[int] | None) -> str:
     return str(start) if start == end else f"{start} to {end}"
 
 
-_OFFER_WORDS = {store: fact.offer for store, fact in CITE_FACTS.items()}
+def cannot_look(attributes: list[str], network: str | None) -> str:
+    what = " or the ".join(a.replace("_", " ") for a in attributes)
+    return CITE_LINES["not_implemented"].format(what=what, facts=said_list(searchable(network)))
 
 
 def offer_line(attributes: list[str]) -> str:
     """The search card's title: "Search our sources for the owner, the diameter and
     when it was built"."""
-    words = [_OFFER_WORDS.get(a, f"the {_what(a)}") for a in attributes]
-    joined = words[0] if len(words) == 1 else f"{', '.join(words[:-1])} and {words[-1]}"
-    return f"Search our sources for {joined}"
+    return f"Search our sources for {said_list(attributes)}"
 
 
 def failed_line(kind: str | None) -> str:
@@ -357,7 +381,7 @@ def looking_line(ask: CiteAsk, subject: str) -> str:
 
 
 def _what(attribute: str) -> str:
-    return "build date" if attribute == "status" else attribute
+    return "build date" if attribute == "status" else attribute.replace("_", " ")
 
 
 DATE_WORDS = {
@@ -398,17 +422,17 @@ def findings_of(result: CiteResult, section_id: str, next_handle: int) -> list[J
     given = set(result.section.places_given if result.section else [])
     out: list[Json] = []
     for claim in result.claims:
-        if claim.attribute not in FROM_CITE:
-            continue  # LineType is never asked for (store refuses commodity)
+        store_key = from_cite(claim.attribute)
+        if store_key is None:
+            continue
         page = citations.get(claim.citation_ids[0])
         if page is None:
             continue
-        store_key = FROM_CITE[claim.attribute]
         why_not = _not_proposable(claim, page.date, result.cutoff)
         finding = Finding(
             handle=f"F{next_handle + len(out)}",
             section_id=section_id,
-            attribute=WORDS[store_key],
+            attribute=finding_word(store_key),
             value=claim.value,
             date_words=_date_words(claim, page.date),
             quote=page.page_text,
@@ -465,23 +489,25 @@ def _owner_words(text: str) -> str:
     return " ".join(w for w in words if w not in noise)
 
 
+def _same_as_held(claim: Json, record: Json) -> bool:
+    value = found_value(record)
+    if "value_num" in value:
+        return claim.get("value_num") is not None and (
+            float(claim["value_num"]),
+            claim.get("value_unit") or value["value_unit"],
+        ) == (value["value_num"], value["value_unit"])
+    return _owner_words(str(claim.get("value_text") or "")) == _owner_words(value["value_text"])
+
+
 def held_in_store(record: Json, features: list[Json]) -> Json | None:
     """A claim store already holds for this value, of any status: accepted (known),
     candidate (proposed already) or rejected (ruled out). None if store holds none."""
-    f, key = record["finding"], record["store_key"]
+    key = record["store_key"]
     for feature in features:
         for claim in objects_in(feature, "claims"):
             if claim["attribute_key"] != key:
                 continue
-            if key == "owner" and _owner_words(str(claim.get("value_text") or "")) == _owner_words(
-                f["value"]
-            ):
-                return claim
-            if (
-                key == "diameter"
-                and claim.get("value_num") is not None
-                and float(claim["value_num"]) == float(record["normalized"].get("inches", -1))
-            ):
+            if key != "status" and _same_as_held(claim, record):
                 return claim
             if key == "status" and claim.get("value_text") in ("under_construction", "operational"):
                 year = str(record["normalized"].get("year"))
@@ -513,27 +539,26 @@ def report(
     names = {section_id: subject}
     out = [finding_statement(r, None, names) for r in records]
     # Sources that disagree: kept side by side, never picked (house rule).
-    by_attribute: dict[str, list[str]] = {}
+    by_attribute: dict[str, dict[str, str]] = {}
     for r in records:
-        f = r["finding"]
-        values = by_attribute.setdefault(f["attribute"], [])
-        if f["value"] not in values:
-            values.append(f["value"])
-    # A section has one diameter at a time; it may have several owners at once (store
-    # keeps joint owners), so two owners found are not a disagreement.
+        if RULES[r["store_key"]]["value_type"] == "quantity":
+            same = by_attribute.setdefault(r["store_key"], {})
+            same.setdefault(json.dumps(r["normalized"], sort_keys=True), r["finding"]["value"])
+    # A section has one size at a time; it may have several owners at once (store keeps
+    # joint owners), so two owners found are not a disagreement.
     for attribute, values in by_attribute.items():
-        if attribute == "diameter" and len(values) > 1:
+        if len(values) > 1:
             out.append(
                 Statement(
                     kind="worked_out",
                     text=one_full_stop(
-                        f"The sources disagree on the {attribute}: {' and '.join(values)}. "
-                        "Both are shown; neither is picked."
+                        f"The sources disagree on the {_what(attribute)}: "
+                        f"{' and '.join(values.values())}. Both are shown; neither is picked."
                     ),
                     refs=[feature],
                 )
             )
-    found = {FROM_CITE[c.attribute] for c in result.claims if c.attribute in FROM_CITE}
+    found = {from_cite(c.attribute) for c in result.claims}
     for attribute in ask_attributes:
         if attribute in found:
             continue

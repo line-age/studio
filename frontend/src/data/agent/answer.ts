@@ -259,6 +259,12 @@ export const searchOffer = z.object({
   id: z.string(),
   section_id: z.string(),
   attributes: z.array(z.string()),
+  /** Every fact a source can be searched for here, for Add a fact. */
+  searchable: z.array(z.string()).optional(),
+  /** Asked for as well, and not something a source can be searched for. */
+  left_out: z.array(z.string()).optional(),
+  /** The name searched with the towns; none when it has none. */
+  name: z.string().nullable().optional(),
   /** The years cite will read, [from, to], when known. */
   years: z.array(z.number()).default([]),
   places: z.array(z.string()).default([]),
