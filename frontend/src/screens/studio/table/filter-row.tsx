@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
 
 import { ComparisonMenu } from "./comparison-menu"
+import { DayBox } from "./day-box"
 import { FactMenu } from "./fact-menu"
 import {
   asKept,
@@ -123,6 +124,15 @@ export function FilterLine({
     const kept = (typed: number | null) =>
       typed === null ? null : asKept(typed, fact)
     const box = (end: "low" | "high", label: string) => {
+      if (fact.type === "date")
+        return (
+          <DayBox
+            label={`${fact.label} ${label}`}
+            value={typeof row[end] === "string" ? row[end] : null}
+            invalid={state === "cannot-be-true"}
+            onChange={(day) => onChange({ ...row, [end]: day })}
+          />
+        )
       const unitId = `${id}-${end}-unit`
       return (
         <label
@@ -190,6 +200,7 @@ export function FilterLine({
         groups={comparisonsFor(fact.type)}
         chosen={row.comparison}
         none={fact.none}
+        type={fact.type}
         onPick={setComparison}
         trigger={
           <FilterField>{comparisonWords(row.comparison, fact)}</FilterField>

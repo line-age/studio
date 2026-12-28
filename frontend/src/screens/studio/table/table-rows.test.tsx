@@ -182,8 +182,7 @@ describe("a long table", { timeout: 30_000 }, () => {
 
   it("draws only the rows in view of a group opened in full", async () => {
     const { user, region, table } = await openTable()
-    await user.click(table.getByRole("button", { name: /^Group/ }))
-    await user.click(await screen.findByRole("menuitem", { name: /^Length/ }))
+    act(() => useStudio.getState().setGroup("length"))
     await user.click(
       table.getByRole("button", { name: `Show ${SECTIONS - 3} more` })
     )

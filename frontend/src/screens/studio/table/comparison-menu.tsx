@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 import type { Comparison } from "@/data/derive"
 
-import { comparisonWords } from "./filter-facts"
+import { comparisonWords, type FilterFactType } from "./filter-facts"
 
 /**
  * How a row compares: the fact's own
@@ -23,6 +23,7 @@ export function ComparisonMenu({
   groups,
   chosen,
   none,
+  type,
   onPick,
 }: {
   /** What opens it: the row's comparison. */
@@ -32,6 +33,8 @@ export function ComparisonMenu({
   chosen: Comparison
   /** What no value of the fact says, where that is not Unknown. */
   none?: string
+  /** The fact's type: a day is "on or after", a number "at least". */
+  type?: FilterFactType
   onPick: (comparison: Comparison) => void
 }) {
   return (
@@ -44,7 +47,7 @@ export function ComparisonMenu({
             <DropdownMenuLabel>{g.group}</DropdownMenuLabel>
             {g.comparisons.map((c) => (
               <DropdownMenuItem key={c} onClick={() => onPick(c)}>
-                {comparisonWords(c, { none })}
+                {comparisonWords(c, { none, type })}
                 {c === chosen && (
                   <Icon name="check" className="ml-auto text-primary" />
                 )}
