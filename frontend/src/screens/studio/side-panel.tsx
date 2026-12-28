@@ -56,7 +56,6 @@ export function SidePanel({
   maxWidth?: number
   /** The width "wide" means before the person has chosen one. */
   wideWidth?: number
-  /** Lies over the panel beside it while they slide. */
   above?: boolean
   className?: string
   children?: ReactNode
