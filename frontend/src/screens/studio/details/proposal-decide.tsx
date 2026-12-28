@@ -8,11 +8,11 @@ import { NOT_SAVED } from "@/data/store/write"
 import { useDecision } from "../panels/use-decision"
 
 /**
- * Accept and Reject under a proposed claim in Details (Figma `224:1508`,
- * frame A). Accept makes it an accepted claim beside the others; Reject
- * leaves it out of Details and History. Nothing shows as done until it is
- * saved; a failure says why under the buttons, which work again. No Undo:
- * a decision cannot be taken back (plan 2026-12-18-001, KTD3).
+ * Accept and Reject under a proposed claim in Details. Accept makes it an
+ * accepted claim beside the others; Reject leaves it out of Details and
+ * History. Nothing shows as done until it is saved; a failure says why under
+ * the buttons, which work again. No Undo: a decision cannot be taken back (plan
+ * 2026-12-18-001, KTD3).
  */
 export function ProposalDecide({
   owner,

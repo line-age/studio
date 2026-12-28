@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils"
 
 /**
  * The Agent, wherever it does something or can be asked: the twin sparkle
- * (Figma `365:3363`; the owner, 2026-12-26). The app mark stays the app's own.
+ * (the owner, 2026-12-26). The app mark stays the app's own.
  * `working` twinkles for as long as the Agent works; `arrive` plays once; a
  * still one inside a button moves once when the button is pointed at. The
  * motion is in `index.css` (`.agent-icon`); reduced motion stops it.

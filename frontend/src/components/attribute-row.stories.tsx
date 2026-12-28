@@ -5,7 +5,7 @@ import { controlled } from "@/test/controlled"
 
 import { AttributeRow } from "./attribute-row"
 
-/** One fact in Details: label, grey field, quiet word (Figma `8:459`). */
+/** One fact in Details: label, grey field, quiet word. */
 const meta = {
   title: "Studio/Details/AttributeRow",
   component: AttributeRow,

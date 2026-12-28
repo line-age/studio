@@ -3,7 +3,7 @@ import type { AgentStep } from "@/data/agent/answer"
 
 import { TOOLS } from "./tool-words"
 
-/** After this long thinking says so (Figma `127:248`). */
+/** After this long thinking says so. */
 const STILL_THINKING_MS = 8000
 
 /** A working line shorter than this is never drawn, so a quick step does not flash. */
@@ -34,7 +34,7 @@ export function shownYet(elapsedMs: number): boolean {
 /** What the working line says while the Agent works, read from its steps. */
 export type Working = {
   /**
-   * Which state (Figma `127:248`): what the line is keyed by, so a timer
+   * Which state: what the line is keyed by, so a timer
    * starts again when it changes.
    */
   key: string

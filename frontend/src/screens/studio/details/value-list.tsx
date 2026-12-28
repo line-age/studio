@@ -8,7 +8,7 @@ const MORE = 50
 
 /**
  * Every value many sections have for one attribute, with how many have each,
- * most common first and Unknown last (Figma `429:5360`, design 1). Eight
+ * most common first and Unknown last (design 1). Eight
  * show, then "Show n more values".
  */
 export function ValueList({

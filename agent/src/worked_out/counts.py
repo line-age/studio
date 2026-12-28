@@ -49,7 +49,7 @@ def gaps_table(found: list[Found], rule: str, cut: bool) -> WidgetSpec:
 
 
 # How many sections a table of a found set lists; the rest are counted, and Show all
-# opens them in Studio's table (Figma `122:140`, as its TableBlock shows at most eight).
+# opens them in Studio's table (its TableBlock shows at most eight).
 FOUND_ROWS = 8
 
 
@@ -89,7 +89,7 @@ def _shown(section: Found, key: str, lines: dict[str, dict[str, list[Json]]]) ->
 
 
 def _found_title(rule: str, where: list[tuple[str, str, str | None]]) -> str:
-    """ "Owned by <owner>" for the one rule a person asks most (Figma `122:140`); any other
+    """ "Owned by <owner>" for the one rule a person asks most; any other
     rule as the found set says it."""
     if len(where) == 1 and where[0][:2] == ("owner", "is") and where[0][2]:
         return f"Owned by {where[0][2]}"
@@ -104,7 +104,7 @@ def sections_table(
     lines: dict[str, dict[str, list[Json]]] | None = None,
 ) -> WidgetSpec:
     """Sections a rule on a fact's value found ("owned by X"), as a table with Select and
-    Show all (Figma `122:140`). `where` is each rule as (attribute, comparison, value).
+    Show all. `where` is each rule as (attribute, comparison, value).
     Values as each row shows them now; length as drawn."""
     shown = found[:FOUND_ROWS]
     total = len(found)

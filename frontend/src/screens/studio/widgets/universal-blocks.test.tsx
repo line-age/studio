@@ -181,7 +181,7 @@ describe("a donut, on any grouping", () => {
     )
   })
 
-  it("lowers the state words in the middle, as Figma has them", () => {
+  it("lowers the state words in the middle", () => {
     draw([
       {
         ...byOwner,

@@ -49,7 +49,7 @@ def _cut_off_empty(error: Exception) -> bool:
 
 def ask_model(turn: Turn, again: bool) -> Ran | Json:
     """What the loop gave, or the turn's reply when it failed or the message is not about our app."""
-    # Before the first tool is chosen the Agent is thinking (Figma `127:248`).
+    # Before the first tool is chosen the Agent is thinking.
     turn.steps.start(
         "Writing the answer again" if again else "Writing the answer",
         phase=None if again else "thinking",

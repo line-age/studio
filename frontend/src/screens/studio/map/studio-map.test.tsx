@@ -15,7 +15,7 @@ import { StudioMap } from "./studio-map"
 
 /*
  * A click on a section's line, as the redesign's click table has it ("On the
- * map", `59:2462`). jsdom draws no WebGL, so Mapbox is a plain box here that
+ * map"). jsdom draws no WebGL, so Mapbox is a plain box here that
  * hands its click handler to the test: a click is a feature under the
  * pointer, as Mapbox would report it.
  */

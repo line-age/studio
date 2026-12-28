@@ -1,4 +1,4 @@
-"""One section's card (Figma `122:140`, "Read store"): each fact as the section's row shows
+"""One section's card: each fact as the section's row shows
 it now, with how many sources stand behind it, drawn by code from what store holds. The
 model never writes it and never names its numbers.
 

@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button"
 
 import { GroupMenu } from "./group-menu"
 
-/** What the table groups by (Figma GroupMenu, `13:1460`). */
+/** What the table groups by. */
 const meta = {
   title: "Studio/Table/GroupMenu",
   component: GroupMenu,

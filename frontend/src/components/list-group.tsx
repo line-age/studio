@@ -2,8 +2,7 @@ import { Chevron } from "@/components/chevron"
 import { formatCount } from "@/data/derive"
 
 /**
- * A heading in the left list that folds what is under it (Figma
- * GroupLabel, `4:123`): a chevron, the name and how many it holds. Named
+ * A heading in the left list that folds what is under it: a chevron, the name and how many it holds. Named
  * ListGroup here: GroupLabel is the label above a group of controls.
  */
 export function ListGroup({

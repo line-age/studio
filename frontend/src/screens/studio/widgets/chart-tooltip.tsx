@@ -12,8 +12,7 @@ type TooltipRow = {
 }
 
 /**
- * The tooltip a chart shows while it is pointed at (shadcn's ChartTooltip, as
- * Figma `118:157` draws it): what is pointed at, then each colour with its
+ * The tooltip a chart shows while it is pointed at (shadcn's ChartTooltip): what is pointed at, then each colour with its
  * name and its number. It says again what the chart and its Table already
  * say, so a screen reader is not read it twice.
  */

@@ -6,7 +6,7 @@ import { formatCount } from "@/data/derive"
 import { cn } from "@/lib/utils"
 
 /**
- * One pipeline in the left list (Figma PipelineRow, `4:172`): a circle in
+ * One pipeline in the left list: a circle in
  * its map colour, its name, its section count. Pointing at it, or focus in it,
  * puts its actions in the count's place; they stay while its menu is open. Hidden on the map, it keeps a
  * crossed eye and a grey name, and stays in the list. No sections under it.

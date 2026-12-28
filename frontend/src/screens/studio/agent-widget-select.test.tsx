@@ -331,7 +331,7 @@ describe("a widget selects what its tool found", () => {
 })
 
 /*
- * Reading store (Figma `122:140`): a section's card moves the map to it and
+ * Reading store: a section's card moves the map to it and
  * asks for the search it offered; a table of sections found by a fact selects
  * them, or shows them all with the table open. Made at once, with Undo.
  */

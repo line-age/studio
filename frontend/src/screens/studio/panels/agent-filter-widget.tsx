@@ -17,12 +17,12 @@ import { useWords } from "../words-context"
 import type { useChatFilters } from "./agent-filter-set"
 
 /**
- * The filter the chat set, as a widget (Figma "2. Build a filter",
- * `121:246`): its conditions read as sentences, each removable; the
- * Unknown band with its switch; how many show of the network, and their
- * length. Every change goes to the screen's own filters, the ones the
- * Filters panel and the table's builder hold, through the chat's view, so
- * Undo puts back the view from before the answer. Every count is made here.
+ * The filter the chat set, as a widget: its
+ * conditions read as sentences, each removable; the Unknown band with its
+ * switch; how many show of the network, and their length. Every change goes to
+ * the screen's own filters, the ones the Filters panel and the table's builder
+ * hold, through the chat's view, so Undo puts back the view from before the
+ * answer. Every count is made here.
  */
 export function AgentFilterWidget({
   change,

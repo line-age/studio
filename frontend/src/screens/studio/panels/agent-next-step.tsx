@@ -9,7 +9,7 @@ import { useStudio } from "../studio-store"
 import { AgentCards, WaysTaken } from "./agent-cards"
 
 /*
- * What can be done next about a line of an answer (Figma section 34): stock
+ * What can be done next about a line of an answer: stock
  * buttons under it, not a card, since a press spends and writes nothing.
  * Search and Add ask the Agent for the card that acts (the search card, the
  * change card), whose own button is the only one that does. Show selects the

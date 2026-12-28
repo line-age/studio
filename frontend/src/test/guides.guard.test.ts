@@ -6,8 +6,7 @@ import { expect, it } from "vitest"
  * The frontend's guides state rules plainly (the checks plan, R10): a rule
  * says when it applies and why. Capitals that shout (IMPORTANT, MUST,
  * NEVER...) and "double-check your work" stand in for that and are left out.
- * Our guides: AGENTS.md, CLAUDE.md, docs/ and the one skill written here
- * (lineage-figma); the vendored skills (.agents/skills/SOURCES.md) are kept
+ * Our guides: AGENTS.md, CLAUDE.md and docs/; the vendored skills (.agents/skills/SOURCES.md) are kept
  * as their authors wrote them.
  */
 
@@ -20,7 +19,6 @@ const GUIDES = [
   "src/screens/studio/AGENTS.md",
   "src/screens/studio/map/AGENTS.md",
   "src/screens/studio/help/AGENTS.md",
-  ".agents/skills/lineage-figma/SKILL.md",
   ...readdirSync(join(FRONTEND, "docs"))
     .filter((f) => f.endsWith(".md"))
     .map((f) => `docs/${f}`),

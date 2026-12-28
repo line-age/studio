@@ -8,7 +8,7 @@ import { workingLine, type Working } from "../widgets/working-words"
 const TICK_MS = 200
 
 /**
- * The working line for the live steps, with its timings (Figma `127:248`):
+ * The working line for the live steps, with its timings:
  * thinking says "Still thinking" after 8 s, and reading the result is drawn
  * only once it has lasted 400 ms; until then the line before it stays, so a
  * quick step does not flash.

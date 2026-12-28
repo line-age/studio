@@ -2,7 +2,7 @@ import { StatusWord } from "@/components/status-word"
 import type { BlockOf } from "@/data/agent/widget-spec"
 
 /**
- * What store holds about one thing (Figma `122:140`, "Pell Creek to Orrin"):
+ * What store holds about one thing ("Pell Creek to Orrin"):
  * a fact per row, its value as it reads now and, at the row's right end, how
  * many sources say so ("2 sources", "1 map", "worked out" for a number
  * Studio computed). Unknown is the orange word, never a blank. Under the

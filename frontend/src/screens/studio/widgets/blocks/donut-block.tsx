@@ -19,7 +19,7 @@ const STATE: Record<Exclude<Part["state"], "other">, Colour> = {
 }
 /**
  * The parts that are not a state (groups of any fact: owners, voltages), in
- * the order sent: the first the chart's grey-blue as Figma draws it, each
+ * the order sent: the first the chart's grey-blue, each
  * after it a colour of its own, so no two groups share one.
  */
 const OTHERS: readonly Colour[] = [
@@ -63,7 +63,7 @@ const INNER = 48
 const GAP = 0.03
 
 /**
- * Parts of one whole (Figma `118:197`, shadcn's Pie Chart, donut with text):
+ * Parts of one whole (shadcn's Pie Chart, donut with text):
  * one to four parts that add up, Unknown always a part, last. The middle
  * says the first part and its share ("1,640" over "cited · 71%"); the whole
  * is in the widget's head. Pointing at a part, here or in the legend, puts
@@ -119,7 +119,7 @@ export function DonutBlock({
                 fillOpacity={pointed === null || pointed === i ? 1 : 0.4}
                 className={cn(
                   // The part pointed at grows about 3 px outward from the
-                  // centre (Figma `114:1422`, strip 5); the others step back.
+                  // centre; the others step back.
                   // In the view box the origin (0, 0) is the centre.
                   "origin-top-left cursor-pointer transition-[fill-opacity,scale] duration-100 ease-out [transform-box:view-box]",
                   pointed === i && "motion-safe:scale-[1.04]"

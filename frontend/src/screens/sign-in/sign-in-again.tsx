@@ -9,10 +9,10 @@ import { GitHubMark } from "./github-mark"
 import { SignInCard } from "./sign-in-card"
 
 /**
- * Over the open screen when the sign-in ended (a 401, or a read refused with 403)
- * (Figma `425:15755`). The screen stays as it is behind it, and the view is in
- * the URL, so signing in again comes back to the same place. It cannot be
- * dismissed: nothing on store's data works until the person signs in again.
+ * Over the open screen when the sign-in ended (a 401, or a read refused with
+ * 403). The screen stays as it is behind it, and the view is in the URL, so
+ * signing in again comes back to the same place. It cannot be dismissed:
+ * nothing on store's data works until the person signs in again.
  */
 export function SignInAgain({
   open,

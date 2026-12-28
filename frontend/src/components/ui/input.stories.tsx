@@ -3,9 +3,9 @@ import { expect, fn, waitFor } from "storybook/test"
 
 import { Input } from "./input"
 
-/** shadcn's Input, base-nova (Figma `Input`, `58:187`). */
+/** shadcn's Input, base-nova. */
 const meta = {
-  title: "Inputs/Input",
+  title: "Forms/Input",
   component: Input,
   args: {
     "aria-label": "Owner",

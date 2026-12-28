@@ -6,9 +6,9 @@ import { useStudio } from "../studio-store"
 import { MAP_BAR_ARRIVE, MAP_GAP, MAP_SURFACE } from "./map-control"
 
 /**
- * While sections are picked on the map for the question (Figma `122:291`,
- * "Pick on the map"): where the selection bar stands, one pill that says what
- * a click does, how many the question carries, and Done. Esc ends it too.
+ * While sections are picked on the map for the question ("Pick on the map"):
+ * where the selection bar stands, one pill that says what a click does, how
+ * many the question carries, and Done. Esc ends it too.
  */
 export function PickForAgentBar({ count }: { count: number }) {
   const done = useStudio((s) => s.setAgentPicking)

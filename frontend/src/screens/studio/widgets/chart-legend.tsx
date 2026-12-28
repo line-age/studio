@@ -16,10 +16,9 @@ type LegendEntry = {
 }
 
 /**
- * A chart's legend, centred under it (shadcn's ChartLegend, Figma `118:167`
- * and `118:216`): each colour with its word, Unknown as the orange word, and
- * a number where the chart has one. Given `onPick`, an entry is a button that
- * acts as its part of the chart does.
+ * A chart's legend, centred under it (shadcn's ChartLegend): each colour with
+ * its word, Unknown as the orange word, and a number where the chart has one.
+ * Given `onPick`, an entry is a button that acts as its part of the chart does.
  */
 export function ChartLegend({
   entries,

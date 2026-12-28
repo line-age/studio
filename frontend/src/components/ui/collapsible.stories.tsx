@@ -11,7 +11,7 @@ import {
 
 /**
  * shadcn's Collapsible, base-nova. Studio folds the Agent's steps and "Used n
- * sources" with it (Figma section 13, `260:10851`).
+ * sources" with it.
  */
 const meta = {
   title: "Layout/Collapsible",

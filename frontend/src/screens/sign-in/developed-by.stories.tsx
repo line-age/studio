@@ -3,7 +3,7 @@ import { expect } from "storybook/test"
 
 import { DevelopedBy, TIGHT_LINE_URL } from "./developed-by"
 
-/** The credit at the bottom left of the sign-in page (Figma `DevelopedBy`, `31:783`). */
+/** The credit at the bottom left of the sign-in page. */
 const meta = {
   title: "Sign in/DevelopedBy",
   component: DevelopedBy,

@@ -4,7 +4,7 @@ import { expect, fn, screen } from "storybook/test"
 import { SignInAgain } from "./sign-in-again"
 
 /**
- * Over the open screen when the sign-in ended (Figma `425:15755`). It cannot
+ * Over the open screen when the sign-in ended. It cannot
  * be dismissed; signing in again comes back to the same view.
  */
 const meta = {

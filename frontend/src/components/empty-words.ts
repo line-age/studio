@@ -1,6 +1,6 @@
 /*
  * Every empty place in Studio says one of three things, worded here and
- * nowhere else (plan 008, 2.1; guide "Words"; Figma section 41, board G):
+ * nowhere else (plan 008, 2.1; guide "Words"):
  * no matches, a search found nothing, and says what was typed; nothing yet,
  * a list empty until someone adds to it, followed by how; not offered,
  * Studio cannot do this here yet. `empty-words.guard.test.ts` fails a

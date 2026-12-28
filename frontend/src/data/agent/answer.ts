@@ -66,7 +66,7 @@ export const agentStep = z.object({
   /** The tool this step ran, when the Agent names it: its words and icon are Studio's. */
   tool: toolKey.nullable().optional(),
   /**
-   * What the step is, for the working line (Figma `127:248`): `thinking` before
+   * What the step is, for the working line: `thinking` before
    * a tool is chosen, `tool` a tool running, `reading` what it gave. The last
    * two are sent only while the Agent works (agent/src/agent/progress.py).
    */
@@ -205,10 +205,10 @@ export const changeOffer = z.object({
 export type ChangeOffer = z.infer<typeof changeOffer>
 
 /**
- * What can be done next about a line, as a button under it (Figma section
- * 34; studio/agent/src/answer/schemas.py, NextStep). A press spends and writes
- * nothing. search and add: the Agent answers with the search card or the
- * change card. show: Studio selects the section. set: Studio opens Edit.
+ * What can be done next about a line, as a button under it
+ * (studio/agent/src/answer/schemas.py, NextStep). A press spends and writes
+ * nothing. search and add: the Agent answers with the search card or the change
+ * card. show: Studio selects the section. set: Studio opens Edit.
  */
 const nextStep = z.object({
   id: z.string(),
@@ -590,7 +590,7 @@ export const agentStatement = z.object({
   queries: z.array(z.string()).optional(),
   /** For an unknown or a lead: what can be done next, as buttons under it. */
   way: z.array(nextStep).optional(),
-  /** A lead with a next step: its second line, in grey (Figma section 34). */
+  /** A lead with a next step: its second line, in grey. */
   note: z.string().nullable().optional(),
 })
 

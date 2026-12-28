@@ -1,5 +1,5 @@
-"""The steps Studio's working line follows while the loop runs (plan 003, C4; Figma
-"Agent: working states", `127:244`). The graph sends them on its custom stream as they
+"""The steps Studio's working line follows while the loop runs (plan 003,
+C4). The graph sends them on its custom stream as they
 change: thinking before a tool, each tool by its kind (never its code name), the plan
 when more than one runs at once, reading what came back. What is saved with the reply is
 what was read, as before. On the invented world, with a scripted model."""

@@ -4,7 +4,7 @@ import { expect, fn } from "storybook/test"
 import { WorkingLine } from "./working-line"
 
 /**
- * The Agent at work (Figma "Agent: working states", `127:248`): one story per
+ * The Agent at work: one story per
  * state the line can be in. "esc to cancel" is in text/off, `#B6C6D6` on
  * white, under AA: a token question for the owner.
  */
@@ -40,7 +40,7 @@ export const Searching: Story = {
   },
 }
 
-/** A tool running: its icon after the mark, its words with a count (Figma `127:248`). */
+/** A tool running: its icon after the mark, its words with a count. */
 export const UsingATool: Story = {
   name: "Using a tool",
   args: { icon: "chart", words: "Counting km per state · 4 of 6 editions" },

@@ -6,10 +6,10 @@ import { Unfold } from "@/components/unfold"
 import { cn } from "@/lib/utils"
 
 /**
- * What the Agent did (Figma DoneLine, `8:861`): an icon, one grey sentence,
+ * What the Agent did: an icon, one grey sentence,
  * at most one word on the right. A line with `details` opens to them (what a
  * search was given, what it read, a passage). The icon is the tool's that
- * made the line (Figma `127:244`): the sparkle when no tool did. Never the
+ * made the line: the sparkle when no tool did. Never the
  * app mark.
  */
 export function DoneLine({
@@ -35,7 +35,7 @@ export function DoneLine({
   details?: ReactNode
   /** Opens with its details showing. */
   defaultOpen?: boolean
-  /** A step that failed: its icon in the rejected red (Figma `127:801`). */
+  /** A step that failed: its icon in the rejected red. */
   failed?: boolean
   /** Shown under the line whatever it is: a legend. */
   children?: ReactNode

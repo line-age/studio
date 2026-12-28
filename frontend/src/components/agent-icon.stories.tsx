@@ -3,7 +3,7 @@ import { expect } from "storybook/test"
 
 import { AgentIcon } from "./agent-icon"
 
-/** The Agent's twin sparkle (Figma `365:3363`), still and in motion. */
+/** The Agent's twin sparkle, still and in motion. */
 const meta = {
   title: "Foundations/AgentIcon",
   component: AgentIcon,

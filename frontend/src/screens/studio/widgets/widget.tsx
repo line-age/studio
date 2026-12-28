@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils"
 import { TOOLS } from "./tool-words"
 import { useSwitchGlide } from "./use-switch-glide"
 
-/** Where a widget is in its life (Figma `114:1422`, strips 1 and 6). */
+/** Where a widget is in its life. */
 export type WidgetState =
   /** The tool still runs: the tile holds the mark, lit in turn; the body waits. */
   | "loading"
@@ -22,12 +22,12 @@ export type WidgetState =
   | "past"
 
 /**
- * One shell for every widget the Agent sends (Figma "One shell, nine blocks",
- * `115:1700`): a head with the tool's tile, a title and a count or a switch;
- * one to three blocks; a foot that says where it read from, Undo when it
- * changed what the person sees, and at most two actions, the last the next
- * step. The blocks are drawn by the caller (`WidgetBlocks`), so the shell
- * knows nothing of any tool's data.
+ * One shell for every widget the Agent sends:
+ * a head with the tool's tile, a title and a count or a switch; one to three
+ * blocks; a foot that says where it read from, Undo when it changed what the
+ * person sees, and at most two actions, the last the next step. The blocks are
+ * drawn by the caller (`WidgetBlocks`), so the shell knows nothing of any
+ * tool's data.
  */
 export function Widget({
   spec,
@@ -57,7 +57,7 @@ export function Widget({
   count?: string
   /**
    * Shown for the first time in this visit: the frame rises in, the tile's
-   * icon cross-fades from the mark, the foot comes last (Figma `114:1422`).
+   * icon cross-fades from the mark, the foot comes last.
    * Never for a widget the thread already held.
    */
   arrive?: boolean
@@ -188,7 +188,7 @@ function Meta({
       aria-label="Show"
       className="relative grid shrink-0 auto-cols-fr grid-flow-col rounded-md bg-input p-0.5"
     >
-      {/* The white thumb slides to the new choice, 150 ms (Figma `114:1422`, strip 3). */}
+      {/* The white thumb slides to the new choice, 150 ms. */}
       <span
         aria-hidden
         className="absolute inset-y-0.5 left-0.5 rounded-sm bg-background shadow-panel motion-safe:transition-transform motion-safe:duration-150 motion-safe:ease-out"
