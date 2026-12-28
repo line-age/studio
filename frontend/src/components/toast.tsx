@@ -1,7 +1,7 @@
 import { toast } from "sonner"
 
 /*
- * The four toasts of the redesign (Figma Toast, `21:2368`). A toast is only
+ * The four toasts of the redesign. A toast is only
  * for something a person did by hand; one shows at a time (the Toaster
  * replaces it) and it never names the store.
  */

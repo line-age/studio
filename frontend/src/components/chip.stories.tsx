@@ -3,7 +3,7 @@ import { expect, fn } from "storybook/test"
 
 import { Chip } from "./chip"
 
-/** A small named thing with a way to take it off (Figma Chip, `3:182`). */
+/** A small named thing with a way to take it off. */
 const meta = {
   title: "Labels/Chip",
   component: Chip,

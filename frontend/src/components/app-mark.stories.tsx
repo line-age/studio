@@ -4,9 +4,9 @@ import { expect } from "storybook/test"
 import { AppMark } from "./app-mark"
 
 /**
- * The app's mark: an L with two earlier editions behind it (logo canvas,
- * board A). Shown on its blue tile, as the top bar and sign-in card show it;
- * the moving states are the Agent's (boards H and I).
+ * The app's mark: an L with two earlier editions behind it (logo canvas). Shown
+ * on its blue tile, as the top bar and sign-in card show it; the moving states
+ * are the Agent's.
  */
 const meta = {
   title: "Foundations/AppMark",

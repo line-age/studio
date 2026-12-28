@@ -2,7 +2,7 @@ import { AgentIcon } from "@/components/agent-icon"
 import { Icon, type IconName } from "@/components/icons/icon"
 
 /**
- * The Agent at work (Figma "Agent: working states", `127:248`): the
+ * The Agent at work: the
  * sparkle, twinkling while it works; the words in the
  * Agent's purple; "esc to cancel". Esc stops it where the Agent has focus.
  * While a tool runs, its icon sits after the sparkle; thinking has none, since

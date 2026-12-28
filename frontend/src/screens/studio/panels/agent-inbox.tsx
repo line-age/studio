@@ -24,7 +24,7 @@ import { useStudio } from "../studio-store"
 import { InboxItem, type Item } from "./agent-inbox-item"
 
 /*
- * The Agent as an inbox of what tools proposed (Figma `216:9658`): proposed
+ * The Agent as an inbox of what tools proposed: proposed
  * pipelines, proposed ends and cuts, and candidate claims (cite's findings
  * the person proposed among them). No model is involved: the list is read
  * from the network, and each decision is the person's, sent to store on its

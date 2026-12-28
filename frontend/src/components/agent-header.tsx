@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 
 /**
- * The Agent panel's head (Figma AgentHeader, `8:787`): Chats, the chat's
+ * The Agent panel's head: Chats, the chat's
  * title, a new chat and collapse. With `onChats`, Chats goes back to the
  * person's chats (ChatsList), whose own head has no title. Without, there is
  * one chat.

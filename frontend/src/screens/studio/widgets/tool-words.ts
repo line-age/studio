@@ -7,7 +7,7 @@ export type { ToolKey }
 type ToolLeaves = "widget" | "chart" | "findings" | "steps" | "line"
 
 type Tool = {
-  /** The tool's name in the table of board 2. */
+  /** The tool's name in the table. */
   name: string
   icon: IconName
   /** The working line while it runs, before any count is known. */
@@ -22,9 +22,9 @@ type Tool = {
 }
 
 /**
- * The Agent's tools as a person reads them (Figma "Agent: working states",
- * board 2, `127:368`). The Agent names the tool and sends its numbers; Studio
- * says what it does, with these words and icons, never the tool's code name.
+ * The Agent's tools as a person reads them. The
+ * Agent names the tool and sends its numbers; Studio says what it does, with
+ * these words and icons, never the tool's code name.
  */
 export const TOOLS: Record<ToolKey, Tool> = {
   filter: {
@@ -108,7 +108,6 @@ export const TOOLS: Record<ToolKey, Tool> = {
     word: "Show",
     leaves: "widget",
   },
-  // Figma draws Help with icon/book; the code's set has `help` for the same.
   help: {
     name: "Help",
     icon: "help",
@@ -118,7 +117,6 @@ export const TOOLS: Record<ToolKey, Tool> = {
     word: "Open",
     leaves: "steps",
   },
-  // Figma's icon/zoom-to is the code's `focus` (four corners round a dot).
   map: {
     name: "Map",
     icon: "focus",
@@ -130,7 +128,7 @@ export const TOOLS: Record<ToolKey, Tool> = {
   },
 }
 
-/** The working line with a count, as board 1 has it: "Searching the web · source 3 of 12". */
+/** The working line with a count: "Searching the web · source 3 of 12". */
 export function runningWords(tool: ToolKey, progress?: string): string {
   const { running } = TOOLS[tool]
   return progress ? `${running} · ${progress}` : running

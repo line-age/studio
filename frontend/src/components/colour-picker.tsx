@@ -13,7 +13,7 @@ import { hexToHsv, hsvToHex, readHex, type Hsv } from "@/lib/colour"
 
 const between = (n: number) => Math.min(1, Math.max(0, n))
 
-/** Any colour, chosen by eye or by its code (Figma ColourPicker, `376:2518`). */
+/** Any colour, chosen by eye or by its code. */
 export function ColourPicker({
   value,
   onChange,

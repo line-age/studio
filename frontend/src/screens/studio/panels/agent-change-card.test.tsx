@@ -14,7 +14,7 @@ import { AgentCards, CardQuestion, type AgentCardsValue } from "./agent-cards"
 import { AgentStatementView } from "./agent-statement"
 
 /*
- * A change asked for in words, as a waiting row (redesign Figma WaitingRow): nothing changes
+ * A change asked for in words, as a waiting row: nothing changes
  * until Approve, which makes it as the menu would; a card no longer true is
  * out of date and writes nothing. On the invented test network: North line
  * (p-1) holds s-1 and s-2, South line (p-2) holds s-3; s-4, "Unnamed

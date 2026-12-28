@@ -10,10 +10,9 @@ const FADE_NOTE = {
 }
 
 /**
- * One set in a colour of its own, as a live control in the chat (Figma
- * `121:185`): the shell with the set's block, whose colour and fading change
- * the map at once. Your view only: Undo puts back the map before the answer,
- * Select selects the set.
+ * One set in a colour of its own, as a live control in the chat: the shell with
+ * the set's block, whose colour and fading change the map at once. Your view
+ * only: Undo puts back the map before the answer, Select selects the set.
  */
 export function ColourSetWidget({
   count,

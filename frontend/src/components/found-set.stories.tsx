@@ -4,8 +4,8 @@ import { expect, fn } from "storybook/test"
 import { FoundSet } from "./found-set"
 
 /**
- * The Agent's answer when it changes the view or offers to (Figma section
- * 33, FoundSet `627:26727`): the same part for any rule.
+ * The Agent's answer when it changes the view or offers to (FoundSet): the same
+ * part for any rule.
  */
 const meta = {
   title: "Studio/Agent/Cards/FoundSet",

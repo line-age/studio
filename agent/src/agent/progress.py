@@ -1,5 +1,5 @@
-"""What the loop tells Studio's working line while it runs (Figma "Agent: working states",
-`127:244`): which tool runs, the plan when the model asks for more than one at once, and
+"""What the loop tells Studio's working line while it runs: which tool
+runs, the plan when the model asks for more than one at once, and
 reading what came back. It only reports: nothing it does changes what the model is sent
 or what a tool returns."""
 

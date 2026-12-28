@@ -31,7 +31,7 @@ import { cn } from "@/lib/utils"
  * reads like the other fields, opening a calendar. Old map dates are often
  * known only to the year or month, so a person picks which to the Day,
  * Month or Year precision before picking the date itself. The redesign's
- * DateField (`21:2458`): the same filled box as an Input, blue edge while
+ * DateField: the same filled box as an Input, blue edge while
  * open. "1947", "May 1947" and "31 May 1947" are all whole dates.
  */
 

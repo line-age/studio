@@ -16,11 +16,10 @@ import { settled } from "@/test/settled"
 type Args = React.ComponentProps<typeof AgentWidget> & CardStoryArgs
 
 /**
- * A widget the Agent sent, as the chat draws it (Figma `115:1700`): its
+ * A widget the Agent sent, as the chat draws it: its
  * blocks, the head's Chart | Table switch, and a bar or Select that selects
- * what its tool found (`sets`); Show on map, Show all and Search for a fact
- * (Figma `122:140`); Show in History (Figma `128:429`). Inside Studio, on the
- * invented test network.
+ * what its tool found (`sets`); Show on map, Show all and Search for a fact;
+ * Show in History. Inside Studio, on the invented test network.
  */
 const meta = {
   title: "Studio/Agent/Widgets/AgentWidget",

@@ -1,5 +1,5 @@
 /**
- * Under a done line that coloured the map (Figma Legend, `8:881`): each
+ * Under a done line that coloured the map: each
  * colour with its word. Colour only: dash and weight keep their meaning.
  */
 export function Legend({

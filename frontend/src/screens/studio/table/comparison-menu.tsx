@@ -15,7 +15,7 @@ import type { Comparison } from "@/data/derive"
 import { comparisonWords } from "./filter-facts"
 
 /**
- * How a row compares (Figma ComparisonMenu, `13:1144`): the fact's own
+ * How a row compares: the fact's own
  * comparisons, then the ones every fact has, the chosen one ticked.
  */
 export function ComparisonMenu({

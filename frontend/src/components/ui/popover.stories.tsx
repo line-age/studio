@@ -12,7 +12,7 @@ import {
 } from "./popover"
 
 /**
- * shadcn's Popover, base-nova (no Figma component yet: Figma open item 5).
+ * shadcn's Popover, base-nova.
  * Studio uses it for Local developer's account note and the pickers.
  */
 const meta = {

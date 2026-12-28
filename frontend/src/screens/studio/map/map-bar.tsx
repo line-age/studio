@@ -19,7 +19,7 @@ interface Toggle {
 }
 
 /**
- * The bar above the map (Figma MapBar, `6:157`): the list's toggle, the
+ * The bar above the map: the list's toggle, the
  * trail (the only trail on the screen), and the toggles of the table and
  * the right panel. "Filter · n" shows while n filter rows are on and opens
  * the table with its filter open (the owner, 2026-12-13). The left list's

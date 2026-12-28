@@ -3,13 +3,12 @@ import { Toaster as Sonner, type ToasterProps } from "sonner"
 import { Icon } from "@/components/icons/icon"
 
 /*
- * shadcn's Sonner as a light card, like the popovers (the owner, 2026-12-26;
- * Figma Toast `21:2368`): at the bottom centre, one at a time, gone after 5 s. Only for something a
- * person did by hand; what the Agent did is a line in the chat. Done and
- * done-and-kept lead with a green check, a failure with a red warning mark
- * and stays until closed (`toastFailed` in `components/toast.tsx`); a plain
- * one has no mark. The marks are the owner's (2026-12-13): Figma draws a red
- * bar on a failure and no mark on the others. One light theme (frontend/AGENTS.md).
+ * shadcn's Sonner as a light card, like the popovers (the owner, 2026-12-26): at the bottom centre, one at a time, gone after 5 s. Only for
+ * something a person did by hand; what the Agent did is a line in the chat.
+ * Done and done-and-kept lead with a green check, a failure with a red warning
+ * mark and stays until closed (`toastFailed` in `components/toast.tsx`); a
+ * plain one has no mark. The marks are the owner's (2026-12-13). One light theme
+ * (frontend/AGENTS.md).
  */
 const Toaster = ({ ...props }: ToasterProps) => {
   return (

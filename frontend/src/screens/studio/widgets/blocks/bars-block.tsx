@@ -27,7 +27,7 @@ const UPRIGHT_NAME = 8
 const GRID = [1 / 3, 2 / 3]
 
 /**
- * Compare groups (Figma `118:7`, shadcn's Bar Chart with labels): a bar per
+ * Compare groups (shadcn's Bar Chart with labels): a bar per
  * group, upright when the names are short, lying down when they are long;
  * at most seven, the rest folded into "n others"; Unknown its own orange bar,
  * last, with its word. Grid lines only, 4 px corners, small muted names.

@@ -3,7 +3,7 @@ import { expect, fn } from "storybook/test"
 
 import { SetRow } from "./set-row"
 
-/** All sections and Unplaced at the top of the left list (Figma `4:117`). */
+/** All sections and Unplaced at the top of the left list. */
 const meta = {
   title: "Studio/List/SetRow",
   component: SetRow,

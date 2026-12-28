@@ -39,7 +39,7 @@ KM_PER_MILE = 1.609344
 Lines = dict[str, dict[str, list[Json]]]
 PartState = Literal["cited", "proposed", "unknown", "other"]
 # Bars stand upright when every group's name is this short and they all fit
-# unfolded; otherwise they lie down (Figma `118:7`).
+# unfolded; otherwise they lie down.
 UPRIGHT_NAME = 6
 MOST_BARS = 7
 # The Unknown group's label, as the chart's bar reads it.
@@ -171,7 +171,7 @@ def donut(
     label: Callable[[Group], str],
     state: Callable[[Group], PartState],
 ) -> DonutBlock:
-    """Parts of one whole, a part per group (one to four: Figma `118:241`)."""
+    """Parts of one whole, a part per group (one to four)."""
     return DonutBlock(
         kind="donut",
         total=whole,

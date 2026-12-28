@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils"
  * `edge="left"`, or its top with `edge="top"` (the table drawer under the
  * map). Put it inside a `relative` panel; it sits just inside the edge.
  * Drag, or use the arrow keys; a double click or Home goes back to the
- * panel's own size. Not in Figma, where the edge is the panel's border
+ * panel's own size. At rest the edge is the panel's border
  * line: the handle shows only while pointed at, dragged or focused. The
  * owner asked for it on 2026-11-12 (sides) and 2026-12-13 (the table).
  */

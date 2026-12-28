@@ -3,7 +3,7 @@ import { expect, fn, screen, waitFor } from "storybook/test"
 
 import { FactEdit } from "./fact-edit"
 
-/** A fact's value edited in its row in Details (the click table, `59:2462`). */
+/** A fact's value edited in its row in Details (the click table). */
 const meta = {
   title: "Studio/Details/FactEdit",
   component: FactEdit,

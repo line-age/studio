@@ -4,7 +4,7 @@ import type { BlockOf } from "@/data/agent/widget-spec"
 import { Quote } from "./quote"
 
 /**
- * What the journals say (Figma `122:430`, "Journals"): the words searched
+ * What the journals say ("Journals"): the words searched
  * for as chips, where and when, then the best passages, each a source's words
  * on a thin rule with its date and page.
  */

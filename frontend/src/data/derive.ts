@@ -901,7 +901,7 @@ export interface FilterRow {
   from: "person" | "agent"
   /**
    * A section whose value of the fact is Unknown passes too. Without it an
-   * Unknown value matches nothing: a filter never guesses (Figma `121:246`).
+   * Unknown value matches nothing: a filter never guesses.
    */
   keepsUnknown?: boolean
 }

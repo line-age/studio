@@ -79,7 +79,7 @@ def test_bars_by_a_fact_count_every_group_and_unknown_last(world):
     assert said.startswith('{"worked_out": [{"handle": "W1", "text": "Drawn by code from')
 
 
-# The foot (Figma `118:3`) ----------------------------------------------------------------
+# The foot --------------------------------------------------------------------------------
 
 
 def test_the_foot_of_a_chart_selects_its_largest_known_group(world):

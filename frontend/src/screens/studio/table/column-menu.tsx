@@ -10,7 +10,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 
 /**
- * A column's menu (Figma ColumnMenu, `6:493`): Sort A to Z, Sort Z to A,
+ * A column's menu: Sort A to Z, Sort Z to A,
  * Hide column, and nothing else. The columns are facts, so there is no
  * Edit or Delete column.
  */

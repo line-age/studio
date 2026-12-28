@@ -3,7 +3,7 @@ import { expect, fn } from "storybook/test"
 
 import { CellEdit } from "./cell-edit"
 
-/** A cell being edited where it is (Figma Cell, Editing). */
+/** A cell being edited where it is. */
 const meta = {
   title: "Studio/Table/CellEdit",
   component: CellEdit,

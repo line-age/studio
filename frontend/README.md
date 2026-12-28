@@ -1,7 +1,7 @@
 # Lineage Studio frontend
 
-The React app for Lineage Studio, the Lineage review desk. So far: the theme exported from
-Figma, a sign-in page and one screen, Studio: on fixture data by default (changes are
+The React app for Lineage Studio, the Lineage review desk. So far: the theme, a
+sign-in page and one screen, Studio: on fixture data by default (changes are
 kept in memory only), or on a local Lineage store, which it reads and writes. What the
 screen does is in the repo [`README.md`](../README.md) and, in the app, under Help.
 
@@ -70,9 +70,8 @@ has a commented-out mount for it.
 
 ## Design tokens
 
-`src/styles/tokens.css` is generated from `tokens/figma-tokens.json`, which is a reading
-of the Figma variables. To refresh: re-read the variables from Figma into the JSON (the
-`lineage-figma` skill says how), then
+`src/styles/tokens.css` is generated from `tokens/tokens.json`, the source of
+the colours, sizes, text styles and shadows. Change a value there, then
 
 ```sh
 pnpm tokens:build
