@@ -14,6 +14,7 @@ import { allowsSeveral, entriesOf } from "@/data/facts"
 import { dataSource } from "@/data/load-network"
 import type { Network, Section } from "@/data/schema"
 import { attributeStoreKey } from "@/data/store/to-network"
+import { wordsFor } from "@/data/edit-rules"
 import { reviewClaim } from "@/data/store/write"
 import {
   correctOnStore,
@@ -39,7 +40,8 @@ interface SaveResult {
 /**
  * The one accepted claim an edit of one section replaces (R28): a fact
  * store allows one of at a time, with exactly one accepted value of the
- * section's own. None for Build date, which is read from the status, for a
+ * section's own. None for Status, where one begins after another and the
+ * earlier stays true, for Build date, which is read from it, for a
  * value read from the pipeline or the section's history, or with two values
  * or none: those edits add, as before.
  */
@@ -49,7 +51,12 @@ export function claimToReplace(
   details: DetailLookup
 ): { id?: string; value: string } | null {
   const key = attributeStoreKey(attribute)
-  if (attribute === BUILD_DATE_ATTRIBUTE || !key || allowsSeveral(key))
+  if (
+    attribute === BUILD_DATE_ATTRIBUTE ||
+    !key ||
+    allowsSeveral(key) ||
+    wordsFor(key).length > 0
+  )
     return null
   const claim = details(section)?.claims.find((c) => c.attribute === attribute)
   if (!claim || claim.fromPipeline) return null
@@ -152,6 +159,7 @@ export function useSaveSectionEdits(): (
               sectionId,
               attribute: edit.attribute,
               value: edit.value,
+              ...(edit.valid ? { valid: edit.valid } : {}),
             }))
           ),
         note,

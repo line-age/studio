@@ -6,7 +6,12 @@ import { filtersInForce } from "../filters"
 import { useCriteria, useNetworkData, useStudioData } from "../studio-data"
 import { useStudio } from "../studio-store"
 import { useLengthUnit } from "../units/length-unit-store"
-import type { ColumnContext } from "./columns"
+import {
+  columnsFor,
+  heldBy,
+  type ColumnContext,
+  type TableColumn,
+} from "./columns"
 import { useWords } from "../words-context"
 
 /**
@@ -60,4 +65,17 @@ export function useColumnContext(): ColumnContext {
     () => ({ network, words, editionYears, statesOf, lengthUnit }),
     [network, words, editionYears, statesOf, lengthUnit]
   )
+}
+
+/**
+ * The columns the table opens with: those some section of the network has a
+ * value or a proposal for. The filter and the Group menu offer the same ones.
+ */
+export function useHeldColumns(): readonly TableColumn[] {
+  const { everySection } = useStudioData()
+  const ctx = useColumnContext()
+  return useMemo(() => {
+    const sections = everySection.flatMap((summary) => summary.sections)
+    return columnsFor(ctx.words).filter((c) => heldBy(c, sections, ctx))
+  }, [everySection, ctx])
 }

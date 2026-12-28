@@ -28,7 +28,7 @@ import {
 import { FilterGroup } from "./filter-group"
 import { FilterLine } from "./filter-row"
 import { SetFilterLine } from "./set-filter-line"
-import { useShownSections } from "./use-shown-sections"
+import { useHeldColumns, useShownSections } from "./use-shown-sections"
 
 /*
  * The table's filter, wired to the
@@ -58,11 +58,13 @@ export function FilterBuilder() {
       for (const section of row.sections) seen.set(section.id, section)
     return [...seen.values()]
   }, [scoped])
-  // Every fact a section has is offered, whatever the sections in view hold
-  // (the owner, 2026-12-14): a filter is how a person asks, and one that
-  // leaves every section, or none, says so in its count.
   const lengthUnit = useLengthUnit()
-  const offered = useMemo(() => filterFacts(w, lengthUnit), [w, lengthUnit])
+  const columns = useHeldColumns()
+  const offered = useMemo(
+    () => filterFacts(w, lengthUnit, columns),
+    [w, lengthUnit, columns]
+  )
+  const every = useMemo(() => filterFacts(w, lengthUnit), [w, lengthUnit])
   const tracers = useMemo(() => {
     const names = new Map<string, string>()
     for (const s of inSet)
@@ -91,7 +93,7 @@ export function FilterBuilder() {
     return valueOptions(r.fact, inSet, passing, criteria, labelOf(r.fact))
   }
   const factOfRow = (r: FilterRow): FilterFact =>
-    offered.find((f) => f.key === r.fact) ?? {
+    every.find((f) => f.key === r.fact) ?? {
       key: r.fact,
       label: r.fact,
       type: "text",

@@ -481,7 +481,9 @@ describe("editing the ticked sections", { timeout: 30_000 }, () => {
     const tick = (name: string) =>
       user.click(table.getByRole("checkbox", { name: `Select ${name}` }))
     await tick("Alder to Birch")
-    expect(details().getByText("Alder to Birch")).toBeVisible()
+    expect(
+      details().getByRole("heading", { name: "Alder to Birch" })
+    ).toBeVisible()
     await tick("Birch to Cedar")
     expect(details().getByText("2 sections")).toBeVisible()
     await user.click(table.getByRole("button", { name: "Clear" }))

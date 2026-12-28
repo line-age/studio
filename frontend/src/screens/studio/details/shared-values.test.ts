@@ -3,7 +3,10 @@ import { describe, expect, it } from "vitest"
 import { sharedValues } from "./shared-values"
 
 const sections = (attribute: string, ...values: (string | null)[]) =>
-  values.map((value) => ({ values: [{ attribute, value, proposals: 0 }] }))
+  values.map((value) => ({
+    name: null,
+    values: [{ attribute, value, proposals: 0 }],
+  }))
 
 describe("what several sections say about one attribute", () => {
   it("counts the known values, most common first, and the Unknown", () => {
@@ -29,7 +32,9 @@ describe("what several sections say about one attribute", () => {
       unknown: 2,
       one: null,
     })
-    expect(sharedValues("Voltage", [{ values: [] }]).unknown).toBe(1)
+    expect(sharedValues("Voltage", [{ name: null, values: [] }]).unknown).toBe(
+      1
+    )
   })
 
   it("names the one value all share, and no one value while any is Unknown", () => {

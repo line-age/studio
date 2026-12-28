@@ -1,5 +1,7 @@
 import { memo, useState } from "react"
 
+import { IconButton } from "@/components/icon-button"
+import { Icon } from "@/components/icons/icon"
 import { toastFailed, toastKept } from "@/components/toast"
 import { Checkbox } from "@/components/ui/checkbox"
 import {
@@ -36,12 +38,17 @@ import { Cell, Filler } from "./cell"
 import {
   factEditKind,
   notTypedWords,
+  sinceError,
+  sinceValid,
   usedValues,
 } from "../details/fact-edit-kind"
+import { FactEdit } from "../details/fact-edit"
 import { CellEdit } from "./cell-edit"
 import { ChooseOrAdd } from "./choose-or-add"
 import type { TableColumn } from "./columns"
 import { useColumnContext } from "./use-shown-sections"
+
+const NAME = "Name"
 
 /** A failed save in a toast: nothing changed, and why. */
 function toastNotSaved(error: unknown, w: NetworkWords) {
@@ -53,7 +60,8 @@ function toastNotSaved(error: unknown, w: NetworkWords) {
 
 /**
  * One section's row. The name goes to the
- * section; a fact a person can type edits in its cell; the pipeline cell
+ * section, its pencil renames it; a fact a person can type edits in its
+ * cell, one picked from words in a popover under it; the pipeline cell
  * puts the section in a pipeline, moves it or takes it out; a worked-out
  * cell says, when clicked, why it does not edit.
  */
@@ -82,23 +90,24 @@ export const SectionRow = memo(function SectionRow({
   const [editing, setEditing] = useState<string | null>(null)
   const name = section.name ?? section.code
 
-  const saveText = (attribute: string) => async (text: string) => {
-    try {
-      const { undo, replaced } = await save(
-        [section.id],
-        [{ attribute, value: text }],
-        ""
-      )
-      const said = `Updated ${attribute} on ${name}.`
-      if (replaced.length > 0) toastKept(said, savedWords("", replaced))
-      else toastSaved(said, undo, w)
-      setEditing(null)
-    } catch (error) {
-      toastNotSaved(error, w)
-      // The cell stays open with the reason, as Details' field does.
-      throw error
+  const saveText =
+    (attribute: string) => async (text: string, since?: string) => {
+      try {
+        const { undo, replaced } = await save(
+          [section.id],
+          [{ attribute, value: text, ...sinceValid(since) }],
+          ""
+        )
+        const said = `Updated ${attribute} on ${name}.`
+        if (replaced.length > 0) toastKept(said, savedWords("", replaced))
+        else toastSaved(said, undo, w)
+        setEditing(null)
+      } catch (error) {
+        toastNotSaved(error, w)
+        // The cell stays open with the reason, as Details' field does.
+        throw error
+      }
     }
-  }
   const place = async (target: Target, said: string) => {
     try {
       const { undo } = await undoable(
@@ -123,7 +132,32 @@ export const SectionRow = memo(function SectionRow({
           value={value}
           label={`Go to ${value ?? section.code} on the map`}
           onClick={() => goTo(section)}
-        />
+          editing={editing === c.id}
+          wrap={(button) => (
+            <div className="relative">
+              {button}
+              <IconButton
+                label={`Rename ${name}`}
+                onClick={() => setEditing(c.id)}
+                className="absolute inset-y-0 right-0.5 my-auto size-control-xs bg-background opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100"
+              >
+                <Icon name="pencil" />
+              </IconButton>
+            </div>
+          )}
+        >
+          {editing === c.id ? (
+            <CellEdit
+              label={`Name of ${name}`}
+              fact={NAME}
+              initial={editStart(NAME, section.name)}
+              kind={factEditKind(NAME, usedValues(network, NAME))}
+              check={(text) => typedError(NAME, text)}
+              onSave={saveText(NAME)}
+              onCancel={() => setEditing(null)}
+            />
+          ) : undefined}
+        </Cell>
       )
     if (c.id === "pipeline")
       return (
@@ -194,6 +228,42 @@ export const SectionRow = memo(function SectionRow({
           )}
         />
       )
+    const kind = factEditKind(attribute, usedValues(network, attribute))
+    if (kind.type === "word")
+      return (
+        <Cell
+          key={c.id}
+          value={value}
+          proposals={proposals}
+          hint={`, edit ${label}`}
+          editing={editing === c.id}
+          wrap={(button) => (
+            <Popover
+              open={editing === c.id}
+              onOpenChange={(open) => setEditing(open ? c.id : null)}
+            >
+              <PopoverTrigger render={button} />
+              <PopoverContent
+                aria-label={`${label} of ${name}`}
+                align="start"
+                className="w-74"
+              >
+                <FactEdit
+                  label={label}
+                  initial={value ?? ""}
+                  kind={kind}
+                  errorOf={(text, since) =>
+                    typedError(attribute, text) ??
+                    sinceError(kind, since, value !== null)
+                  }
+                  onSave={saveText(attribute)}
+                  onCancel={() => setEditing(null)}
+                />
+              </PopoverContent>
+            </Popover>
+          )}
+        />
+      )
     return (
       <Cell
         key={c.id}
@@ -208,7 +278,7 @@ export const SectionRow = memo(function SectionRow({
             label={`${label} of ${name}`}
             fact={label}
             initial={editStart(attribute, value)}
-            kind={factEditKind(attribute, usedValues(network, attribute))}
+            kind={kind}
             check={(text) => typedError(attribute, text)}
             onSave={saveText(attribute)}
             onCancel={() => setEditing(null)}

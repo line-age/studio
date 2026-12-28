@@ -45,26 +45,20 @@ beforeEach(() => {
 
 // The whole screen renders for each: slow on a busy machine.
 describe("grouping the table", { timeout: 30_000 }, () => {
-  it("offers every fact a column shows, with how many groups each makes, one group too", async () => {
+  it("offers the table's columns but the name, with how many groups each makes, one group too", async () => {
     const { user, table } = await openTable()
     await user.click(table.getByRole("button", { name: "Group" }))
     const items = (await screen.findAllByRole("menuitem")).map(
       (item) => item.textContent
     )
-    // The same facts as the columns, in their order, then Proposed pipeline.
     expect(items).toEqual([
       "None",
+      "Created2 groups",
       "Pipeline3 groups",
+      "First seen2 groups",
       "Owner2 groups",
-      "Operator1 group",
       "Diameter3 groups",
       "Status2 groups",
-      "Build date3 groups",
-      "First seen2 groups",
-      "Last seen1 group",
-      "Length1 group",
-      "State1 group",
-      "Traced by1 group",
       "Proposed pipeline2 groups",
     ])
   })
@@ -85,8 +79,8 @@ describe("grouping the table", { timeout: 30_000 }, () => {
   })
 
   it("groups by a fact that makes one group, all in it", async () => {
-    const { user, table } = await openTable()
-    await groupBy(user, table, /^Length/)
+    const { table } = await openTable()
+    act(() => useStudio.getState().setGroup("length"))
     expect(
       table.getAllByRole("checkbox", { name: /^Select every section of / })
     ).toHaveLength(1)

@@ -118,6 +118,18 @@ describe("contradiction", () => {
     ).toBeNull()
   })
 
+  it("is none for a status that began before the one that follows it", () => {
+    const began = [c("operational", "1937/.."), c("decommissioned", "1999/..")]
+    expect(contradiction("status", began)).toBeNull()
+    expect(contradiction("operator", began)).not.toBeNull()
+    expect(
+      contradiction("status", [
+        c("operational", "../1984"),
+        c("decommissioned", "1960/.."),
+      ])
+    ).not.toBeNull()
+  })
+
   it("is none for the same value twice", () => {
     expect(contradiction("diameter", [c("10 in"), c("10 in")])).toBeNull()
   })
