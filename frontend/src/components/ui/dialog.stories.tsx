@@ -15,7 +15,7 @@ import {
 
 /**
  * shadcn's Dialog, base-nova. Every change in Studio opens a modal built on
- * it (Figma section 20, `469:17256`; `Parts/EditModal` is Studio's own).
+ * it (`Parts/EditModal` is Studio's own).
  * Here is the stock one, with invented words.
  */
 const meta = {

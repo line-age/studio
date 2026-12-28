@@ -51,7 +51,7 @@ function toastNotSaved(error: unknown, w: NetworkWords) {
 }
 
 /**
- * One section's row (Figma TableRow, `6:379`). The name goes to the
+ * One section's row. The name goes to the
  * section; a fact a person can type edits in its cell; the pipeline cell
  * puts the section in a pipeline, moves it or takes it out; a worked-out
  * cell says, when clicked, why it does not edit.

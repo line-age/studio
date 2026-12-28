@@ -11,9 +11,9 @@ import { StudioScreen } from "../studio-screen"
 import { useCamera, useStudio } from "../studio-store"
 
 /*
- * Deciding a proposed claim in Details (plan 2026-12-18-001, R5 to R7; Figma
- * `224:1508`, frames A to D), on the invented sample: s-0142 (Harlow to
- * Brecken) has a Diameter of 12 in that cite proposed and nothing accepted.
+ * Deciding a proposed claim in Details (plan 2026-12-18-001, R5 to R7), on the
+ * invented sample: s-0142 (Harlow to Brecken) has a Diameter of 12 in that cite
+ * proposed and nothing accepted.
  */
 
 const write = vi.hoisted(() => ({ fails: false }))

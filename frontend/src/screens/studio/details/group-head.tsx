@@ -4,7 +4,7 @@ import { Chevron } from "@/components/chevron"
 import { Unfold } from "@/components/unfold"
 
 /**
- * Heads a group of rows in Details and folds it (Figma GroupHead, `8:415`):
+ * Heads a group of rows in Details and folds it:
  * Attributes, Style, All 7 sections. A line above it runs the panel's width.
  * It can say one figure.
  */

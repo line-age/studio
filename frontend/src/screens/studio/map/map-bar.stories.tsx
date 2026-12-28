@@ -4,7 +4,7 @@ import { expect, fn } from "storybook/test"
 import { MapBar } from "./map-bar"
 
 /**
- * The bar above the map (Figma MapBar, `6:157`): the list's toggle, the
+ * The bar above the map: the list's toggle, the
  * trail, and the toggles of the table and the right panel.
  */
 const meta = {

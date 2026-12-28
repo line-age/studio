@@ -3,16 +3,16 @@ import type { ReactNode } from "react"
 import { Icon } from "@/components/icons/icon"
 import { Button } from "@/components/ui/button"
 
-/** What a waiting row can be in (Figma WaitingRow, `8:892`, and its states). */
+/** What a waiting row can be in (and its states). */
 type WaitingState = "waiting" | "saving" | "out-of-date" | "failed"
 
 /**
- * Anything that saves or costs waits here (Figma WaitingRow, `8:892`; saving
- * `15:1485`; out of date `15:1494`): a title, one grey line, a quiet word to
- * refuse, one button. Search · Not now; Propose · Decline; Approve · Decline;
- * Confirm · Reject. Saving shows its word in place of both. Out of date
- * cannot be approved: Look again rebuilds it. Failed says why, with Try
- * again. `children` show under the row (the passage it rests on, a form).
+ * Anything that saves or costs waits here (saving; out of
+ * date): a title, one grey line, a quiet word to refuse, one button. Search ·
+ * Not now; Propose · Decline; Approve · Decline; Confirm · Reject. Saving shows
+ * its word in place of both. Out of date cannot be approved: Look again
+ * rebuilds it. Failed says why, with Try again. `children` show under the row
+ * (the passage it rests on, a form).
  */
 export function WaitingRow({
   title,

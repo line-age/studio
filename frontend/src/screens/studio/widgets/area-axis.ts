@@ -2,7 +2,7 @@ import type { BlockOf } from "@/data/agent/widget-spec"
 
 /** The least room an edition's year needs on the axis, in CSS pixels. */
 const LABEL_PX = 32
-/** The chart's width as drawn in Figma, where nothing measured it yet. */
+/** The chart's width where nothing measured it yet. */
 export const AREA_WIDTH = 320
 
 /**

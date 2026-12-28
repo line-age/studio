@@ -1,7 +1,7 @@
 import { formatCount } from "@/data/derive"
 
 /**
- * The last row of a long group (Figma ShowMore, `13:1449`): a group shows
+ * The last row of a long group: a group shows
  * three sections until this is pressed.
  */
 export function ShowMore({

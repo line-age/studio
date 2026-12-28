@@ -17,10 +17,9 @@ interface SectionFact {
 }
 
 /**
- * The basic facts about one section, as the hover card says them (Figma
- * section 27, `524:23541`): what it goes by, its pipeline, then a fixed list
- * of rows. Nothing here counts cited facts, and a proposed value is never a
- * value: it only adds to `proposals`.
+ * The basic facts about one section, as the hover card says them: what it goes
+ * by, its pipeline, then a fixed list of rows. Nothing here counts cited facts,
+ * and a proposed value is never a value: it only adds to `proposals`.
  */
 interface SectionFacts {
   /** The section's name, or its code when no source names it. */

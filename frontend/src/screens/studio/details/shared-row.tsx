@@ -8,7 +8,7 @@ import { formatCount } from "@/data/derive"
 import { ValueList } from "./value-list"
 
 /**
- * One attribute of many sections, on one line (Figma `429:5360`, design 1):
+ * One attribute of many sections, on one line (design 1):
  * the most common value, how many others there are, and how many sections
  * have it Unknown. A press lists every value with its count. It has no box,
  * since nothing in it can be edited.

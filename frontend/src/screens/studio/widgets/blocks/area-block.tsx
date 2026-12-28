@@ -15,7 +15,7 @@ const H = 120
 /** The horizontal grid lines, as shares of the tallest stack: no axis lines. */
 const GRID = [1 / 3, 2 / 3]
 /**
- * Change over time (Figma `118:123`, shadcn's Area Chart, stacked): one point
+ * Change over time (shadcn's Area Chart, stacked): one point
  * per edition or year, at its real year; one to three series stacked, never
  * drawn over each other; Unknown is the top band in its orange, so the top
  * edge is the whole. Grid lines only, the years small and muted. Pointing

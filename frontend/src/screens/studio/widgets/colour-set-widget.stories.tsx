@@ -4,8 +4,7 @@ import { expect, fn } from "storybook/test"
 import { ColourSetWidget } from "./colour-set-widget"
 
 /**
- * One set in a colour of its own, as a live control in the chat (Figma
- * `121:185`). Invented set.
+ * One set in a colour of its own, as a live control in the chat. Invented set.
  */
 const meta = {
   title: "Studio/Agent/Widgets/ColourASet",

@@ -3,7 +3,7 @@ import { expect } from "storybook/test"
 
 import { CitationLine } from "./citation-line"
 
-/** One citation of a claim, in History (Figma `8:500`). */
+/** One citation of a claim, in History. */
 const meta = {
   title: "Studio/Details/CitationLine",
   component: CitationLine,

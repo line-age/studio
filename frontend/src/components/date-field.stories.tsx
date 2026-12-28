@@ -6,11 +6,11 @@ import { controlled } from "@/test/controlled"
 import { DateField } from "./date-field"
 
 /**
- * A date as exact as its source: a day, a month or a year (Figma DateField,
- * `21:2458`). The calendar opens under it.
+ * A date as exact as its source: a day, a month or a year.
+ * The calendar opens under it.
  */
 const meta = {
-  title: "Inputs/DateField",
+  title: "Forms/DateField",
   component: DateField,
   args: { id: "first-seen", value: "", isMixed: false, onChange: fn() },
   decorators: [

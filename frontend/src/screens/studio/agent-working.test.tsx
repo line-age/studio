@@ -15,11 +15,11 @@ import { StudioScreen } from "./studio-screen"
 import { useCamera, useStudio } from "./studio-store"
 
 /*
- * The Agent's working states in the thread (Figma "Agent: working states",
- * `127:244`; plan 003, C4): one working line, always last, in one of its
- * states; a plan when more than one tool runs; each tool that ended leaves
- * its line; a stopped question offers Go on; a card waiting for a press is
- * counted above the message box. Invented data.
+ * The Agent's working states in the thread (plan
+ * 003, C4): one working line, always last, in one of its states; a plan when
+ * more than one tool runs; each tool that ended leaves its line; a stopped
+ * question offers Go on; a card waiting for a press is counted above the
+ * message box. Invented data.
  */
 
 type Step = {

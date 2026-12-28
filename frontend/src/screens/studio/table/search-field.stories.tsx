@@ -7,7 +7,7 @@ import { SearchField } from "./search-field"
 
 type Args = Parameters<typeof SearchField>[0]
 
-/** The table's search (Figma SearchField, `13:1029`). */
+/** The table's search. */
 const meta = {
   title: "Studio/Table/SearchField",
   component: SearchField,

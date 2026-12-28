@@ -4,7 +4,7 @@ import { sourceFiles } from "./source-files"
 
 /*
  * Every part in src/components/ (ours, shadcn's and the icons) has stories
- * beside it: the page a person looks at beside Figma's library, with its
+ * beside it: the page a person looks at to see what the part is, with its
  * axe check (frontend AGENTS.md, "A new component
  * comes with its tests"). A part added without them fails here.
  */

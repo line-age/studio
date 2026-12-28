@@ -13,7 +13,7 @@ export type PlanStep = {
 }
 
 /**
- * The plan for a question that needs more than one tool (Figma `127:667`):
+ * The plan for a question that needs more than one tool:
  * shown once, then each step ticks off; the running one is in the Agent's
  * purple. When every step is done it folds to "3 steps, done" and opens
  * again on a click.
@@ -109,7 +109,7 @@ const WORD: Record<PlanStep["state"], string> = {
 }
 
 /**
- * A step's mark on the rail (Figma `130:441`): an empty ring waiting, a
+ * A step's mark on the rail: an empty ring waiting, a
  * purple ring with a dot running, a tick done, a cross stopped or failed.
  */
 function StepMark({ state }: { state: PlanStep["state"] }) {

@@ -6,7 +6,7 @@ import type { AgentStatement } from "@/data/agent/answer"
 import { AgentCards, CardQuestion } from "./agent-cards"
 
 /*
- * A fixed line, written by code (redesign Figma, Agent actions board 10: a
+ * A fixed line, written by code (Agent actions board 10: a
  * done line, plain grey, one line and at most one next step).
  * A refusal or something the Agent cannot do yet, a failure, a search that
  * found nothing. A next step that would search again puts words in the box for

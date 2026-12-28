@@ -9,7 +9,7 @@ import { Calendar } from "./calendar"
  * holds still.
  */
 const meta = {
-  title: "Inputs/Calendar",
+  title: "Forms/Calendar",
   component: Calendar,
   args: {
     weekStartsOn: 1,

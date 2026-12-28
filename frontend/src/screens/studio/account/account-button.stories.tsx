@@ -3,7 +3,7 @@ import { expect } from "storybook/test"
 
 import { AccountButton } from "./account-button"
 
-/** Who is using Studio, at the right end of the dark top bar (Figma `Avatar`, `4:73`). */
+/** Who is using Studio, at the right end of the dark top bar. */
 const meta = {
   title: "Studio/Top bar/AccountButton",
   component: AccountButton,

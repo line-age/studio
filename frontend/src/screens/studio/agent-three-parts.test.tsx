@@ -10,7 +10,7 @@ import { StudioScreen } from "./studio-screen"
 import { useCamera, useStudio } from "./studio-store"
 
 /*
- * The Agent speaks in three parts (redesign Figma, AgentPanel `10:798`):
+ * The Agent speaks in three parts:
  * the person's message on the right, done lines for what it did, waiting
  * rows for what saves or costs, and one working line while it works, which
  * Esc stops. The header names the chat; New chat asks in a waiting row,

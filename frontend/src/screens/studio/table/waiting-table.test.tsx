@@ -9,10 +9,10 @@ import { StudioScreen } from "../studio-screen"
 import { useCamera, useStudio } from "../studio-store"
 
 /*
- * The table while "Waiting for review" is on (plan 2026-12-18-001, R8a;
- * Figma `224:1508`, frame E), on the invented test network: s-2 has a
- * Diameter of 8 in proposed, and another section waits only on a proposed
- * pipeline, a link, which is not a claim waiting for review.
+ * The table while "Waiting for review" is on (plan 2026-12-18-001, R8a), on the
+ * invented test network: s-2 has a Diameter of 8 in proposed, and another
+ * section waits only on a proposed pipeline, a link, which is not a claim
+ * waiting for review.
  */
 
 vi.mock("@/data/load-network", async (original) => ({

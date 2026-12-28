@@ -122,7 +122,7 @@ class Action(_Strict):
     to the view), by its id or handle: recorded in the thread, so every reader sees the card's state. Nothing is
     written to store; a change was made by Studio, as the person, before this is sent.
     fresh_start: drop the conversation's messages, keep what cite found.
-    way: a next step under an answer (Figma section 34), by its id: the Agent answers with
+    way: a next step under an answer, by its id: the Agent answers with
     the card that acts, a search card or a change card. Nothing is spent or written. Or,
     with no id, a section's fact to search for (`section_id`, `attribute`): the search
     card for it, as a next step to search would bring."""
@@ -150,7 +150,7 @@ NETWORKS = ("gas", "oil", "refined", "electric", "road", "water")
 
 
 class MapView(_Strict):
-    """Where the map is, when the question went with it (Figma `122:291`): the place
+    """Where the map is, when the question went with it: the place
     Mapbox names at its centre and how wide it is, so "here" has a meaning. Sent only
     while its chip is on the question."""
 
@@ -746,8 +746,8 @@ class ViewChange(_Strict):
 
 
 class NextStep(_Strict):
-    """What can be done next about a line of an answer, as a button under it (Figma
-    section 34). A press spends and writes nothing. search and add: the Agent answers
+    """What can be done next about a line of an answer, as a button under it.
+    A press spends and writes nothing. search and add: the Agent answers
     with the search card or the change card, whose own button acts. show: Studio selects
     the section and moves the map to it. set: Studio opens its edit window on the
     attribute, where a person sets it by hand with a source."""
@@ -839,8 +839,8 @@ class Statement(_Strict):
     # For kinds unknown and lead: what can be done next, as buttons under the line.
     way: list[NextStep] = Field(default_factory=list)
     # Its second line, in grey, under the first: for a lead with a next step, why it is a
-    # lead and who decides (Figma section 34); for an edit_offer, what the person does
-    # in the Edit window (section 36, board B).
+    # lead and who decides; for an edit_offer, what the person does
+    # in the Edit window.
     note: str | None = None
 
 
