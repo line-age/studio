@@ -44,6 +44,19 @@ const FIT_OPTIONS = { padding: 96, maxZoom: 11 }
 /** How long after a move a resize redoes it: a panel's slide, and some. */
 const REFIT_WINDOW = 800
 
+const uncovered = (padding: number, covered: Edges) =>
+  covered.left || covered.right
+    ? {
+        padding: {
+          top: padding,
+          bottom: padding,
+          left: padding + covered.left,
+          right: padding + covered.right,
+        },
+        retainPadding: false,
+      }
+    : { padding }
+
 const reducedMotion = () =>
   window.matchMedia("(prefers-reduced-motion: reduce)").matches
 
@@ -100,7 +113,11 @@ export function StudioMap({ token }: { token: string }) {
           [west, south],
           [east, north],
         ],
-        { padding: 64, maxZoom: 12, duration },
+        {
+          ...uncovered(64, coveredRef.current),
+          maxZoom: 12,
+          duration,
+        },
         { quiet: true }
       )
     } else {
@@ -168,17 +185,11 @@ export function StudioMap({ token }: { token: string }) {
         if (Math.abs(x) > 0.5 || Math.abs(y) > 0.5)
           map.panBy([x, y], { duration: 200 }, { quiet: true })
       } else if (last && performance.now() - last.at < REFIT_WINDOW) {
-        const { padding, maxZoom } = FIT_OPTIONS
         map.fitBounds(
           cornersOf(last.bounds),
           {
-            maxZoom,
-            padding: {
-              top: padding,
-              bottom: padding,
-              left: padding + covered.left,
-              right: padding + covered.right,
-            },
+            ...FIT_OPTIONS,
+            ...uncovered(FIT_OPTIONS.padding, covered),
             duration: 500,
           },
           { quiet: !last.follow }
@@ -187,7 +198,21 @@ export function StudioMap({ token }: { token: string }) {
     },
     []
   )
-  useMapStage({ boxRef, stageRef, mapRef, onResize, onSlide })
+  const redoesMove = useCallback(
+    () =>
+      [lastClick.current, lastFit.current].some(
+        (move) => move !== null && performance.now() - move.at < REFIT_WINDOW
+      ),
+    []
+  )
+  const coveredRef = useMapStage({
+    boxRef,
+    stageRef,
+    mapRef,
+    redoesMove,
+    onResize,
+    onSlide,
+  })
 
   const colouring = useChatColouring()
   const lines = useSectionLines(colors, colouring)
@@ -232,13 +257,14 @@ export function StudioMap({ token }: { token: string }) {
       {
         ...FIT_OPTIONS,
         // Back to where the map was: the same bounds, not a wider look at them.
-        ...(fit.exact && { padding: 0, maxZoom: 22 }),
+        ...(fit.exact && { maxZoom: 22 }),
+        ...uncovered(fit.exact ? 0 : FIT_OPTIONS.padding, coveredRef.current),
         duration: reducedMotion() ? 0 : 500,
       },
       // Read back in report(): a quiet move does not change the list.
       { quiet: !fit.follow }
     )
-  }, [fit])
+  }, [fit, coveredRef])
 
   // Tells the list what the map shows. A move the app made to show a
   // selection is quiet: zooming to one pipeline must not drop the others

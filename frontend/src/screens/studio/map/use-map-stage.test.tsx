@@ -8,6 +8,7 @@ import { useMapStage } from "./use-map-stage"
 
 let box = { left: 0, right: 0 }
 let boxChanged: () => void = () => {}
+let boxHeight = 100
 let moving = false
 let afterMove: (() => void) | null = null
 let stage: HTMLElement
@@ -44,6 +45,8 @@ const stageEdges = () => ({
 const groundAt = (screenX: number) =>
   map.unproject([screenX - stageEdges().left, 50]).lng
 
+let redoes = false
+const redoesMove = () => redoes
 const onResize = vi.fn()
 const onSlide = vi.fn()
 
@@ -51,7 +54,7 @@ function Stage() {
   const boxRef = useRef<HTMLDivElement>(null)
   const stageRef = useRef<HTMLDivElement>(null)
   const mapRef = useRef({ getMap: () => map } as unknown as MapRef)
-  useMapStage({ boxRef, stageRef, mapRef, onResize, onSlide })
+  useMapStage({ boxRef, stageRef, mapRef, redoesMove, onResize, onSlide })
   return (
     <div ref={boxRef}>
       <div ref={stageRef} data-testid="stage" />
@@ -76,7 +79,9 @@ function slide() {
 
 beforeEach(() => {
   box = { left: 0, right: 1000 }
+  boxHeight = 100
   moving = false
+  redoes = false
   afterMove = null
   map.center = 0
   map.width = 1000
@@ -93,6 +98,9 @@ beforeEach(() => {
   )
   vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockImplementation(
     () => box.right - box.left
+  )
+  vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(
+    () => boxHeight
   )
   vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(
     () => new DOMRect(box.left, 0, box.right - box.left, 100)
@@ -152,8 +160,65 @@ describe("the map's stage", () => {
     await end()
     expect(map.resize).not.toHaveBeenCalled()
     moving = false
-    act(() => afterMove?.())
+    await act(async () => afterMove?.())
     expect(map.resize).toHaveBeenCalledOnce()
     expect(stageEdges()).toEqual({ left: 0, right: 680 })
+  })
+
+  it("does not stop a move of the map when a panel leaves", () => {
+    change({ left: 300, right: 1000 })
+    slide()
+    moving = true
+    map.jumpTo.mockClear()
+    change({ left: 0, right: 1000 })
+    expect(map.width).toBe(1000)
+    expect(map.jumpTo).not.toHaveBeenCalled()
+  })
+
+  it("holds the ground still under a move that is asked for again", () => {
+    change({ left: 300, right: 1000 })
+    const ground = groundAt(600)
+    slide()
+    moving = true
+    redoes = true
+    change({ left: 0, right: 1000 })
+    expect(groundAt(600)).toBeCloseTo(ground)
+  })
+
+  it("waits again when the next move starts as the last one ends", async () => {
+    const end = slide()
+    moving = true
+    change({ left: 0, right: 680 })
+    await end()
+    map.resize.mockClear()
+    await act(async () => {
+      moving = false
+      afterMove?.()
+      moving = true
+    })
+    expect(map.resize).not.toHaveBeenCalled()
+  })
+
+  it("holds the ground still when its box moves and keeps its size", async () => {
+    change({ left: 300, right: 1000 })
+    const ground = groundAt(500)
+    const end = slide()
+    box = { left: 0, right: 700 }
+    await act(async () => {
+      await new Promise((resolve) => requestAnimationFrame(resolve))
+    })
+    expect(groundAt(500)).toBeCloseTo(ground)
+    await end()
+    expect(groundAt(500)).toBeCloseTo(ground)
+  })
+
+  it("takes a new height while a panel slides", () => {
+    slide()
+    change({ left: 300, right: 1000 })
+    map.resize.mockClear()
+    boxHeight = 60
+    act(() => boxChanged())
+    expect(map.resize).toHaveBeenCalledOnce()
+    expect(stageEdges()).toEqual({ left: 0, right: 1000 })
   })
 })

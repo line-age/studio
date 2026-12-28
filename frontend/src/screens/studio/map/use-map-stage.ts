@@ -1,7 +1,7 @@
-import { useEffect, type RefObject } from "react"
+import { useEffect, useRef, type RefObject } from "react"
 import type { MapRef } from "react-map-gl/mapbox"
 
-import { slideEnd } from "../slide"
+import { onSlideStart, slideEnd } from "../slide"
 
 const PLACE_TRIES = 4
 
@@ -11,6 +11,10 @@ export interface Edges {
   left: number
   right: number
 }
+
+const NOTHING: Edges = { left: 0, right: 0 }
+
+const same = (a: Edges, b: Edges) => a.left === b.left && a.right === b.right
 
 const edgesOf = (element: Element): Edges => {
   const { left, right } = element.getBoundingClientRect()
@@ -29,20 +33,24 @@ export function useMapStage({
   boxRef,
   stageRef,
   mapRef,
+  redoesMove,
   onResize,
   onSlide,
 }: {
   boxRef: RefObject<HTMLDivElement | null>
   stageRef: RefObject<HTMLDivElement | null>
   mapRef: RefObject<MapRef | null>
+  redoesMove: () => boolean
   onResize: (map: Map, box: HTMLElement) => void
   onSlide: (map: Map, box: HTMLElement, moved: number, covered: Edges) => void
-}) {
+}): RefObject<Edges> {
+  const coveredRef = useRef(NOTHING)
   useEffect(() => {
     const box = boxRef.current
     const stage = stageRef.current
     if (!box || !stage) return
     let held = edgesOf(box)
+    let seen = { ...held, height: box.offsetHeight }
     let waiting = false
     let gone = false
 
@@ -59,10 +67,16 @@ export function useMapStage({
       stage.style.right = `${-covered.right}px`
       stage.style.setProperty("--map-covered-left", `${covered.left}px`)
       held = next
+      coveredRef.current = covered
       return covered
     }
 
     const resizeInPlace = (map: Map, next: Edges): Edges => {
+      if (map.isMoving() && !redoesMove()) {
+        const covered = lay(next)
+        map.resize()
+        return covered
+      }
       const inner = edgesOf(box)
       const by = scale()
       const middle = (inner.left + inner.right) / 2
@@ -86,18 +100,31 @@ export function useMapStage({
       const map = mapRef.current?.getMap()
       const end = slideEnd()
       if (end) return void end.then(settle)
-      if (map?.isMoving()) return void map.once("moveend", settle)
+      if (map?.isMoving()) {
+        map.once("moveend", () => queueMicrotask(settle))
+        return
+      }
       waiting = false
       const inner = edgesOf(box)
-      if (inner.left === held.left && inner.right === held.right) return
+      if (same(inner, held)) return
       if (!map) return void lay(inner)
       resizeInPlace(map, inner)
       drawNow(map)
     }
 
-    const observer = new ResizeObserver(() => {
+    const follow = () => {
+      if (gone) return
       const map = mapRef.current?.getMap()
       const inner = edgesOf(box)
+      const { height } = seen
+      const placed = same(inner, seen)
+      seen = { ...inner, height: box.offsetHeight }
+      if (map && placed && slideEnd()) {
+        if (height === seen.height) return
+        map.resize()
+        drawNow(map)
+        return
+      }
       if (!map) {
         lay(inner)
         return
@@ -119,11 +146,19 @@ export function useMapStage({
       if (waiting) return
       waiting = true
       settle()
-    })
+    }
+    const observer = new ResizeObserver(follow)
     observer.observe(box)
+    const unlisten = onSlideStart(() =>
+      requestAnimationFrame(() => {
+        if (slideEnd()) follow()
+      })
+    )
     return () => {
       gone = true
       observer.disconnect()
+      unlisten()
     }
-  }, [boxRef, stageRef, mapRef, onResize, onSlide])
+  }, [boxRef, stageRef, mapRef, redoesMove, onResize, onSlide])
+  return coveredRef
 }

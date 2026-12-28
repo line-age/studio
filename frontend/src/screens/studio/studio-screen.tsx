@@ -527,8 +527,10 @@ function Frame({
             aria-hidden={short && tableOpen && tableSlot ? true : undefined}
             inert={short && tableOpen && tableSlot ? true : undefined}
             className={cn(
-              "relative min-h-0 min-w-0 overflow-hidden bg-map-basemap outline-none group-data-sliding/regions:overflow-visible",
-              short && tableOpen && tableSlot ? "h-0" : "flex-1"
+              "relative min-h-0 min-w-0 overflow-hidden bg-map-basemap outline-none",
+              short && tableOpen && tableSlot
+                ? "h-0"
+                : "flex-1 group-data-sliding/regions:overflow-visible"
             )}
           >
             {children}

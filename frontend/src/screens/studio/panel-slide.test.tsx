@@ -7,6 +7,7 @@ import { slideEnd } from "./slide"
 interface Fake {
   element: Element
   from: string
+  to: string
   finish: () => void
   cancel: () => void
 }
@@ -43,7 +44,12 @@ beforeEach(() => {
   vi.stubGlobal("matchMedia", () => ({ matches: reduced }))
   vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(
     function (this: Element) {
-      return new DOMRect(place(this), 0, 0, 0)
+      return new DOMRect(
+        place(this),
+        0,
+        Number(this.getAttribute("data-width") ?? 0),
+        0
+      )
     }
   )
   Element.prototype.animate = function (this: Element, frames: unknown) {
@@ -53,8 +59,14 @@ beforeEach(() => {
       finish = resolve
       cancel = () => reject(new DOMException("", "AbortError"))
     })
-    const [{ transform }] = frames as { transform: string }[]
-    animations.push({ element: this, from: transform, finish, cancel })
+    const [first, last] = frames as { transform: string }[]
+    animations.push({
+      element: this,
+      from: first.transform,
+      to: last.transform,
+      finish,
+      cancel,
+    })
     return { finished, cancel } as unknown as Animation
   }
 })
@@ -109,5 +121,36 @@ describe("PanelSlide", () => {
     rerender(row(true))
     expect(animations).toEqual([])
     expect(sliding()).toBe(false)
+  })
+
+  it("keeps the table's old width until the panel covers it, its buttons in view", async () => {
+    const withTable = (open: boolean) => (
+      <PanelSlide
+        shown={{ agent: false, list: false, right: open }}
+        busy={false}
+      >
+        <div
+          data-glide="hold"
+          data-testid="table"
+          data-left={0}
+          data-width={open ? 700 : 1000}
+        >
+          <div
+            data-glide="end"
+            data-testid="buttons"
+            data-left={open ? 600 : 900}
+          />
+        </div>
+      </PanelSlide>
+    )
+    const { rerender } = render(withTable(false))
+    rerender(withTable(true))
+    const table = screen.getByTestId("table")
+    expect(table.style.marginRight).toBe("-300px")
+    expect(animations.map((a) => [a.from, a.to])).toEqual([
+      ["translateX(0px)", "translateX(-300px)"],
+    ])
+    await finish(animations)
+    expect(table.style.marginRight).toBe("")
   })
 })

@@ -248,7 +248,7 @@ one action is a small outlined button. When to show one is in `components/toast.
 - A side panel slides in and out over 200 ms (`panel-slide.tsx`). The layout takes its
   new shape at once and everything marked `data-glide` travels from where it was by a
   transform: the panels, both ends of the map bar, the map's controls and the table. A
-  new control on the map or in its bar gets `data-glide`; without it, it jumps. Never
+  new control on the map or in its bar gets `data-glide`; without it, it jumps. What a panel narrows takes `data-glide="hold"` (it keeps its old width until the panel covers it), and what sits at its right end `data-glide="end"`. Never
   animate a width here: it lays the page out and draws the map on every frame. The
   ground stays where it is while a panel covers or uncovers it, and pressing again
   turns the slide back from where it stands.
