@@ -95,13 +95,13 @@ same pull request; do not add a second line that overrules it.
   (the owner, 2026-12-26; `details/reading-head.tsx`). A pipeline's count and
   length head its sections' group ("All 7 sections", "199 mi").
 - Details is ruled groups that fold (the owner, 2026-12-26): Attributes,
-  then Worked out for a section, Style and All n sections for a pipeline; a folded one
+  then Links (when it has any) for a section, Style and All n sections for a pipeline; a folded one
   can say a figure. Rows are 24 high, 28 apart; the left list's rows are 28 high.
 - A section's or a pipeline's value is a box. A darker one edits in its row on a press,
   with Save and Cancel under it, and its source word opens the claims. A lighter one is
   read from somewhere else: a press opens its claims, and only a section's Name, Owner
   and Operator say why they do not edit ("Owner is set on the pipeline", with a link to
-  it). Traced by, Length and State have no claims and open nothing. A section's fact
+  it). Traced by has no claims and opens nothing. Length and State are not in a section's Details (the owner, 2026-12-27, until it is settled where worked-out values come from); the table has them. A section's fact
   edits when store takes it (`writableOnStore`): in Details on the sample too, in the
   table on store's data only. A pipeline's fact edits when its value is typed words or a
   quantity (`notTypedWords`).
@@ -125,6 +125,13 @@ same pull request; do not add a second line that overrules it.
   stand in the heading. There is no "Unknown" group and no "Mixed".
 - Which pipeline a section is in is changed in Details' Pipeline row, and several sections
   in Details' set view.
+- A section with links has a Links group under Attributes (the owner, 2026-12-27; `details/section-links.tsx`), one row each: a link to another section,
+  which goes to it; a line traced as gone, called by the map that first leaves it out
+  ("Line gone by 1955"). Each says "confirmed" or "proposed". A proposed end opens to
+  its two maps, who proposed it and its score, with Confirm and Reject
+  (`details/end-decide.tsx`, `decide-end`); confirmed, it stays as a row and has no way
+  back. A proposed cut opens with its reason and no buttons: store cannot cut where the
+  proposal says.
 - Style holds a pipeline's colour (seven offered, `PALETTE`, or any other from the +,
   which warns when it is close to a colour that means something,
   `map/reserved-colours.ts`), Show line and Show name. None of the seven is a state
@@ -167,6 +174,10 @@ same pull request; do not add a second line that overrules it.
   Geometry show and do not edit (`notTypedWords`). Build date has no
   claim of its own: where a year is typed for it, it is saved as status "operational"
   from that year (`src/data/store/write-edits.ts`).
+- Each row starts with Zoom to, an icon button in a column of its own after the row's
+  number (the owner, 2026-12-27): it moves the map to that section and changes neither
+  the selection nor what Details reads. The waiting table has none
+  (`table/lead-columns.ts`).
 - It brings the section clicked last into view, unfolding its group.
 - Only the rows in view are drawn, 12 either side (`table/table-body.tsx`,
   `@tanstack/react-virtual`); empty rows stand in for the rest. What it lists is

@@ -412,15 +412,11 @@ describe("moving points", () => {
     expect(drawn("edit-line")[0][1]).toEqual([2, 10.5])
   })
 
-  it("shows the points and the length in Details as they change", async () => {
+  it("shows the points in Details as they change", async () => {
     await edit()
-    const length = () =>
-      screen.getByText("Length").parentElement?.textContent ?? ""
-    const before = length()
     expect(screen.getByText("3 points, traced")).toBeVisible()
     drag("Add a point between 2 and 3", [3, 10], [3, 11])
     expect(screen.getByText("4 points, traced")).toBeVisible()
-    expect(length()).not.toBe(before)
   })
 
   it("moves what is joined at the point, and says what stays", async () => {

@@ -130,7 +130,7 @@ function Layers({
           layout={ROUND}
           paint={{
             "line-color": colors.selected,
-            "line-width": LINE_WIDTH.edited,
+            "line-width": LINE_WIDTH.selected,
           }}
         />
       </Source>

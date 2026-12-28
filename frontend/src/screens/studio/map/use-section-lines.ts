@@ -9,21 +9,19 @@ import type { MapColors } from "./map-colors"
 import { usePipelineStyles } from "./pipeline-style"
 import {
   sectionFeatures,
-  selectedFeatures,
   type LineLook,
   type SectionFeature,
 } from "./section-features"
 
 /**
- * Every section's line as the map draws it now, and the selected ones. The
- * same lists until one of them changes: a new one makes Mapbox rebuild every
- * line.
+ * Every section's line as the map draws it now. The same list until one of
+ * them changes: a new one makes Mapbox rebuild every line.
  */
 export function useSectionLines(
   colors: MapColors,
   /** The chat's colours, while they are on. */
   colouring: Colouring | null
-): { lines: SectionFeature[]; selected: SectionFeature[] } {
+): SectionFeature[] {
   const { network, everySection, shows } = useStudioData()
   const criteria = useCriteria()
 
@@ -54,22 +52,9 @@ export function useSectionLines(
   // Every section that passes the filters: what the left list chose at full
   // strength, the rest faint. A hidden pipeline is not drawn; it stays listed.
   const hidden = useStudio((s) => s.hiddenPipelines)
-  const lines = useMemo(
+  return useMemo(
     () =>
       sectionFeatures({ every: everySection, shows, criteria, hidden, look }),
     [everySection, shows, criteria, hidden, look]
   )
-  const selection = useStudio((s) => s.selection)
-  const { rule } = criteria
-  const selected = useMemo(
-    () =>
-      selectedFeatures({
-        every: everySection,
-        selected: new Set(selection),
-        rule,
-        look,
-      }),
-    [everySection, selection, rule, look]
-  )
-  return { lines, selected }
 }

@@ -51,6 +51,7 @@ a check, like the colour, shadow and italic one.
 | A part any screen can use      | `src/components/<name>.tsx`, one per file             | Stories titled the same way: `Forms/<Name>`; JSDoc saying what it is for    |
 | An icon                        | `src/components/icons/icon.tsx`, drawn on its 18 grid | The icon stories                                                            |
 | A part only one screen uses    | `src/screens/<screen>/<area>/`                        | Stories titled `Studio/<Area>/<Name>` when it takes props; else an RTL test |
+| A whole screen, to look at     | `src/screens/<screen>/<screen>-screen.stories.tsx`    | One story per state a person reaches first, on the sample                   |
 | A screen's behaviour with data | `src/screens/<screen>/*.test.tsx`                     | React Testing Library on the sample                                         |
 | A flow across panels           | `e2e/`                                                | Playwright, on the built app and the sample                                 |
 | A new token                    | `tokens/tokens.json`, then `pnpm tokens:build`        | Never by hand in `src/styles/tokens.css`                                    |
@@ -58,7 +59,7 @@ a check, like the colour, shadow and italic one.
 
 The Storybook sidebar has two kinds of group. A shared part is grouped by what it does:
 Foundations, Buttons, Forms, Menus and pop-ups, Labels, Feedback, Layout. A part one
-screen owns is grouped by where it sits: Sign in, or Studio and then Top bar, List, Map,
+screen owns is grouped by where it sits: Sign in, or Studio and then Screen, Top bar, List, Map,
 Table, Details, Agent, Help. One component is one entry, and its kinds and states are the
 stories under it; "All buttons" shows every kind of button side by side. A part no screen
 uses is deleted with its stories; the few kept for a screen to come are named, each with
