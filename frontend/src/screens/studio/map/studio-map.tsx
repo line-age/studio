@@ -1,6 +1,6 @@
 import "mapbox-gl/dist/mapbox-gl.css"
 
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import MapGL, { type MapMouseEvent, type MapRef } from "react-map-gl/mapbox"
 
 import { unionBounds, type Bounds } from "@/data/derive"
@@ -39,6 +39,7 @@ import { useEditableSection } from "./traced-map"
 import { useGeometryEdit, type GeometryEditActions } from "./use-geometry-edit"
 import { useLasso } from "./use-lasso"
 import { useMapKeys } from "./use-map-keys"
+import { useMapStage, type Edges } from "./use-map-stage"
 import { useMeasure } from "./use-measure"
 import { usePickForAgent } from "./use-pick-for-agent"
 import { useSectionLines } from "./use-section-lines"
@@ -50,12 +51,35 @@ const FIT_OPTIONS = { padding: 96, maxZoom: 11 }
 /** How long after a move a resize redoes it: a panel's slide, and some. */
 const REFIT_WINDOW = 800
 
+const uncovered = (padding: number, covered: Edges) =>
+  covered.left || covered.right
+    ? {
+        padding: {
+          top: padding,
+          bottom: padding,
+          left: padding + covered.left,
+          right: padding + covered.right,
+        },
+        retainPadding: false,
+      }
+    : { padding }
+
 const reducedMotion = () =>
   window.matchMedia("(prefers-reduced-motion: reduce)").matches
 
 /** What one pixel covers on the ground: Mapbox's 512 pixel tiles. */
 const metresPerPixel = (zoom: number, latitude: number) =>
   (40075016.686 * Math.cos((latitude * Math.PI) / 180)) / (512 * 2 ** zoom)
+
+type Map = ReturnType<MapRef["getMap"]>
+
+const cornersOf = ([west, south, east, north]: Bounds): [
+  [number, number],
+  [number, number],
+] => [
+  [west, south],
+  [east, north],
+]
 
 function toBounds(map: MapRef): Bounds | null {
   const b = map.getBounds()
@@ -96,7 +120,11 @@ export function StudioMap({ token }: { token: string }) {
           [west, south],
           [east, north],
         ],
-        { padding: 64, maxZoom: 12, duration },
+        {
+          ...uncovered(64, coveredRef.current),
+          maxZoom: 12,
+          duration,
+        },
         { quiet: true }
       )
     } else {
@@ -112,6 +140,7 @@ export function StudioMap({ token }: { token: string }) {
   const setCamera = useCamera((s) => s.setCamera)
 
   const boxRef = useRef<HTMLDivElement>(null)
+  const stageRef = useRef<HTMLDivElement>(null)
   /** The last move asked for, so a resize right after can redo it. */
   const lastFit = useRef<{
     bounds: Bounds
@@ -125,56 +154,72 @@ export function StudioMap({ token }: { token: string }) {
   } | null>(null)
   const colors = useMemo(() => readMapColors(), [])
 
-  // The side panels slide open and shut, so the map's box changes size on
-  // every frame of the slide. Changing a canvas's size clears it, and Mapbox
-  // draws again only on the next frame, which shows as flicker. So Mapbox's
-  // own resize tracking is off (trackResize) and this does it: resize, then
-  // draw at once, inside the same frame.
-  useEffect(() => {
-    const box = boxRef.current
-    if (!box) return
-    const observer = new ResizeObserver(() => {
-      const map = mapRef.current?.getMap()
-      if (!map) return
-      map.resize()
-      // Selecting often opens the right panel too: the map was fitted to
-      // its old, wider box and would leave part of the selection outside.
-      // While the panel slides, fit again to the box as it is now.
+  const onResize = useCallback((map: Map, box: HTMLElement) => {
+    const last = lastFit.current
+    const click = lastClick.current
+    if (click && performance.now() - click.at < REFIT_WINDOW) {
+      const now = map.project(click.place)
+      map.panBy(
+        [
+          ...keepInView([now.x, now.y], click.point, {
+            width: box.clientWidth,
+            height: box.clientHeight,
+          }),
+        ],
+        { duration: 0 },
+        { quiet: true }
+      )
+    } else if (last && performance.now() - last.at < REFIT_WINDOW) {
+      map.fitBounds(
+        cornersOf(last.bounds),
+        { ...FIT_OPTIONS, duration: 0 },
+        { quiet: !last.follow }
+      )
+    }
+  }, [])
+
+  const onSlide = useCallback(
+    (map: Map, box: HTMLElement, moved: number, covered: Edges) => {
       const last = lastFit.current
       const click = lastClick.current
       if (click && performance.now() - click.at < REFIT_WINDOW) {
         const now = map.project(click.place)
-        map.panBy(
-          [
-            ...keepInView([now.x, now.y], click.point, {
-              width: box.clientWidth,
-              height: box.clientHeight,
-            }),
-          ],
-          { duration: 0 },
-          { quiet: true }
+        const [x, y] = keepInView(
+          [now.x - covered.left, now.y],
+          [click.point[0] + moved, click.point[1]],
+          { width: box.clientWidth, height: box.clientHeight }
         )
+        if (Math.abs(x) > 0.5 || Math.abs(y) > 0.5)
+          map.panBy([x, y], { duration: 200 }, { quiet: true })
       } else if (last && performance.now() - last.at < REFIT_WINDOW) {
-        const [west, south, east, north] = last.bounds
         map.fitBounds(
-          [
-            [west, south],
-            [east, north],
-          ],
-          { ...FIT_OPTIONS, duration: 0 },
+          cornersOf(last.bounds),
+          {
+            ...FIT_OPTIONS,
+            ...uncovered(FIT_OPTIONS.padding, covered),
+            duration: 500,
+          },
           { quiet: !last.follow }
         )
       }
-      // Not in Mapbox's public API; without it the map falls back to
-      // drawing a frame late, which is only the flicker again.
-      // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- a private method, checked before it is called
-      const drawNow = (map as unknown as { _render?: (now: number) => void })
-        ._render
-      if (typeof drawNow === "function") drawNow.call(map, performance.now())
-    })
-    observer.observe(box)
-    return () => observer.disconnect()
-  }, [])
+    },
+    []
+  )
+  const redoesMove = useCallback(
+    () =>
+      [lastClick.current, lastFit.current].some(
+        (move) => move !== null && performance.now() - move.at < REFIT_WINDOW
+      ),
+    []
+  )
+  const coveredRef = useMapStage({
+    boxRef,
+    stageRef,
+    mapRef,
+    redoesMove,
+    onResize,
+    onSlide,
+  })
 
   const colouring = useChatColouring()
   const lines = useSectionLines(colors, colouring)
@@ -219,13 +264,14 @@ export function StudioMap({ token }: { token: string }) {
       {
         ...FIT_OPTIONS,
         // Back to where the map was: the same bounds, not a wider look at them.
-        ...(fit.exact && { padding: 0, maxZoom: 22 }),
+        ...(fit.exact && { maxZoom: 22 }),
+        ...uncovered(fit.exact ? 0 : FIT_OPTIONS.padding, coveredRef.current),
         duration: reducedMotion() ? 0 : 500,
       },
       // Read back in report(): a quiet move does not change the list.
       { quiet: !fit.follow }
     )
-  }, [fit])
+  }, [fit, coveredRef])
 
   // Tells the list what the map shows. A move the app made to show a
   // selection is quiet: zooming to one pipeline must not drop the others
@@ -339,8 +385,9 @@ export function StudioMap({ token }: { token: string }) {
     <div ref={boxRef} className="@container/map absolute inset-0">
       {/* No right-click menu: a section's changes are in Details. */}
       <div
+        ref={stageRef}
         className={cn(
-          "absolute inset-0",
+          "absolute inset-0 [&_.mapboxgl-ctrl-bottom-left]:left-(--map-covered-left)",
           mouseFocus && "[&_.mapboxgl-canvas]:outline-none"
         )}
         onPointerDown={() => setMouseFocus(true)}
@@ -456,6 +503,7 @@ export function StudioMap({ token }: { token: string }) {
           right (the owner, 2026-12-13); what a tile opens stands to its
           left, so nothing in the column moves. */}
       <div
+        data-glide
         className={cn(
           MAP_GAP,
           "pointer-events-none absolute top-3 right-3 flex flex-col items-end *:pointer-events-auto"
@@ -511,14 +559,20 @@ export function StudioMap({ token }: { token: string }) {
         </div>
         {/* One area of the Help tour. */}
         <div data-tour="layers">
-          <MapKey colours={colouring?.legend} />
+          <MapKey
+            colours={colouring?.legend}
+            onRemoveColours={() => useStudio.setState({ chatColour: null })}
+          />
         </div>
       </div>
 
       {/* The credits line along the foot: Mapbox's logo (bottom left, drawn
           by Mapbox), the scale beside it, the attribution at the right. */}
       {zoom !== null && center !== null && (
-        <div className="pointer-events-none absolute bottom-20.5 left-3 @xl/map:bottom-9 @3xl/map:bottom-2 @3xl/map:left-27">
+        <div
+          data-glide
+          className="pointer-events-none absolute bottom-20.5 left-3 @xl/map:bottom-9 @3xl/map:bottom-2 @3xl/map:left-27"
+        >
           <ScaleBar
             metresPerPixel={metresPerPixel(zoom, center[1])}
             unit={lengthUnit}
@@ -526,7 +580,7 @@ export function StudioMap({ token }: { token: string }) {
         </div>
       )}
 
-      <div className="absolute right-3 bottom-9">
+      <div data-glide className="absolute right-3 bottom-9">
         <ZoomControl
           level={zoom}
           onZoomIn={() => mapRef.current?.zoomIn()}
@@ -535,7 +589,7 @@ export function StudioMap({ token }: { token: string }) {
       </div>
 
       <div className="pointer-events-none absolute inset-x-3 bottom-9 flex justify-center @xl/map:bottom-3">
-        <div data-tour="tools" className="pointer-events-auto">
+        <div data-tour="tools" data-glide className="pointer-events-auto">
           {geometryEdit.on ? (
             <EditBar actions={geometryEdit} />
           ) : (
@@ -548,7 +602,7 @@ export function StudioMap({ token }: { token: string }) {
         </div>
       </div>
 
-      <div className="absolute right-1 bottom-1">
+      <div data-glide className="absolute right-1 bottom-1">
         <MapAttribution />
       </div>
     </div>

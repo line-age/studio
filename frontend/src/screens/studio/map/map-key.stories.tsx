@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
-import { expect, waitFor } from "storybook/test"
+import { expect, fn, waitFor } from "storybook/test"
 
 import { MapKey } from "./map-key"
 
@@ -63,7 +63,7 @@ export const LinesOnly: Story = {
 
 /**
  * The chat coloured the map by a fact: its colours follow the key, each a
- * filled circle, Unknown last in its own orange.
+ * filled circle, Unknown last in its own orange. The × takes them off the map.
  */
 export const WithChatColours: Story = {
   args: {
@@ -73,12 +73,17 @@ export const WithChatColours: Story = {
       { label: "2 others", count: 3, colour: "muted" },
       { label: "Unknown", count: 7, colour: "unknown" },
     ],
+    onRemoveColours: fn(),
   },
-  play: async ({ canvas }) => {
+  play: async ({ args, canvas, userEvent }) => {
     const colours = canvas.getByRole("region", {
       name: "Colours from the chat",
     })
     await expect(colours).toHaveTextContent("Alder Gas Co.12")
     await expect(colours).toHaveTextContent("Unknown7")
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Remove the colours from the chat" })
+    )
+    await expect(args.onRemoveColours).toHaveBeenCalled()
   },
 }

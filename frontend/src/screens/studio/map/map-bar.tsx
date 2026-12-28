@@ -58,106 +58,113 @@ export function MapBar({
       aria-label="Map bar"
       className="flex h-9 shrink-0 items-center gap-1.5 border-b bg-background px-1.5"
     >
-      <IconButton
-        label="List"
-        on={list.on}
-        onClick={list.onToggle}
-        className="size-6"
-      >
-        <Icon name="panel-left" className="size-4" />
-      </IconButton>
-      <nav aria-label="Trail" className="flex min-w-0 flex-1">
-        <ol className="flex min-w-0 items-center gap-1.5">
-          <li className="shrink-0">
-            {trail.length > 0 && onRoot ? (
-              <button
-                type="button"
-                onClick={onRoot}
-                className="rounded-sm type-label text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-              >
-                {network}
-              </button>
-            ) : (
-              <span
-                aria-current={trail.length === 0 ? "page" : undefined}
-                className="type-label text-muted-foreground"
-              >
-                {network}
-              </span>
-            )}
-          </li>
-          {trail.map((crumb, i) => {
-            const last = i === trail.length - 1
-            return (
-              <Fragment key={i}>
+      <div data-glide className="flex min-w-0 flex-1 items-center gap-1.5">
+        <IconButton
+          label="List"
+          on={list.on}
+          onClick={list.onToggle}
+          className="size-6"
+        >
+          <Icon name="panel-left" className="size-4" />
+        </IconButton>
+        <nav aria-label="Trail" className="flex min-w-0 flex-1">
+          <ol className="flex min-w-0 items-center gap-1.5">
+            <li className="shrink-0">
+              {trail.length > 0 && onRoot ? (
+                <button
+                  type="button"
+                  onClick={onRoot}
+                  className="rounded-sm type-label text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                >
+                  {network}
+                </button>
+              ) : (
+                <span
+                  aria-current={trail.length === 0 ? "page" : undefined}
+                  className="type-label text-muted-foreground"
+                >
+                  {network}
+                </span>
+              )}
+            </li>
+            {trail.map((crumb, i) => {
+              const last = i === trail.length - 1
+              return (
+                <Fragment key={i}>
+                  <li
+                    aria-hidden="true"
+                    className="shrink-0 text-muted-foreground"
+                  >
+                    <Icon name="chevron-right" className="size-3" />
+                  </li>
+                  <li className="min-w-0">
+                    {last || !crumb.onClick ? (
+                      <span
+                        aria-current={last ? "page" : undefined}
+                        className="block truncate type-label-strong text-strong-foreground"
+                      >
+                        {crumb.label}
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={crumb.onClick}
+                        className="block max-w-full truncate rounded-sm type-label text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                      >
+                        {crumb.label}
+                      </button>
+                    )}
+                  </li>
+                </Fragment>
+              )
+            })}
+            {trailPending && (
+              <>
                 <li
                   aria-hidden="true"
                   className="shrink-0 text-muted-foreground"
                 >
                   <Icon name="chevron-right" className="size-3" />
                 </li>
-                <li className="min-w-0">
-                  {last || !crumb.onClick ? (
-                    <span
-                      aria-current={last ? "page" : undefined}
-                      className="block truncate type-label-strong text-strong-foreground"
-                    >
-                      {crumb.label}
-                    </span>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={crumb.onClick}
-                      className="block max-w-full truncate rounded-sm type-label text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-                    >
-                      {crumb.label}
-                    </button>
-                  )}
+                <li aria-hidden="true" className="flex">
+                  <Skeleton className="h-3 w-32" />
                 </li>
-              </Fragment>
-            )
-          })}
-          {trailPending && (
-            <>
-              <li aria-hidden="true" className="shrink-0 text-muted-foreground">
-                <Icon name="chevron-right" className="size-3" />
-              </li>
-              <li aria-hidden="true" className="flex">
-                <Skeleton className="h-3 w-32" />
-              </li>
-            </>
-          )}
-        </ol>
-      </nav>
-      {filters > 0 && (
-        // On, as the table bar's Filter is while a filter is set: blue,
-        // with the filter icon.
-        <Button
-          variant="ghost"
-          size="xs"
-          onClick={onFilter}
-          className="text-primary hover:text-primary"
+              </>
+            )}
+          </ol>
+        </nav>
+      </div>
+      <div data-glide className="flex shrink-0 items-center gap-1.5">
+        {filters > 0 && (
+          // On, as the table bar's Filter is while a filter is set: blue,
+          // with the filter icon.
+          <Button
+            variant="ghost"
+            size="xs"
+            onClick={onFilter}
+            className="text-primary hover:text-primary"
+          >
+            <Icon name="filter" />
+            Filter · {filters}
+          </Button>
+        )}
+        <IconButton
+          label="Table"
+          on={table.on}
+          onClick={table.onToggle}
+          className="size-6"
         >
-          <Icon name="filter" />
-          Filter · {filters}
-        </Button>
-      )}
-      <IconButton
-        label="Table"
-        on={table.on}
-        onClick={table.onToggle}
-        className="size-6"
-      >
-        <Icon name="rows" className="size-4" />
-      </IconButton>
-      <IconButton
-        label="Details"
-        on={right.on}
-        onClick={right.onToggle}
-        className="size-6"
-      >
-        <Icon name="panel-right" className="size-4" />
-      </IconButton>
+          <Icon name="rows" className="size-4" />
+        </IconButton>
+        <IconButton
+          label="Details"
+          on={right.on}
+          onClick={right.onToggle}
+          className="size-6"
+        >
+          <Icon name="panel-right" className="size-4" />
+        </IconButton>
+      </div>
     </div>
   )
 }

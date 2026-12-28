@@ -5,7 +5,6 @@ import {
   useMemo,
   useRef,
   useState,
-  useSyncExternalStore,
   type ReactNode,
 } from "react"
 
@@ -38,7 +37,7 @@ import { useAgentActivity } from "./agent-activity"
 import { HelpDialog } from "./help/help-dialog"
 import { useHelp } from "./help/help-store"
 import { Tour } from "./help/tour"
-import { RegionsContext, useRegions, type Region } from "./left-panel-context"
+import { useRegions } from "./left-panel-context"
 import { MapArea } from "./map/map-area"
 import { preloadMap } from "./map/map-code"
 import { MapBar, type Crumb } from "./map/map-bar"
@@ -59,6 +58,8 @@ import { placeWords } from "./details/reading-head"
 import { factOf, quantitiesOf } from "@/data/fact-catalogue"
 import { networkKey, wordsOf } from "@/data/network-words"
 import { requiredFor } from "@/data/status"
+import { PanelSlide } from "./panel-slide"
+import { RegionsProvider } from "./regions-provider"
 import { SidePanel } from "./side-panel"
 import { StudioDataProvider, useStudioData } from "./studio-data"
 import { ALL_SECTIONS, useCamera, useStudio } from "./studio-store"
@@ -76,7 +77,13 @@ import {
   writeView,
   type UrlView,
 } from "./url-state"
+import { token, useWindow } from "./window-size"
 import { useWords, WordsContext } from "./words-context"
+
+/** The least the map keeps above the table. */
+const MAP_MIN_HEIGHT = 240
+
+const REGIONS = ["agent", "list", "right"] as const
 
 /**
  * The first read, started once however often React runs the initialiser
@@ -134,14 +141,13 @@ export function StudioLoading() {
     return view
   })
   const networkKey = useStudio((s) => s.networkKey)
-  const regions = useRegionState()
   // The top bar names the network as it will; nothing to switch to yet.
   const networks = useMemo<NetworkSwitch>(
     () => ({ current: networkKey, offered: [], switchTo: () => undefined }),
     [networkKey]
   )
   return (
-    <RegionsContext value={regions}>
+    <RegionsProvider>
       <NetworkSwitchContext value={networks}>
         <WordsContext value={wordsOf({ network: networkKey })}>
           <div className="relative flex h-window flex-col overflow-hidden">
@@ -150,7 +156,7 @@ export function StudioLoading() {
           </div>
         </WordsContext>
       </NetworkSwitchContext>
-    </RegionsContext>
+    </RegionsProvider>
   )
 }
 
@@ -276,7 +282,6 @@ export function StudioScreen() {
     }),
     [networkKey, offered]
   )
-  const regions = useRegionState()
   useEffect(() => {
     let current = true
     const done = () => {
@@ -289,7 +294,7 @@ export function StudioScreen() {
   }, [network])
 
   return (
-    <RegionsContext value={regions}>
+    <RegionsProvider>
       <NetworkSwitchContext value={networkSwitch}>
         {/* While a network loads, or could not be, the frame still speaks its words. */}
         <WordsContext value={wordsOf({ network: networkKey })}>
@@ -313,117 +318,15 @@ export function StudioScreen() {
                   reload={reload}
                   readAgain={readAgain}
                 >
-                  <Loaded linked={linked} />
+                  <Loaded linked={linked} regions={panes()} />
                 </StudioDataProvider>
               </Suspense>
             </ErrorBoundary>
           </div>
         </WordsContext>
       </NetworkSwitchContext>
-    </RegionsContext>
+    </RegionsProvider>
   )
-}
-
-/** The least the map keeps beside the side regions, and above the table. */
-const MAP_MIN_WIDTH = 400
-const MAP_MIN_HEIGHT = 240
-
-const REGIONS = ["agent", "list", "right"] as const
-const WIDTH_TOKEN: Record<Region, string> = {
-  agent: "--layout-agent",
-  list: "--layout-panel-left",
-  right: "--layout-panel-right",
-}
-
-const token = (name: string) =>
-  parseFloat(
-    getComputedStyle(document.documentElement).getPropertyValue(name)
-  ) || 0
-
-/** Re-reads `measure` whenever the window changes size. */
-function useWindow<T>(measure: () => T): T {
-  return useSyncExternalStore((changed) => {
-    window.addEventListener("resize", changed)
-    return () => window.removeEventListener("resize", changed)
-  }, measure)
-}
-
-/**
- * The side regions, each opened and closed on its own. When the window has
- * no room for every open one beside a working map, as at 200% zoom (WCAG
- * 1.4.10), only one shows: the one asked for last, or the right panel after
- * a new selection.
- */
-function useRegionState() {
-  // The table and the right panel start closed (the owner, 2026-12-13):
-  // the right panel opens when something is clicked or selected. The Agent
-  // starts closed too (the owner, 2026-12-20): only the list shows.
-  const [open, setOpen] = useState<Record<Region, boolean>>({
-    agent: false,
-    list: true,
-    right: false,
-  })
-  const needed = REGIONS.reduce(
-    (sum, r) => sum + (open[r] ? token(WIDTH_TOKEN[r]) : 0),
-    MAP_MIN_WIDTH
-  )
-  const narrow = useWindow(() => window.innerWidth < needed)
-  const selection = useStudio((s) => s.selection)
-  const clicked = useStudio((s) => s.clicked)
-  const [seen, setSeen] = useState(clicked)
-  const [front, setFront] = useState<{
-    region: Region
-    selection: typeof selection
-    kept: boolean
-  }>({ region: "list", selection, kept: false })
-  let now = front
-  // A click on a section or a pipeline, several lines picked on the map and
-  // the table's first tick open the right panel; the chat changes the
-  // selection and leaves it as it is (the owner, 2026-12-28). It also comes
-  // in front, so on a narrow window it is the one that shows.
-  if (seen !== clicked) {
-    setSeen(clicked)
-    if (clicked && (clicked.opened ?? clicked.kind !== "selection")) {
-      if (!open.right) setOpen({ ...open, right: true })
-      now = { region: "right", selection, kept: false }
-      setFront(now)
-    }
-  }
-  // A new selection brings the right panel in front, unless the list made it.
-  if (now.selection !== selection) {
-    now = {
-      region: now.kept ? now.region : "right",
-      selection,
-      kept: false,
-    }
-    setFront(now)
-  }
-  return useMemo(() => {
-    const ahead = open[now.region]
-      ? now.region
-      : (["right", "list", "agent"] as const).find((r) => open[r])
-    const shown = {
-      agent: open.agent && (!narrow || ahead === "agent"),
-      list: open.list && (!narrow || ahead === "list"),
-      right: open.right && (!narrow || ahead === "right"),
-    }
-    const show = (region: Region) => {
-      setOpen((was) => (was[region] ? was : { ...was, [region]: true }))
-      setFront({ ...now, region, kept: false })
-    }
-    return {
-      open,
-      shown,
-      show,
-      toggle: (region: Region) => {
-        if (shown[region]) setOpen((was) => ({ ...was, [region]: false }))
-        else show(region)
-      },
-      restore: (next: Readonly<Record<Region, boolean>>) =>
-        setOpen({ ...next }),
-      keep: () => setFront({ ...now, region: "list", kept: true }),
-    }
-  }, [open, narrow, now])
 }
 
 /** The screen's frame. Used empty while loading and around a load error. */
@@ -576,11 +479,12 @@ function Frame({
           <Tour />
         </>
       )}
-      <div className="flex min-h-0 flex-1" aria-busy={busy}>
+      <PanelSlide shown={on} busy={busy}>
         <SidePanel
           side="left"
           open={on.agent}
           label="Agent"
+          above
           storageKey="studio.agent-panel-width"
           widthToken="--layout-agent"
           className="bg-sidebar"
@@ -601,7 +505,7 @@ function Frame({
             {list ?? (busy && <ListLoading />)}
           </div>
         </SidePanel>
-        <div className="relative flex min-w-0 flex-1 flex-col">
+        <div className="relative isolate flex min-w-0 flex-1 flex-col">
           <MapBar
             network={w.name}
             trail={trail}
@@ -625,7 +529,9 @@ function Frame({
             inert={short && tableOpen && tableSlot ? true : undefined}
             className={cn(
               "relative min-h-0 min-w-0 overflow-hidden bg-map-basemap outline-none",
-              short && tableOpen && tableSlot ? "h-0" : "flex-1"
+              short && tableOpen && tableSlot
+                ? "h-0"
+                : "flex-1 group-data-sliding/regions:overflow-visible"
             )}
           >
             {children}
@@ -652,7 +558,7 @@ function Frame({
             {right ?? (busy && <DetailsLoading />)}
           </div>
         </SidePanel>
-      </div>
+      </PanelSlide>
     </>
   )
 }
@@ -719,14 +625,37 @@ function useTrail(): { trail: Crumb[]; home: () => void } {
   return { trail: trailOf(), home }
 }
 
-function Loaded({ linked }: { linked: UrlView }) {
+const panes = () => ({
+  agent: (
+    <div data-tour="agent-panel" className="flex min-h-0 flex-1 flex-col">
+      <AgentPanel />
+    </div>
+  ),
+  list: <NetworkList />,
+  right: <DetailsPanel />,
+  table: (
+    <Suspense fallback={<TableLoading />}>
+      <LazySectionTable
+        onClose={() => useStudio.getState().setTableOpen(false)}
+      />
+    </Suspense>
+  ),
+  children: <MapArea />,
+})
+
+function Loaded({
+  linked,
+  regions,
+}: {
+  linked: UrlView
+  regions: ReturnType<typeof panes>
+}) {
   const { network, everySection: summaries } = useStudioData()
   useLinkedView(linked)
   const agentWaiting = summaries.some((s) => s.needsDecision)
   const { trail, home } = useTrail()
   const attributes = useMemo(() => attributeNames(summaries), [summaries])
   const filters = useFilterCount()
-  const setTableOpen = useStudio((s) => s.setTableOpen)
   return (
     <Frame
       networkName={network.name}
@@ -736,21 +665,8 @@ function Loaded({ linked }: { linked: UrlView }) {
       agentWaiting={agentWaiting}
       attributes={attributes}
       filters={filters}
-      agent={
-        <div data-tour="agent-panel" className="flex min-h-0 flex-1 flex-col">
-          <AgentPanel />
-        </div>
-      }
-      list={<NetworkList />}
-      right={<DetailsPanel />}
-      table={
-        <Suspense fallback={<TableLoading />}>
-          <LazySectionTable onClose={() => setTableOpen(false)} />
-        </Suspense>
-      }
-    >
-      <MapArea />
-    </Frame>
+      {...regions}
+    />
   )
 }
 

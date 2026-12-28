@@ -168,96 +168,98 @@ export function SelectionBar({
     // top right (12, then a 30 tile and 12 more): the pill is centred in it
     // and never runs under a tile.
     <div className="pointer-events-none absolute top-3 right-13.5 left-3 flex justify-center">
-      <div
-        role="group"
-        aria-label="Selection"
-        data-tour="ask-agent"
-        className={cn(
-          MAP_SURFACE,
-          MAP_GAP,
-          MAP_BAR_ARRIVE,
-          "pointer-events-auto flex max-w-full min-w-0 items-center p-1 whitespace-nowrap"
-        )}
-      >
-        <DropdownMenu>
-          {/* The ToolBar's tool and chevron as one press: the 30 square with
-            its 18 icon, then the chevron 2 after it. */}
-          <DropdownMenuTrigger
-            render={
-              <IconButton
-                label="Selection menu"
-                onClick={releaseAfterPointer}
-                className="h-7.5! w-auto! gap-0.5 rounded-lg p-0 pr-0.5 text-foreground"
-              />
-            }
-          >
-            <span className="flex size-7.5 items-center justify-center">
-              <Icon name="tool-select" className="size-4.5" />
-            </span>
-            <Icon name="chevron-down" className="size-4" />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent
-            align="start"
-            className="min-w-44"
-            // Closed with the mouse, the focus goes back with no ring, as every
-            // map control gives its focus back; from the keyboard it returns.
-            finalFocus={(closeType) => closeType === "keyboard"}
-          >
-            <DropdownMenuItem onClick={onShowOnMap}>
-              Show on map
-            </DropdownMenuItem>
-            {hidden && (
-              <DropdownMenuItem onClick={hidden.onShow}>
-                {`Show ${formatCount(hidden.count)} hidden`}
-              </DropdownMenuItem>
-            )}
-            {onSelectShown && (
-              <DropdownMenuItem onClick={onSelectShown}>
-                Select only what shows
-              </DropdownMenuItem>
-            )}
-            {onEditGeometry && (
-              <DropdownMenuItem onClick={onEditGeometry}>
-                Edit geometry
-              </DropdownMenuItem>
-            )}
-            <DropdownMenuItem onClick={onClear}>
-              Clear selection
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-        <p role="status" className="min-w-0 truncate px-1.5">
-          {rule ? (
-            <Tooltip>
-              <TooltipTrigger
-                render={
-                  <span
-                    tabIndex={0}
-                    className="rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  />
-                }
-              >
-                {selected}
-                <span className="sr-only">{` ${rule}`}</span>
-              </TooltipTrigger>
-              <TooltipContent className="max-w-80">{rule}</TooltipContent>
-            </Tooltip>
-          ) : (
-            selected
+      <div data-glide className="flex max-w-full min-w-0">
+        <div
+          role="group"
+          aria-label="Selection"
+          data-tour="ask-agent"
+          className={cn(
+            MAP_SURFACE,
+            MAP_GAP,
+            MAP_BAR_ARRIVE,
+            "pointer-events-auto flex max-w-full min-w-0 items-center p-1 whitespace-nowrap"
           )}
-        </p>
-        <Separator
-          orientation="vertical"
-          className="h-7.5! shrink-0 self-center"
-        />
-        <Button
-          aria-label={`Ask the Agent about ${plural(count, "section")}`}
-          onClick={onAsk}
-          className="h-7.5! shrink-0 rounded-lg"
         >
-          <AgentIcon data-icon="inline-start" />
-          Ask
-        </Button>
+          <DropdownMenu>
+            {/* The ToolBar's tool and chevron as one press: the 30 square with
+            its 18 icon, then the chevron 2 after it. */}
+            <DropdownMenuTrigger
+              render={
+                <IconButton
+                  label="Selection menu"
+                  onClick={releaseAfterPointer}
+                  className="h-7.5! w-auto! gap-0.5 rounded-lg p-0 pr-0.5 text-foreground"
+                />
+              }
+            >
+              <span className="flex size-7.5 items-center justify-center">
+                <Icon name="tool-select" className="size-4.5" />
+              </span>
+              <Icon name="chevron-down" className="size-4" />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent
+              align="start"
+              className="min-w-44"
+              // Closed with the mouse, the focus goes back with no ring, as every
+              // map control gives its focus back; from the keyboard it returns.
+              finalFocus={(closeType) => closeType === "keyboard"}
+            >
+              <DropdownMenuItem onClick={onShowOnMap}>
+                Show on map
+              </DropdownMenuItem>
+              {hidden && (
+                <DropdownMenuItem onClick={hidden.onShow}>
+                  {`Show ${formatCount(hidden.count)} hidden`}
+                </DropdownMenuItem>
+              )}
+              {onSelectShown && (
+                <DropdownMenuItem onClick={onSelectShown}>
+                  Select only what shows
+                </DropdownMenuItem>
+              )}
+              {onEditGeometry && (
+                <DropdownMenuItem onClick={onEditGeometry}>
+                  Edit geometry
+                </DropdownMenuItem>
+              )}
+              <DropdownMenuItem onClick={onClear}>
+                Clear selection
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+          <p role="status" className="min-w-0 truncate px-1.5">
+            {rule ? (
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <span
+                      tabIndex={0}
+                      className="rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    />
+                  }
+                >
+                  {selected}
+                  <span className="sr-only">{` ${rule}`}</span>
+                </TooltipTrigger>
+                <TooltipContent className="max-w-80">{rule}</TooltipContent>
+              </Tooltip>
+            ) : (
+              selected
+            )}
+          </p>
+          <Separator
+            orientation="vertical"
+            className="h-7.5! shrink-0 self-center"
+          />
+          <Button
+            aria-label={`Ask the Agent about ${plural(count, "section")}`}
+            onClick={onAsk}
+            className="h-7.5! shrink-0 rounded-lg"
+          >
+            <AgentIcon data-icon="inline-start" />
+            Ask
+          </Button>
+        </div>
       </div>
     </div>
   )

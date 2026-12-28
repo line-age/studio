@@ -42,6 +42,7 @@ export function SidePanel({
   widthToken,
   maxWidth,
   wideWidth,
+  above = false,
   className,
   children,
 }: {
@@ -55,6 +56,7 @@ export function SidePanel({
   maxWidth?: number
   /** The width "wide" means before the person has chosen one. */
   wideWidth?: number
+  above?: boolean
   className?: string
   children?: ReactNode
 }) {
@@ -66,7 +68,6 @@ export function SidePanel({
   )
   // Widths chosen in this visit, by storage key; the browser has the rest.
   const [chosen, setChosen] = useState<Record<string, number | null>>({})
-  const [dragging, setDragging] = useState(false)
 
   const stored =
     storageKey in chosen ? chosen[storageKey] : read(storageKey, min)
@@ -101,14 +102,13 @@ export function SidePanel({
       inert={!open}
       style={{ width: open ? width : 0 }}
       className={cn(
-        "relative shrink-0 overflow-hidden",
-        // No transition while dragging: the edge must follow the pointer.
-        !dragging &&
-          "transition-[width] duration-200 ease-out motion-reduce:transition-none"
+        "relative shrink-0 overflow-hidden group-data-sliding/regions:overflow-visible",
+        above ? "z-20" : "z-10"
       )}
     >
       {/* Fixed width and pinned to the outer edge, so it slides, not squashes. */}
       <div
+        data-glide
         style={{ width }}
         className={cn(
           "absolute inset-y-0 flex flex-col",
@@ -130,7 +130,6 @@ export function SidePanel({
             ? () => value.setWidth(null)
             : value.toggleWide
         }
-        onDraggingChange={setDragging}
       />
     </aside>
   )

@@ -168,14 +168,57 @@ describe("the filter", { timeout: 30_000 }, () => {
     ])
   })
 
-  it("offers every fact a section has, also one no section holds", async () => {
-    const { user } = await openFilter()
+  it("offers the table's columns, in their order, and nothing else", async () => {
+    const { user, table } = await openFilter()
+    const heads = table
+      .getAllByRole("columnheader")
+      .map((head: HTMLElement) => head.textContent ?? "")
+      .filter((text) => text !== "")
     await user.click(screen.getByRole("button", { name: "Add filter" }))
     const facts = within(await screen.findByRole("list", { name: "Facts" }))
-    expect(facts.getByRole("button", { name: /Pipeline/ })).toBeVisible()
-    expect(facts.getByRole("button", { name: /Owner/ })).toBeVisible()
-    // No section of the sample names an operator: offered all the same.
-    expect(facts.getByRole("button", { name: /Operator/ })).toBeVisible()
+      .getAllByRole("button")
+      .map((fact) => fact.textContent ?? "")
+    expect(facts).toHaveLength(heads.length)
+    heads.forEach((head, i) => expect(head.startsWith(facts[i])).toBe(true))
+    for (const gone of ["Length", "State", "Build date", "Traced by"])
+      expect(facts.join()).not.toContain(gone)
+  })
+
+  it("finds sections by words in their name, and does not ask about Unknown", async () => {
+    const { user, table } = await openFilter()
+    await addFact(user, "Add filter", "Section")
+    const row = screen.getByRole("group", { name: "Section filter" })
+    await user.type(
+      within(row).getByRole("textbox", { name: "Section contains" }),
+      "birch"
+    )
+    expect(names(table)).toEqual(["Alder to Birch", "Birch to Cedar"])
+    await user.click(within(row).getByRole("button", { name: "contains" }))
+    expect(
+      (await screen.findAllByRole("menuitem")).map((item) => item.textContent)
+    ).toEqual(["contains"])
+  })
+
+  it("keeps a filter only a link or the Agent sets, named and in its unit", async () => {
+    const { user } = await openFilter()
+    act(() =>
+      useStudio.getState().setRows([
+        {
+          fact: "length",
+          comparison: "at-least",
+          values: [],
+          low: 1,
+          high: null,
+          inAnyGroup: false,
+          from: "person",
+        },
+      ])
+    )
+    const row = await screen.findByRole("group", { name: "Length filter" })
+    expect(within(row).getByText("km")).toBeVisible()
+    await user.click(screen.getByRole("button", { name: "Add filter" }))
+    const facts = within(await screen.findByRole("list", { name: "Facts" }))
+    expect(facts.queryByRole("button", { name: /Length/ })).toBeNull()
   })
 
   it("asks the Agent with words in its box and sends nothing", async () => {

@@ -605,6 +605,19 @@ describe("the chat's colours on the map", () => {
     expect(within(colours).getByText("2")).toBeVisible()
   })
 
+  it("takes the chat's colours and their legend off with the key's ×", async () => {
+    localStorage.setItem("studio.map-key-open", "1")
+    useStudio.setState({ chatColour: { kind: "by", fact: "owner" } })
+    await renderMap()
+    await userEvent.click(
+      screen.getByRole("button", { name: "Remove the colours from the chat" })
+    )
+    expect(useStudio.getState().chatColour).toBeNull()
+    expect(
+      screen.queryByRole("region", { name: "Colours from the chat" })
+    ).toBeNull()
+  })
+
   it("keeps a selected line's chat colour, edged in the selection's blue", async () => {
     useStudio.setState({
       chatColour: {

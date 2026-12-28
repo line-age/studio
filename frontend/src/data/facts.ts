@@ -131,6 +131,13 @@ export function latest<T extends Stated>(claims: readonly T[]): T[] {
 
 const isPoint = (p: Period) => p.start === p.end
 
+/** A status that began and has no end lasts until the next one begins. */
+const inTurn = (key: string, a: Period, b: Period) =>
+  key === "status" &&
+  a.end === Infinity &&
+  b.end === Infinity &&
+  a.start !== b.start
+
 /**
  * Whether two claims hold at the same time. A shared boundary year where one
  * ends and the other starts is a handover, not an overlap; a single year
@@ -181,7 +188,8 @@ export function contradiction<T extends Stated>(
     for (const b of ordered.slice(i + 1)) {
       if (a.value === b.value) continue
       const [pa, pb] = [periodOf(a.valid), periodOf(b.valid)]
-      if (!pa || !pb || overlaps(pa, pb)) return [a, b]
+      if (!pa || !pb || (overlaps(pa, pb) && !inTurn(key, pa, pb)))
+        return [a, b]
     }
   }
   return null

@@ -12,7 +12,7 @@ import {
 } from "@/data/derive"
 
 import { filterState, filtersInForce } from "../filters"
-import { useRegions } from "../left-panel-context"
+import { useRegionActions } from "../left-panel-context"
 import { useCriteria, useStudioData } from "../studio-data"
 import { ALL_SECTIONS, useStudio } from "../studio-store"
 import { useLengthUnit } from "../units/length-unit-store"
@@ -28,7 +28,7 @@ import {
 import { FilterGroup } from "./filter-group"
 import { FilterLine } from "./filter-row"
 import { SetFilterLine } from "./set-filter-line"
-import { useShownSections } from "./use-shown-sections"
+import { useHeldColumns, useShownSections } from "./use-shown-sections"
 
 /*
  * The table's filter, wired to the
@@ -46,7 +46,7 @@ export function FilterBuilder() {
   const setRows = useStudio((s) => s.setRows)
   const chosen = useStudio((s) => s.chosen)
   const choose = useStudio((s) => s.choose)
-  const { show } = useRegions()
+  const { show } = useRegionActions()
   const state = useStudio(useShallow(filterState))
   const setScope = useStudio((s) => s.setScope)
   const takeOff = useStudio((s) => s.takeOff)
@@ -58,11 +58,13 @@ export function FilterBuilder() {
       for (const section of row.sections) seen.set(section.id, section)
     return [...seen.values()]
   }, [scoped])
-  // Every fact a section has is offered, whatever the sections in view hold
-  // (the owner, 2026-12-14): a filter is how a person asks, and one that
-  // leaves every section, or none, says so in its count.
   const lengthUnit = useLengthUnit()
-  const offered = useMemo(() => filterFacts(w, lengthUnit), [w, lengthUnit])
+  const columns = useHeldColumns()
+  const offered = useMemo(
+    () => filterFacts(w, lengthUnit, columns),
+    [w, lengthUnit, columns]
+  )
+  const every = useMemo(() => filterFacts(w, lengthUnit), [w, lengthUnit])
   const tracers = useMemo(() => {
     const names = new Map<string, string>()
     for (const s of inSet)
@@ -91,7 +93,7 @@ export function FilterBuilder() {
     return valueOptions(r.fact, inSet, passing, criteria, labelOf(r.fact))
   }
   const factOfRow = (r: FilterRow): FilterFact =>
-    offered.find((f) => f.key === r.fact) ?? {
+    every.find((f) => f.key === r.fact) ?? {
       key: r.fact,
       label: r.fact,
       type: "text",

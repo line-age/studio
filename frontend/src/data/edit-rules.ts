@@ -69,11 +69,16 @@ type StoreValue =
 
 /**
  * Whether a person can type this attribute's value. A geometry is drawn and
- * a feature is picked, never typed; an enum is chosen from store's words,
- * which Edit has no control for yet.
+ * a feature is picked, never typed; an enum is chosen from store's words
+ * (`wordsFor`).
  */
 export function isTyped(rule: AttributeRule): boolean {
   return rule.value_type === "text" || rule.value_type === "quantity"
+}
+
+/** Store's words for an attribute a person picks a word for; none for any other. */
+export function wordsFor(key: string): readonly string[] {
+  return ruleFor(key)?.enum_values ?? []
 }
 
 /** Whether the rule lets a claim sit on this kind of feature in this network. */

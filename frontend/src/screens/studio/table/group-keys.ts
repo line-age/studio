@@ -4,6 +4,7 @@ import type { NetworkWords } from "@/data/network-words"
 
 import {
   factsFor,
+  type TableColumn,
   groupOfColumn,
   type ColumnContext,
   type Group,
@@ -11,8 +12,7 @@ import {
 
 /*
  * What the table can group sections by: every
- * fact a column shows, from the same catalogue as the columns and the
- * filter, then Proposed pipeline, which no column shows. A section with no
+ * column but the section's own name, from the same list as the filter, then Proposed pipeline, which no column shows. A section with no
  * value is in the Unknown group, always last. "Touches a pipeline" is
  * not offered: nothing in Studio works out which lines touch yet.
  */
@@ -41,11 +41,11 @@ const PROPOSED_PIPELINE: GroupKey = {
   },
 }
 
-/** Every key this network's words offer, in the table's order. */
-function groupKeys(w: NetworkWords): GroupKey[] {
+/** The columns as keys, in their order; every section's name is its own. */
+function groupKeys(columns: readonly TableColumn[]): GroupKey[] {
   return [
-    ...factsFor(w).flatMap((c): GroupKey[] =>
-      c.filter
+    ...columns.flatMap((c): GroupKey[] =>
+      !c.name
         ? [
             {
               key: c.id,
@@ -64,7 +64,7 @@ function groupKeys(w: NetworkWords): GroupKey[] {
 export const groupKeyOf = (key: string | null, w: NetworkWords) =>
   key === null
     ? undefined
-    : groupKeys(w).find((g) => g.key === factKeyIn(key, w))
+    : groupKeys(factsFor(w)).find((g) => g.key === factKeyIn(key, w))
 
 /** A section's group id, Unknown's when it has no value. */
 export const groupIdOf = (
@@ -74,14 +74,15 @@ export const groupIdOf = (
 ) => key.of(s, ctx)?.id ?? UNKNOWN_GROUP
 
 /**
- * Every key with how many groups it makes of `sections`, one that makes a
- * single group too: the list is always the whole list of facts.
+ * The table's columns with how many groups each makes of `sections`, one
+ * that makes a single group too.
  */
 export function groupChoices(
   sections: readonly ListedSection[],
-  ctx: ColumnContext
+  ctx: ColumnContext,
+  columns: readonly TableColumn[]
 ): { key: string; label: string; groups: number }[] {
-  return groupKeys(ctx.words).map((g) => ({
+  return groupKeys(columns).map((g) => ({
     key: g.key,
     label: g.label(ctx.words),
     groups: new Set(sections.map((s) => groupIdOf(g, s, ctx))).size,

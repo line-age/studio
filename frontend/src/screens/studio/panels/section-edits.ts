@@ -6,13 +6,15 @@ import {
 } from "@/data/derive"
 import {
   ensureDetails,
-  useDetailLookup,
+  lookupIn,
+  useDetails,
   type DetailLookup,
 } from "@/data/detail-store"
 import { allowsSeveral, entriesOf } from "@/data/facts"
 import { dataSource } from "@/data/load-network"
 import type { Network, Section } from "@/data/schema"
 import { attributeStoreKey } from "@/data/store/to-network"
+import { wordsFor } from "@/data/edit-rules"
 import { reviewClaim } from "@/data/store/write"
 import {
   correctOnStore,
@@ -20,7 +22,7 @@ import {
   writableOnStore,
 } from "@/data/store/write-edits"
 
-import { useStudioData, useUpdateNetwork } from "../studio-data"
+import { useNetworkData, useUpdateNetwork } from "../studio-data"
 
 /** A value an edit replaced: the old one is kept, tied to the new. */
 interface Replaced {
@@ -38,7 +40,8 @@ interface SaveResult {
 /**
  * The one accepted claim an edit of one section replaces (R28): a fact
  * store allows one of at a time, with exactly one accepted value of the
- * section's own. None for Build date, which is read from the status, for a
+ * section's own. None for Status, where one begins after another and the
+ * earlier stays true, for Build date, which is read from it, for a
  * value read from the pipeline or the section's history, or with two values
  * or none: those edits add, as before.
  */
@@ -48,7 +51,12 @@ export function claimToReplace(
   details: DetailLookup
 ): { id?: string; value: string } | null {
   const key = attributeStoreKey(attribute)
-  if (attribute === BUILD_DATE_ATTRIBUTE || !key || allowsSeveral(key))
+  if (
+    attribute === BUILD_DATE_ATTRIBUTE ||
+    !key ||
+    allowsSeveral(key) ||
+    wordsFor(key).length > 0
+  )
     return null
   const claim = details(section)?.claims.find((c) => c.attribute === attribute)
   if (!claim || claim.fromPipeline) return null
@@ -87,8 +95,7 @@ export function useSaveSectionEdits(): (
   key?: string
 ) => Promise<SaveResult> {
   const updateNetwork = useUpdateNetwork()
-  const { reload, sectionById } = useStudioData()
-  const details = useDetailLookup()
+  const { reload, sectionById } = useNetworkData()
   return async (sectionIds, edits, note, key) => {
     const only =
       sectionIds.length === 1 ? sectionById.get(sectionIds[0]) : undefined
@@ -98,7 +105,7 @@ export function useSaveSectionEdits(): (
     const lookup =
       only && dataSource() === "store"
         ? await ensureDetails([only.id], 5000, true)
-        : details
+        : lookupIn(useDetails.getState())
     const replacing = (edit: SectionEdit) =>
       only && edit.value !== null
         ? claimToReplace(only, edit.attribute, lookup)
@@ -152,6 +159,7 @@ export function useSaveSectionEdits(): (
               sectionId,
               attribute: edit.attribute,
               value: edit.value,
+              ...(edit.valid ? { valid: edit.valid } : {}),
             }))
           ),
         note,

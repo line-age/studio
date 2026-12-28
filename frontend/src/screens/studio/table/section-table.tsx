@@ -34,7 +34,7 @@ import { cn } from "@/lib/utils"
 import { useCriteria, useStudioData } from "../studio-data"
 import { ALL_SECTIONS, useStudio } from "../studio-store"
 import { useWords } from "../words-context"
-import { columnsFor, footerOf, heldBy, originWords } from "./columns"
+import { columnsFor, footerOf, originWords } from "./columns"
 import { ColumnsMenu } from "./columns-menu"
 import { FilterButton } from "./filter-button"
 import { groupChoices, groupIdOf, groupKeyOf } from "./group-keys"
@@ -52,6 +52,7 @@ import {
   useColumnContext,
   useFilterCount,
   useShownSections,
+  useHeldColumns,
 } from "./use-shown-sections"
 
 /*
@@ -83,7 +84,7 @@ function compare(a: unknown, b: unknown): number {
 export function SectionTable({ onClose }: { onClose: () => void }) {
   const w = useWords()
   const ctx = useColumnContext()
-  const { network, everySection } = useStudioData()
+  const { network } = useStudioData()
   const { shown, total } = useShownSections()
   const filterCount = useFilterCount()
   const chosen = useStudio((s) => s.chosen)
@@ -151,14 +152,10 @@ export function SectionTable({ onClose }: { onClose: () => void }) {
       ]),
     [all, ctx, groupKey]
   )
-  const inNetwork = useMemo(
-    () => everySection.flatMap((summary) => summary.sections),
-    [everySection]
-  )
+  const heldColumns = useHeldColumns()
   const held = useMemo(
-    () =>
-      new Set(all.filter((c) => heldBy(c, inNetwork, ctx)).map((c) => c.id)),
-    [all, inNetwork, ctx]
+    () => new Set(heldColumns.map((c) => c.id)),
+    [heldColumns]
   )
   // On Unplaced and on one pipeline the set already says the pipeline.
   const columnVisibility = useMemo(
@@ -173,7 +170,10 @@ export function SectionTable({ onClose }: { onClose: () => void }) {
     [all, chosen, toggled, held]
   )
   const grouping = useMemo(() => (groupKey ? [GROUP_COLUMN] : []), [groupKey])
-  const choices = useMemo(() => groupChoices(shown, ctx), [shown, ctx])
+  const choices = useMemo(
+    () => groupChoices(shown, ctx, heldColumns),
+    [shown, ctx, heldColumns]
+  )
   const sorting = useMemo(
     () =>
       sort && all.some((c) => c.id === sort.fact)
@@ -204,13 +204,15 @@ export function SectionTable({ onClose }: { onClose: () => void }) {
     }
   }, [])
   const [bodyRows, setBodyRows] = useState(0)
+  const shownColumns = useMemo(
+    () => all.filter((c) => columnVisibility[c.id] !== false),
+    [all, columnVisibility]
+  )
   const visible = spreadWidths(
-    all
-      .filter((c) => columnVisibility[c.id] !== false)
-      .map((c) => ({
-        ...c,
-        width: table.getColumn(c.id)?.getSize() ?? c.width,
-      })),
+    shownColumns.map((c) => ({
+      ...c,
+      width: table.getColumn(c.id)?.getSize() ?? c.width,
+    })),
     room - leadWidth()
   )
   const rows = table.getRowModel().rows
@@ -382,7 +384,7 @@ export function SectionTable({ onClose }: { onClose: () => void }) {
             sections={listed}
             groups={groups}
             none={all.find((c) => c.id === groupKey?.key)?.none?.(w)}
-            columns={visible}
+            columns={shownColumns}
             scroller={scroller}
             onRowCount={setBodyRows}
           />

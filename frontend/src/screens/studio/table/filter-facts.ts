@@ -8,16 +8,22 @@ import {
 } from "@/data/derive"
 import { asTypedAgain, type LengthUnit } from "@/data/length-unit"
 import type { NetworkWords } from "@/data/network-words"
+import { formatDateRange } from "@/lib/date-range"
 
-import { factsFor } from "./columns"
+import { factsFor, type TableColumn } from "./columns"
 
 /*
  * The facts a filter row can ask about in the table, each with
  * its type: the type says which comparisons the row offers. They come from the
- * table's columns. Section and Code are left to the search, which finds both.
+ * table's columns, so the filter offers what the table shows.
  */
 
-export type FilterFactType = "text" | "enum" | "number" | "year"
+/**
+ * "words" is searched, never picked from a list (each section has its own);
+ * "date" is a day. Every section has both, so neither asks about Unknown.
+ */
+export type FilterFactType =
+  "text" | "enum" | "number" | "year" | "words" | "date"
 
 export interface FilterFact {
   key: string
@@ -37,31 +43,30 @@ export interface FilterFact {
 }
 
 /**
- * The facts in the order the menu lists them: every column that is a fact,
- * in the table's order; the size fact when the network has one.
+ * The columns given as facts, in their order. With none given, every fact a
+ * row can hold, the ones only the Agent or a link asks about too: for wording
+ * a row, never for a menu.
  */
 export function filterFacts(
   w: NetworkWords,
-  lengthUnit: LengthUnit = "km"
+  lengthUnit: LengthUnit = "km",
+  columns: readonly TableColumn[] = factsFor(w)
 ): FilterFact[] {
-  return factsFor(w).flatMap((c) => {
-    if (!c.filter) return []
+  return columns.map((c) => {
     const perUnit = c.filter.perUnit?.(lengthUnit) ?? 1
-    return [
-      {
-        key: c.id,
-        label: c.label(w),
-        type: c.filter.type,
-        plural: c.filter.plural(w),
-        ...(c.none && { none: c.none(w) }),
-        unit: c.filter.unit?.(w, lengthUnit),
-        ...(perUnit !== 1 && { perUnit }),
-      },
-    ]
+    return {
+      key: c.filter.key ?? c.id,
+      label: c.label(w),
+      type: c.filter.type,
+      plural: c.filter.plural(w),
+      ...(c.none && { none: c.none(w) }),
+      unit: c.filter.unit?.(w, lengthUnit),
+      ...(perUnit !== 1 && { perUnit }),
+    }
   })
 }
 
-type Measured = Pick<FilterFact, "unit" | "perUnit">
+type Measured = Pick<FilterFact, "unit" | "perUnit"> & { type?: FilterFactType }
 
 /** A number a row keeps, as its fact's unit says it, and one typed, as kept. */
 export const asTyped = (kept: number, fact: Measured) =>
@@ -71,6 +76,8 @@ export const asKept = (typed: number, fact: Measured) =>
 
 /** One end of a range as a sentence says it: "100 mi", "12 in", "1931". */
 export const numberWords = (value: number | string, fact?: Measured) => {
+  if (fact?.type === "date" && typeof value === "string")
+    return formatDateRange(value, value) ?? value
   const said = typeof value === "number" && fact ? asTyped(value, fact) : value
   return fact?.unit ? `${said} ${fact.unit}` : String(said)
 }
@@ -92,6 +99,8 @@ export function comparisonsFor(type: FilterFactType): {
   group: string
   comparisons: readonly Comparison[]
 }[] {
+  if (type === "words") return [{ group: "Text", comparisons: ["contains"] }]
+  if (type === "date") return [{ group: "Day", comparisons: RANGE_COMPARISONS }]
   const own =
     type === "number" || type === "year"
       ? { group: "Number or year", comparisons: RANGE_COMPARISONS }
@@ -118,15 +127,33 @@ const COMPARISON_WORDS: Record<Comparison, string> = {
   "proposal-waiting": "has a claim waiting for review",
 }
 
-export const comparisonWords = (c: Comparison, fact: { none?: string }) =>
-  c === "unknown" && fact.none ? "is none" : COMPARISON_WORDS[c]
+const DAY_WORDS: Partial<Record<Comparison, string>> = {
+  "at-least": "is on or after",
+  "at-most": "is on or before",
+}
+
+export const comparisonWords = (
+  c: Comparison,
+  fact: { none?: string; type?: FilterFactType } = {}
+) => {
+  if (c === "unknown" && fact.none) return "is none"
+  return (fact.type === "date" && DAY_WORDS[c]) || COMPARISON_WORDS[c]
+}
+
+const FIRST_COMPARISON: Record<FilterFactType, Comparison> = {
+  text: "any-of",
+  enum: "any-of",
+  number: "between",
+  year: "between",
+  words: "contains",
+  date: "between",
+}
 
 /** A new row for a fact: the comparison it most often wants, nothing chosen yet. */
 export function newRow(fact: FilterFact, inAnyGroup = false): FilterRow {
   return {
     fact: fact.key,
-    comparison:
-      fact.type === "number" || fact.type === "year" ? "between" : "any-of",
+    comparison: FIRST_COMPARISON[fact.type],
     values: [],
     low: null,
     high: null,
@@ -229,7 +256,7 @@ export const rowWords = (
             .map((v) => numberWords(v, fact))
   return [
     label(row.fact),
-    COMPARISON_WORDS[row.comparison],
+    comparisonWords(row.comparison, { type: fact?.type }),
     values.join(" and "),
     row.keepsUnknown ? "or Unknown" : "",
   ]
