@@ -32,6 +32,9 @@ import { ChangeLines } from "./change-lines"
 import { FactEdit } from "./fact-edit"
 import {
   factEditKind,
+  sinceError,
+  sinceValid,
+  type FactEditKind,
   typedByHand,
   usedValues,
   valueParts,
@@ -109,6 +112,21 @@ function holdsSeveral(attribute: string): boolean {
   return key !== null && allowsSeveral(key)
 }
 
+/** The words a fact is picked from, each with how many sections say it now. */
+function countedWords(
+  kind: FactEditKind,
+  known: readonly { value: string; count: number }[]
+): FactEditKind {
+  if (kind.type !== "word") return kind
+  return {
+    ...kind,
+    words: kind.words.map((word) => {
+      const now = known.find((k) => k.value === word.label)
+      return now ? { ...word, note: `${formatCount(now.count)} now` } : word
+    }),
+  }
+}
+
 /**
  * What several selected sections can be changed to, all at once and in
  * place: their pipeline (moved, taken out, or a new pipeline made of them)
@@ -135,16 +153,20 @@ function SelectionEdits({ sections }: { sections: readonly ListedSection[] }) {
   const pipeline =
     allIn != null ? network.pipelines.find((p) => p.id === allIn) : undefined
   // A section that says the value already is left as it is.
-  const changing = (attribute: string, text: string) =>
+  const changing = (attribute: string, text: string, since?: string) =>
     sections.filter((s) => {
       const held = heldValue(s, attribute)
-      return held === null || valueWords(attribute, held) !== text
+      return (
+        held === null ||
+        since !== undefined ||
+        valueWords(attribute, held) !== valueWords(attribute, text)
+      )
     })
-  const save = async (attribute: string, text: string) => {
-    const changed = changing(attribute, text)
+  const save = async (attribute: string, text: string, since?: string) => {
+    const changed = changing(attribute, text, since)
     const { undo, replaced } = await saveEdits(
       changed.map((s) => s.id),
-      [{ attribute, value: text }],
+      [{ attribute, value: text, ...sinceValid(since) }],
       "",
       actionKey()
     )
@@ -209,7 +231,10 @@ function SelectionEdits({ sections }: { sections: readonly ListedSection[] }) {
               says={attribute === "First seen" ? seen : undefined}
             />
           )
-        const kind = factEditKind(attribute, usedValues(network, attribute))
+        const kind = countedWords(
+          factEditKind(attribute, usedValues(network, attribute)),
+          known
+        )
         if (editing?.attribute === attribute && editing.on === picked)
           return (
             <RowGlide key={attribute} view="edit">
@@ -218,22 +243,28 @@ function SelectionEdits({ sections }: { sections: readonly ListedSection[] }) {
                 initial={one ? valueWords(attribute, one) : ""}
                 kind={kind}
                 startOn={editing.part}
-                saveWords={(text) =>
-                  `Save on ${sectionsWords(changing(attribute, text).length)}`
+                saveWords={(text, since) =>
+                  `Save on ${sectionsWords(changing(attribute, text, since).length)}`
                 }
-                changes={(text) => {
-                  const now = sharedValues(attribute, changing(attribute, text))
+                changes={(text, since) => {
+                  const now = sharedValues(
+                    attribute,
+                    changing(attribute, text, since)
+                  )
                   return (
                     <ChangeLines
-                      to={text}
+                      to={valueWords(attribute, text)}
                       known={now.known}
                       unknown={now.unknown}
                       adds={holdsSeveral(attribute)}
                     />
                   )
                 }}
-                errorOf={(text) => typedError(attribute, text)}
-                onSave={(text) => save(attribute, text)}
+                errorOf={(text, since) =>
+                  typedError(attribute, text) ??
+                  sinceError(kind, since, known.length > 0)
+                }
+                onSave={(text, since) => save(attribute, text, since)}
                 onCancel={() => setEditing(null)}
               />
             </RowGlide>

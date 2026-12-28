@@ -27,6 +27,8 @@ import { ClaimsBlock } from "./claims-block"
 import { FactEdit } from "./fact-edit"
 import {
   factEditKind,
+  sinceError,
+  sinceValid,
   typedByHand,
   usedValues,
   valueParts,
@@ -83,10 +85,10 @@ export function SectionDetails({ section }: { section: Section }) {
     if (openAttribute === attribute) closeCitation()
     else openCitation(section.id, attribute)
   }
-  const save = async (attribute: string, text: string) => {
+  const save = async (attribute: string, text: string, since?: string) => {
     const result = await saveEdits(
       [section.id],
-      [{ attribute, value: text }],
+      [{ attribute, value: text, ...sinceValid(since) }],
       ""
     )
     setEditing(null)
@@ -115,8 +117,11 @@ export function SectionDetails({ section }: { section: Section }) {
             initial={editStart(attribute, shown)}
             kind={kind}
             startOn={editing.part}
-            errorOf={(text) => typedError(attribute, text)}
-            onSave={(text) => save(attribute, text)}
+            errorOf={(text, since) =>
+              typedError(attribute, text) ??
+              sinceError(kind, since, shown !== null)
+            }
+            onSave={(text, since) => save(attribute, text, since)}
             onCancel={() => setEditing(null)}
           />
         </RowGlide>

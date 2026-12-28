@@ -4,7 +4,9 @@ import {
   readStated,
   readTyped,
   ruleFor,
+  wordsFor,
 } from "../edit-rules"
+import { valueWords } from "../evidence"
 import { factLabel, lineFacts } from "../fact-catalogue"
 import { attributeStoreKey } from "./to-network"
 import {
@@ -21,8 +23,8 @@ import {
  * Saving a person's Edit to store, as a bundle, through write.ts like every
  * other write. What can be written, and how typed text becomes a value, is
  * store's own registry (`../edit-rules.ts`): an attribute whose value is
- * typed (a size today; Status is chosen from store's words and Geometry
- * is a line, so neither is typed) and that applies to a section. Build date
+ * typed or picked from store's words (Status, with the period it holds for)
+ * and that applies to a section; Geometry is a line, so it is neither. Build date
  * has no claim of its own: a year typed is saved as status "operational"
  * from that year (R8). First seen and Last seen have no claim slot yet.
  */
@@ -31,6 +33,8 @@ interface SectionEdit {
   sectionId: string
   attribute: string
   value: string
+  /** The period it holds for, as EDTF. */
+  valid?: string
 }
 
 const STUDIO_SOURCE_REF = "studio-edit-source"
@@ -63,7 +67,12 @@ export function writableOnStore(attribute: string): boolean {
   if (attribute === BUILD_DATE) return true
   const key = attributeStoreKey(attribute)
   const rule = key ? ruleFor(key) : undefined
-  return !!rule && isTyped(rule) && appliesTo(rule, { kind: "section" })
+  return (
+    !!rule &&
+    !!key &&
+    (isTyped(rule) || wordsFor(key).length > 0) &&
+    appliesTo(rule, { kind: "section" })
+  )
 }
 
 /** Only the edits Edit can write to store. */
@@ -81,7 +90,13 @@ export function typedError(
 ): string | undefined {
   const key = attributeStoreKey(attribute)
   const rule = key ? ruleFor(key) : undefined
-  if (!key || !rule || !isTyped(rule) || text.trim() === "") return undefined
+  if (!key || !rule || text.trim() === "") return undefined
+  const words = wordsFor(key)
+  if (words.length > 0)
+    return words.includes(text)
+      ? undefined
+      : `Pick one of: ${words.map((word) => valueWords(attribute, word)).join(", ")}.`
+  if (!isTyped(rule)) return undefined
   const read = readTyped(key, text)
   return read.ok ? undefined : read.message
 }
@@ -212,6 +227,7 @@ export async function saveEditsToStore(
           key,
           label: edit.attribute,
           value: edit.value,
+          ...(edit.valid ? { valid: edit.valid } : {}),
         }
       }),
       note,

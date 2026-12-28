@@ -87,7 +87,7 @@ export function editableAttributes(sections: readonly Section[]): string[] {
  * "operational" from the year typed, so its row then reads "In service by
  * <year>". Any other edit is itself.
  */
-function asStatusEdit(edit: SectionEdit): SectionEdit & { valid?: string } {
+function asStatusEdit(edit: SectionEdit): SectionEdit {
   if (edit.attribute !== BUILD_DATE_ATTRIBUTE) return edit
   const year = edit.value?.match(/\d{4}/)?.[0]
   return year
@@ -100,6 +100,8 @@ export interface SectionEdit {
   attribute: string
   /** null clears the claim to Unknown. */
   value: string | null
+  /** The period it holds for, as EDTF: "1999/.." from 1999 on. */
+  valid?: string
 }
 
 /**

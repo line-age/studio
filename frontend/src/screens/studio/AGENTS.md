@@ -178,8 +178,12 @@ same pull request; do not add a second line that overrules it.
   `lineAttributes`, `statedFacts` and `lineFacts` in `src/data/fact-catalogue.ts`; what
   is read from store and what a person can type use it too), so an attribute added there
   shows in both with no screen change; never list attributes in a screen. An enum with
-  no allowed words yet (commodity) shows once it has some. Status, Build date (in
-  Details) and Geometry show and do not edit (`notTypedWords`). Build date has no
+  no allowed words yet (commodity) shows once it has some. Status is picked from
+  store's words with the year it holds from (`Since`; the owner, 2026-12-28), in its row
+  in Details and in a popover under its cell; the year is asked for when there is a status
+  already, since the one in force latest is what shows. It is added, never a replacement.
+  Build date (in Details) and Geometry show and do not edit (`notTypedWords`). A section's
+  name edits in Details and from the pencil in its cell; the name itself goes to the map. Build date has no
   claim of its own: where a year is typed for it, it is saved as status "operational"
   from that year (`src/data/store/write-edits.ts`).
 - A column shows at first only when a section of the network has its value or a

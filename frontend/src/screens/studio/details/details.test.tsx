@@ -387,6 +387,31 @@ describe("editing in Details", () => {
     expect(heading()).toHaveTextContent("Alder bend")
   })
 
+  it("picks a section's Status and the year it holds from, with Undo", async () => {
+    const user = userEvent.setup()
+    await renderScreen()
+    act(() => useStudio.getState().selectSection("s-0140"))
+    const panel = within(details())
+    await user.click(panel.getByRole("button", { name: /^Status:/ }))
+    await user.click(panel.getByRole("combobox", { name: "Status" }))
+    await user.click(
+      await screen.findByRole("option", { name: "Decommissioned" })
+    )
+    await user.type(panel.getByRole("textbox", { name: "Since" }), "1999")
+    await user.click(panel.getByRole("button", { name: "Save" }))
+    expect(await screen.findByText(/^Set Status on /)).toBeVisible()
+    expect(
+      panel.getByRole("button", { name: /^Status: Decommissioned/ })
+    ).toBeVisible()
+    const toast = screen.getByText(/^Set Status on /).closest("li")
+    await user.click(
+      within(toast ?? document.body).getByRole("button", { name: "Undo" })
+    )
+    expect(
+      await panel.findByRole("button", { name: /^Status: In operation/ })
+    ).toBeVisible()
+  })
+
   it("sets Owner on several sections at once", async () => {
     const user = userEvent.setup()
     await renderScreen()
