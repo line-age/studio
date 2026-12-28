@@ -22,6 +22,9 @@ from src.worked_out import geometry, places
 
 # A named end this near the drawn line is on it.
 NEAR_M = 5_000.0
+# A town named alone still ties a passage to the line up to here: a town is placed at its
+# centre, and a line to a city ends at its edge.
+LONE_TOWN_M = 8_000.0
 # The drawn line lies between two named ends when both its ends are this near the
 # straight line between them: this many metres, or this share of their distance apart.
 CORRIDOR_M = 15_000.0
@@ -94,7 +97,7 @@ def town_ties(matched: list[str], facts: list[PlaceFact]) -> str | None:
     if len(towns) != 1:
         return None
     fact = known[towns[0]]
-    if fact.role == "given" or fact.metres is None or fact.metres <= NEAR_M:
+    if fact.role == "given" or fact.metres is None or fact.metres <= LONE_TOWN_M:
         return None
     return (
         f"only {fact.name} is named, a town {round(fact.metres / 1000)} km from the drawn "

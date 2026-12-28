@@ -124,6 +124,14 @@ export interface QuestionItem {
   on?: { sectionId?: string; pipelineId?: string; attribute?: string }
 }
 
+/** What the person changed on a waiting search card, only what changed. */
+export interface SearchChange {
+  attributes?: string[]
+  /** [from, to]; empty once the years were taken off. */
+  years?: number[]
+  places?: string[]
+}
+
 /** A button the person pressed: code acts on it, no model reads it. */
 export interface QuestionAction {
   /**
@@ -156,6 +164,8 @@ export interface QuestionAction {
    */
   section_id?: string
   attribute?: string
+  /** For search: what the person changed on the card before pressing Search. */
+  change?: SearchChange
 }
 
 /** What came of a card (studio/agent/src/answer/schemas.py, OutcomeState). */

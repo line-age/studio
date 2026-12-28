@@ -130,8 +130,8 @@ def test_a_draft_sent_back_is_flagged_by_its_check_even_when_the_retry_passes(wo
 
 def test_a_search_request_turned_away_is_flagged(world, log):
     s01 = world["codes"]["s01"]
-    chat = Chat(world, log, request(s01, attribute="operator", places=["Sampleton"]))
-    chat.ask("Find who operated it, through Sampleton.", [s01])
+    chat = Chat(world, log, request(s01, attribute="commodity", places=["Sampleton"]))
+    chat.ask("Find the commodity, through Sampleton.", [s01])
     assert ("search_refused", "not_implemented") in [(e["kind"], e["code"]) for e in logged(log)]
 
 

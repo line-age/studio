@@ -1,5 +1,4 @@
 import type { Bounds } from "./derive"
-import { fromKm, type LengthUnit } from "./length-unit"
 import type { Looking } from "./question"
 
 /*
@@ -27,28 +26,8 @@ export function placeKind(bounds: Bounds): "place" | "region" | null {
 }
 
 /**
- * The map view's pill and line: "Around Tulsa" close in, the state's name
- * further out, or with no place, the part shown.
- */
-export function mapViewWords(
-  place: string | null,
-  bounds: Bounds,
-  unit: LengthUnit = "km"
-) {
-  const across = Math.max(1, Math.round(fromKm(acrossKm(bounds), unit)))
-  return {
-    value: !place
-      ? "This part of the map"
-      : placeKind(bounds) === "region"
-        ? place
-        : `Around ${place}`,
-    note: `about ${across} ${unit} across`,
-  }
-}
-
-/**
- * The map view as it goes with a question: none while its pill is off or the
- * map has not been drawn.
+ * The map view as it goes with a question: none while something else is
+ * asked about or the map has not been drawn.
  */
 export function mapViewOf(
   view: Bounds | null,

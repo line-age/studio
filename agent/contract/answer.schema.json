@@ -870,11 +870,6 @@
           "type": "string"
         },
         "attribute": {
-          "enum": [
-            "owner",
-            "diameter",
-            "built"
-          ],
           "title": "Attribute",
           "type": "string"
         },
@@ -1267,6 +1262,89 @@
       "title": "JournalPage",
       "type": "object"
     },
+    "JournalQuery": {
+      "additionalProperties": false,
+      "description": "One question put to our journals in a search. `together`: a passage holds one\nphrase of every group; `without`: and none of these.",
+      "properties": {
+        "by": {
+          "enum": [
+            "code",
+            "model"
+          ],
+          "title": "By",
+          "type": "string"
+        },
+        "step": {
+          "anyOf": [
+            {
+              "enum": [
+                "name",
+                "name_and_town",
+                "two_towns",
+                "town_and_line",
+                "town_and_fact",
+                "wider_years",
+                "town_alone"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Step"
+        },
+        "together": {
+          "items": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "title": "Together",
+          "type": "array"
+        },
+        "without": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Without",
+          "type": "array"
+        },
+        "years": {
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "integer"
+            }
+          ],
+          "title": "Years",
+          "type": "array"
+        },
+        "passages": {
+          "title": "Passages",
+          "type": "integer"
+        },
+        "pages": {
+          "title": "Pages",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "by",
+        "together",
+        "years",
+        "passages",
+        "pages"
+      ],
+      "title": "JournalQuery",
+      "type": "object"
+    },
     "JournalSnippet": {
       "additionalProperties": false,
       "description": "A few words of a page. `spans`: where the words searched for stand in it, as\n[start, end).",
@@ -1310,6 +1388,45 @@
         "listed": {
           "title": "Listed",
           "type": "integer"
+        },
+        "strength": {
+          "anyOf": [
+            {
+              "enum": [
+                "strong",
+                "weak"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Strength"
+        },
+        "empty": {
+          "anyOf": [
+            {
+              "enum": [
+                "years",
+                "towns"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Empty"
+        },
+        "queries": {
+          "items": {
+            "$ref": "#/$defs/JournalQuery"
+          },
+          "title": "Queries",
+          "type": "array"
         },
         "opened": {
           "anyOf": [
@@ -1959,7 +2076,7 @@
     },
     "SearchOffer": {
       "additionalProperties": false,
-      "description": "A search the guard let through, read out before it runs. Studio sends its id back\nin the action search; the request itself stays in the thread, so nothing Studio sends\ncan change what is searched.",
+      "description": "A search the guard let through, read out before it runs. Studio sends its id back\nin the action search, with what the person changed on the card (`SearchChange`); the\nrequest itself stays in the thread.",
       "properties": {
         "id": {
           "title": "Id",
@@ -1975,6 +2092,32 @@
           },
           "title": "Attributes",
           "type": "array"
+        },
+        "searchable": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Searchable",
+          "type": "array"
+        },
+        "left_out": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Left Out",
+          "type": "array"
+        },
+        "name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Name"
         },
         "years": {
           "items": {

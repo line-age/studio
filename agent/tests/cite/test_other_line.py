@@ -61,7 +61,7 @@ def test_counts_on_the_trap_set():
     correct = [c for c in CASES if c["kind"] == "correct"]
     caught = sum(where.other_line(c["text"], lines_of(c)) is not None for c in traps)
     lost = sum(where.other_line(c["text"], lines_of(c)) is not None for c in correct)
-    assert (caught, len(traps), lost, len(correct)) == (3, 3, 0, 8)
+    assert (caught, len(traps), lost, len(correct)) == (3, 3, 0, 9)
 
 
 # Through the engine's graph, on the recorded page ----------------------------------------

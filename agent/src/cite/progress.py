@@ -24,9 +24,29 @@ def progress(text: str) -> None:
     _send({"progress": text})
 
 
-def journals_matched(passages: int, listed: int) -> None:
+def journals_matched(
+    passages: int, listed: int, strength: str | None = None, empty: str | None = None
+) -> None:
     """What corpus matched, as counts, for a person watching the search."""
-    _send({"journals": {"passages": passages, "listed": listed}})
+    _send(
+        {
+            "journals": {
+                "passages": passages,
+                "listed": listed,
+                "strength": strength,
+                "empty": empty,
+            }
+        }
+    )
+
+
+def query_line(together: list[list[str]], years: tuple[int, int], passages: int, pages: int) -> str:
+    groups = [" or ".join(group[:3]) + (" ..." if len(group) > 3 else "") for group in together]
+    return (
+        f"Asked our journals for {' with '.join(groups)}, {years[0]} to {years[1]}: "
+        f"{passages} passage{'' if passages == 1 else 's'} on "
+        f"{pages} page{'' if pages == 1 else 's'}"
+    )
 
 
 def _send(event: Json) -> None:

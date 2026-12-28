@@ -53,7 +53,8 @@ Paths: `src/...` is from `frontend/`; any other path (`panels/`, `map/`, `table/
   moves the map quietly too.
 - Esc does one thing at a time, in a fixed order (`escOrder` in `map/studio-map.tsx`,
   walked by `map/use-map-keys.ts`): the loop, picking for the Agent, the place search, a
-  measurement, the selection bar, the Lasso. A new thing that Esc closes joins that order.
+  measurement, the Agent's answer (its panel stops it), the selection bar, the Lasso
+  (`escLast`). A new thing that Esc closes joins that order.
 - Each mode's clicks and moves are in one file beside the map: `map/use-select-click.ts`,
   `map/use-lasso.ts`, `map/use-measure.ts` and `map/use-pick-for-agent.ts`.
   `map/studio-map.tsx` says which of them answers a click (`onClick`): the first that is on.

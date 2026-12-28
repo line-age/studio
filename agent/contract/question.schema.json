@@ -106,6 +106,17 @@
           ],
           "default": null,
           "title": "Attribute"
+        },
+        "change": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SearchChange"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "required": [
@@ -299,6 +310,63 @@
         "kind"
       ],
       "title": "QuestionItem",
+      "type": "object"
+    },
+    "SearchChange": {
+      "additionalProperties": false,
+      "description": "What the person changed on a waiting search card before pressing Search. Only what\nchanged is sent; code checks it before anything runs (`cite_flow.changed`).",
+      "properties": {
+        "attributes": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 20,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Attributes"
+        },
+        "years": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "integer"
+              },
+              "maxItems": 2,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Years"
+        },
+        "places": {
+          "anyOf": [
+            {
+              "items": {
+                "maxLength": 80,
+                "type": "string"
+              },
+              "maxItems": 20,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Places"
+        }
+      },
+      "title": "SearchChange",
       "type": "object"
     },
     "Where": {
