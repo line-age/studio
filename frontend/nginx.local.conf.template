@@ -9,6 +9,9 @@ server {
   index index.html;
 
   gzip on;
+  gzip_proxied any;
+  gzip_http_version 1.0;
+  gzip_vary on;
   # nginx squeezes least by default (level 1): the app's code went out 17% larger.
   gzip_comp_level 6;
   gzip_types text/css application/javascript application/json image/svg+xml;
