@@ -88,14 +88,16 @@ export function useOutcomeQueue(
     ask: (question: Question, onFailed?: () => void) => unknown
   },
   network: string,
-  chat = SHARED
+  chat = SHARED,
+  /** Held, not sent: something else is asking the Agent one thing after another. */
+  paused = false
 ): (id: string, state: OutcomeState, detail?: string) => void {
   // A change to the queue is a reason to look at it again.
   const [added, setAdded] = useState(0)
   const { busy, ask } = agent
 
   useEffect(() => {
-    if (busy) return
+    if (busy || paused) return
     const [next, ...rest] = heldIn(chat)
     if (!next) return
     hold(chat, rest)
@@ -116,7 +118,7 @@ export function useOutcomeQueue(
         hold(chat, [next, ...heldIn(chat)])
       }
     )
-  }, [busy, ask, added, chat])
+  }, [busy, paused, ask, added, chat])
 
   return (id, state, detail) => {
     hold(chat, [

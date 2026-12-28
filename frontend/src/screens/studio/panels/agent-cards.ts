@@ -1,3 +1,4 @@
+import { foundGroups } from "./found-by-search"
 import type { AcceptState, Accepting } from "./use-accept-queue"
 import { createContext } from "react"
 
@@ -263,10 +264,9 @@ export function waitingIn(turns: readonly AgentTurn[]): readonly string[] {
     const { action } = turn.question
     return action?.kind === "search" &&
       action.offer &&
-      searchStatements(turn).some((s) => {
-        const handle = waitsAs(s)
-        return s.finding && handle && !decided.has(handle)
-      })
+      foundGroups(searchStatements(turn)).some(
+        ({ best }) => best && !decided.has(best.handle)
+      )
       ? [action.offer]
       : []
   })

@@ -19,6 +19,8 @@ from src.json_types import Json
 MOST_HITS = 100  # the most passages corpus returns to one query
 MOST_LEADS = 10
 WIDER_YEARS = 5
+MOST_IN_GROUP = 20  # the phrases corpus takes in one group
+MOST_PAIRED = 6  # the towns asked for two by two: 15 questions
 FEW_PAGES = 6  # fewer than this inside the years: wider years are asked too
 TIMEOUT = 30.0
 
@@ -83,8 +85,8 @@ class CorpusSource:
         for, the same over wider years when that lists few pages, and one alone. The
         pages are then ordered by how much of that they hold. The terms hold a name or a
         place."""
-        names = terms.names
-        places = [form for forms in terms.places.values() for form in forms]
+        names = terms.names[:MOST_IN_GROUP]
+        places = _place_forms(terms)
         years = years_that_fit(terms)
         asked: list[JournalQuery] = []
 
@@ -110,7 +112,7 @@ class CorpusSource:
         matched = 0
         towns = list(terms.places.values())
         strict: list[tuple[JournalStep, str | None, list[list[str]]]] = []
-        for one, other in itertools.combinations(towns, 2):
+        for one, other in itertools.combinations(towns[:MOST_PAIRED], 2):
             strict.append(("two_towns", None, [one, other]))
         if terms.line_words:
             strict.append(("town_and_line", None, [places, terms.line_words]))
@@ -199,6 +201,13 @@ def _query(
     if without:
         query["must_not"] = [{"phrase": phrase} for phrase in without]
     return {"query": {"bool": query}, "from": 0, "size": size}
+
+
+def _place_forms(terms: SearchTerms) -> list[str]:
+    """The places in one group: every place as written, then their other spellings, as
+    many as corpus takes."""
+    by_turn = itertools.zip_longest(*terms.places.values())
+    return [form for turn in by_turn for form in turn if form][:MOST_IN_GROUP]
 
 
 def _best_first(found: list[tuple[str | None, _Hit]], terms: SearchTerms) -> list[_Hit]:

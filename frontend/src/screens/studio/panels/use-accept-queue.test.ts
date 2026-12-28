@@ -1,11 +1,12 @@
 import { act, renderHook, waitFor } from "@testing-library/react"
+import { useState } from "react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import type { AgentStatement } from "@/data/agent/answer"
 import type { AgentTurn } from "@/data/agent/use-agent"
 import type { Question } from "@/data/question"
 
-import { useAcceptQueue } from "./use-accept-queue"
+import { useAcceptQueue, type Accepting } from "./use-accept-queue"
 
 /* Accepting what a search found: written with its source, then accepted. Invented. */
 
@@ -27,14 +28,18 @@ const ask = vi.fn<(question: Question, onFailed?: () => void) => void>()
 function setup() {
   let turns: readonly AgentTurn[] = []
   const hook = renderHook(
-    (props: { turns: readonly AgentTurn[]; busy: boolean }) =>
-      useAcceptQueue({
+    (props: { turns: readonly AgentTurn[]; busy: boolean }) => {
+      const [queue, setQueue] = useState<readonly Accepting[]>([])
+      return useAcceptQueue({
+        queue,
+        setQueue,
         agent: { ...props, ask },
         network: "gas",
         isPipeline: (id) => id === "p-1",
         change,
         report,
-      }),
+      })
+    },
     { initialProps: { turns, busy: false } }
   )
   return {
@@ -72,7 +77,7 @@ beforeEach(() => {
 })
 
 describe("accepting what a search found", () => {
-  it("saves one after another, and records them once all are done", async () => {
+  it("saves one after another, and records each as it is accepted", async () => {
     const { hook, answer } = setup()
     act(() =>
       hook.result.current.accept([
@@ -101,7 +106,7 @@ describe("accepting what a search found", () => {
       })
     )
     expect(hook.result.current.stateOf("F1")).toEqual({ state: "accepted" })
-    expect(report).not.toHaveBeenCalled()
+    expect(report.mock.calls).toEqual([["F1", "done"]])
     answer("F2", wrote("c-2"))
     await waitFor(() => expect(report).toHaveBeenCalledTimes(2))
     expect(report.mock.calls).toEqual([
@@ -156,6 +161,26 @@ describe("accepting what a search found", () => {
       expect(hook.result.current.stateOf("F1")).toEqual({ state: "accepted" })
     )
     expect(ask).toHaveBeenCalledOnce()
+  })
+
+  it("says so when it is stopped while saving, and can be pressed again", () => {
+    vi.useFakeTimers()
+    try {
+      const { hook } = setup()
+      act(() => hook.result.current.accept([{ handle: "F1" }]))
+      hook.rerender({ turns: [], busy: true })
+      hook.rerender({ turns: [], busy: false })
+      expect(hook.result.current.stateOf("F1")).toEqual({ state: "saving" })
+      act(() => void vi.advanceTimersByTime(5000))
+      expect(hook.result.current.stateOf("F1")).toEqual({
+        state: "failed",
+        text: "It was stopped before it was saved.",
+      })
+      act(() => hook.result.current.accept([{ handle: "F1" }]))
+      expect(ask).toHaveBeenCalledTimes(2)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it("says so when the Agent cannot be reached", async () => {

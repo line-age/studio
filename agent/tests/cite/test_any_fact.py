@@ -1,12 +1,15 @@
+from unittest.mock import patch
+
 import pytest
 
 from src.cite import prompts, verifier
+from src.cite.graph import graph
 from src.cite.output import _place
 from src.cite.schemas import ATTRIBUTES, ClaimIn, Fact, SearchStep, Section
 from src.cite.sources.base import Doc, Word
 from src.cite.terms import load_section, search_terms
 from src.cite.verifier import Rejected, Text, split_words
-from tests.cite.support import VOCAB
+from tests.cite.support import VOCAB, context, scripted
 
 OPERATOR = Fact(key="operator", kind="words", means="The company that ran the line.")
 VOLTAGE = Fact(
@@ -169,3 +172,30 @@ def test_the_sentence_that_names_the_line_never_proves_the_value():
         article(300), SIZE_ALONE, claims, terms, VOCAB, line_quote=NAMES_THE_LINE
     )
     assert checked.accepted == [] and len(checked.rejected) == 1
+
+
+def test_the_sentence_that_names_the_line_does_not_hide_that_the_quote_is_on_another():
+    line = [[(-96.3, 38.43), (-96.4, 38.55), (-96.49, 38.66)]]
+    ours = "The Example Gas Co. is laying a line from Emporia to Council Grove this month."
+    other = "The Example Oil Co. has finished a 20-inch line from Tulsa to Oklahoma City."
+    page = article(300).model_copy(
+        update={
+            "words": [
+                Word(text=w, paragraph=p) for p, t in enumerate((ours, other)) for w in t.split()
+            ]
+        }
+    )
+    claims = [ClaimIn(attribute="Size", value="20-inch")]
+    raw = {
+        **SECTION,
+        "places": ["Emporia"],
+        "attributes": ["Size"],
+        "facts": [],
+        "line": line,
+        "place_facts": [{"name": "Emporia", "metres": 0, "role": "end"}],
+    }
+    quote = {"url": page.url, "quote": other, "claims": [c.model_dump() for c in claims]}
+    ctx = context(scripted([("propose_claim", {**quote, "line_quote": ours})], "Done."))
+    with patch.object(ctx.source, "get", return_value=page):
+        [claim] = graph.invoke({"section": raw}, context=ctx)["result"]["claims"]
+    assert claim["kind"] == "lead" and "other_line" in claim["flags"]

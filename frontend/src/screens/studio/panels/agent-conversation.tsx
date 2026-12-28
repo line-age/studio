@@ -79,7 +79,7 @@ import {
 import { AgentSteps } from "./agent-steps"
 import { StepEnd } from "../widgets/step-end"
 import { useChatScroll } from "./use-chat-scroll"
-import { useAcceptQueue } from "./use-accept-queue"
+import { useAcceptQueue, type Accepting } from "./use-accept-queue"
 import { forgetOutcomes, useOutcomeQueue } from "./use-outcome-queue"
 import { EmptyChat } from "./empty-chat"
 import { STATEMENT_KINDS } from "./statement-kinds"
@@ -606,13 +606,21 @@ function Conversation({
       setArrived(last?.id ?? null)
     }
   }, [agent.working, last?.id])
-  const report = useOutcomeQueue(agent, networkKey(network), saved?.threadId)
+  const [toAccept, setToAccept] = useState<readonly Accepting[]>([])
+  const report = useOutcomeQueue(
+    agent,
+    networkKey(network),
+    saved?.threadId,
+    toAccept.length > 0
+  )
   const accepting = useAcceptQueue({
     agent,
     network: networkKey(network),
     isPipeline: (id) => network.pipelines.some((p) => p.id === id),
     change,
     report,
+    queue: toAccept,
+    setQueue: setToAccept,
   })
   const cards: AgentCardsValue = {
     accept: accepting.accept,
@@ -699,6 +707,12 @@ function Conversation({
       // Esc with focus in the Agent stops what it is doing (WorkingLine).
       onKeyDown={(event) => {
         if (event.key !== "Escape" || !agent.working) return
+        // A menu of a card is drawn outside the chat; Esc there closes the menu.
+        if (
+          event.target instanceof Node &&
+          !event.currentTarget.contains(event.target)
+        )
+          return
         event.preventDefault()
         stop()
       }}

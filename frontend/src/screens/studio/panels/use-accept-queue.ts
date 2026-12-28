@@ -1,4 +1,10 @@
-import { useEffect, useRef, useState } from "react"
+import {
+  useEffect,
+  useRef,
+  useState,
+  type Dispatch,
+  type SetStateAction,
+} from "react"
 
 import type { AgentTurn } from "@/data/agent/use-agent"
 import type { Change } from "@/data/changes"
@@ -12,6 +18,9 @@ export type AcceptState =
   | { state: "saving" }
   | { state: "accepted" }
   | { state: "failed"; text: string }
+
+/** How long a finished run may take to be read before it counts as stopped. */
+const ANSWER_LATE_MS = 5000
 
 type Saved = { claim: string; feature: string } | { refused: string }
 
@@ -33,7 +42,7 @@ function savedIn(
 /**
  * Accepts what a search found, one finding at a time: the Agent writes the
  * claim with its source, then it is accepted as the person's own decision. The
- * thread records each once all are done. One that fails says why and can be
+ * thread records each as it is accepted. One that fails says why and can be
  * pressed again; a claim already written is not written twice.
  */
 export function useAcceptQueue({
@@ -42,6 +51,8 @@ export function useAcceptQueue({
   isPipeline,
   change,
   report,
+  queue,
+  setQueue,
 }: {
   agent: {
     turns: readonly AgentTurn[]
@@ -52,30 +63,32 @@ export function useAcceptQueue({
   isPipeline: (id: string) => boolean
   change: (change: Change) => Promise<boolean>
   report: (id: string, state: OutcomeState) => void
+  /** What is still to be saved, the one being saved first. */
+  queue: readonly Accepting[]
+  setQueue: Dispatch<SetStateAction<readonly Accepting[]>>
 }) {
-  const [queue, setQueue] = useState<readonly Accepting[]>([])
   const [states, setStates] = useState<ReadonlyMap<string, AcceptState>>(
     new Map()
   )
   const doing = useRef<string | null>(null)
   const before = useRef(0)
-  const done = useRef<string[]>([])
+  const ran = useRef(false)
   const { turns, busy, ask } = agent
 
   const settle = (handle: string, state: AcceptState) => {
     doing.current = null
-    if (state.state === "accepted") done.current.push(handle)
+    if (state.state === "accepted") report(handle, "done")
     setStates((now) => new Map(now).set(handle, state))
     setQueue((now) => now.filter((item) => item.handle !== handle))
   }
 
   useEffect(() => {
-    if (busy) return
-    const [next] = queue
-    if (!next) {
-      for (const handle of done.current.splice(0)) report(handle, "done")
+    if (busy) {
+      ran.current = doing.current !== null
       return
     }
+    const [next] = queue
+    if (!next) return
     const { handle, target } = next
     const saved = savedIn(turns, handle)
     if (saved && "claim" in saved) {
@@ -104,10 +117,23 @@ export function useAcceptQueue({
     if (doing.current === `write ${handle}`) {
       if (saved && savedIn(turns.slice(before.current), handle))
         settle(handle, { state: "failed", text: saved.refused })
+      else if (ran.current) {
+        // A run that was stopped says nothing; one that ended is read a moment later.
+        const late = setTimeout(
+          () =>
+            settle(handle, {
+              state: "failed",
+              text: "It was stopped before it was saved.",
+            }),
+          ANSWER_LATE_MS
+        )
+        return () => clearTimeout(late)
+      }
       return
     }
     doing.current = `write ${handle}`
     before.current = turns.length
+    ran.current = false
     ask(
       {
         words: `Accept ${handle}`,

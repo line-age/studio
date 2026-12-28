@@ -230,7 +230,11 @@ def propose_claim(
     checks = confidence.passage_checks(
         checked, doc, terms, ctx.confidence.weights, section.place_facts
     )
-    elsewhere = where.other_line(checked.context or quote, section.line)
+    # What stands around the quote speaks first: a sentence given to name the line does
+    # not hide that the quote's own paragraph is about another one.
+    elsewhere = where.other_line(checked.own_context, section.line) or where.other_line(
+        checked.context or quote, section.line
+    )
     accepted: list[Claim] = []
     usage: list[Usage] = []
     for n, check in enumerate(checked.accepted):
@@ -379,7 +383,7 @@ def search_journals(
     if not groups:
         return _reply(runtime, "Not asked: give at least one phrase to look for.")
     count = sum(len(group) for group in groups) + len(left_out)
-    if count > MOST_PHRASES or any(len(group) > MOST_IN_GROUP for group in groups):
+    if count > MOST_PHRASES or any(len(group) > MOST_IN_GROUP for group in [*groups, left_out]):
         return _reply(
             runtime,
             f"Not asked: at most {MOST_IN_GROUP} phrases a group and {MOST_PHRASES} in all.",

@@ -189,6 +189,7 @@ class Verification:
     place_found_in: PlaceFoundIn | None
     name_found: bool  # the section's name is in the quote, its paragraph or headline
     context: str  # headline + paragraph(s) around the quote, for the judge
+    own_context: str  # the same without the sentence given to name the line
 
 
 def match_quote(page: Doc, quote: str, threshold: float, min_chars: int) -> Match:
@@ -596,4 +597,5 @@ def check(
         place_found_in=where,
         name_found=name_found,
         context=context,
+        own_context=" ".join(page.words[i].text for i in head_ids + para_ids),
     )

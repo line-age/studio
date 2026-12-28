@@ -607,3 +607,13 @@ def test_the_script_never_traces_and_can_leave_the_web_out(monkeypatch, tmp_path
     [page] = (tmp_path / "runs").glob("*/result.html")
     assert "2 pages listed, 0 read" in page.read_text() and "p. 38" in page.read_text()
     assert "· Our corpus of the journals: searched, 2 pages listed" in capsys.readouterr().out
+
+
+def test_many_towns_stay_within_what_corpus_takes_in_one_question(run):
+    corpus = Corpus(answer())
+    towns = [f"Fort Town{chr(97 + n)}" for n in range(20)]
+    run(scripted("Done."), corpus, section(name=None, places=towns))
+    groups = [group for query in corpus.asked for group in phrases(query)]
+    assert max(len(group) for group in groups) == 20
+    assert towns in groups
+    assert len(corpus.asked) < 25
