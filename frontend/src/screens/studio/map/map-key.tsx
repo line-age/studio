@@ -1,6 +1,7 @@
 import { useState } from "react"
 
 import { Icon } from "@/components/icons/icon"
+import { RemoveButton } from "@/components/remove-button"
 import { cn } from "@/lib/utils"
 
 import type { LegendRow } from "../chat-colours"
@@ -41,9 +42,12 @@ const writeOpen = (open: boolean) => {
  */
 export function MapKey({
   colours,
+  onRemoveColours,
 }: {
   /** The chat's colours while it has coloured the map; none otherwise. */
   colours?: readonly LegendRow[]
+  /** Takes the chat's colours off the map, and their legend with them. */
+  onRemoveColours?: () => void
 }) {
   const w = useWords()
   const [open, setOpen] = useState(readOpen)
@@ -88,11 +92,19 @@ export function MapKey({
           {colours?.length ? (
             <section
               aria-label="Colours from the chat"
-              className="flex flex-col gap-1.25"
+              className="flex w-full flex-col gap-1.25"
             >
-              <h3 className="type-micro-strong text-muted-foreground">
-                Colours from the chat
-              </h3>
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="type-micro-strong text-muted-foreground">
+                  Colours from the chat
+                </h3>
+                {onRemoveColours && (
+                  <RemoveButton
+                    label="Remove the colours from the chat"
+                    onClick={onRemoveColours}
+                  />
+                )}
+              </div>
               <LegendBlock block={{ items: colours }} className="px-0" />
             </section>
           ) : null}
