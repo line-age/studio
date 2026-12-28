@@ -130,6 +130,10 @@ CITE_LINES = {
     "journals_no_fact": (
         "{pages} listed from our journals {mention} {matched} for {years}, but {none} the {what}."
     ),
+    "journals_some_opened": (
+        "{pages} listed from our journals mention {matched} for {years}. {opened} of them "
+        "{was} opened, and {none} the {what}."
+    ),
     "journals_none_opened": (
         "{pages} listed from our journals {mention} {matched} for {years}, but "
         "{none} opened, so the {what} was not looked for on {them}."
@@ -647,6 +651,16 @@ def _listed_line(step: CiteSearchStep, attributes: list[str], *, found: bool) ->
             none="it was not" if one else "none was",
             what=" or the ".join(_what(a) for a in attributes),
             them="it" if one else "them",
+        )
+    if not found and opened < listed:
+        return CITE_LINES["journals_some_opened"].format(
+            pages=_pages(listed),
+            matched=matched,
+            years=years,
+            opened=opened,
+            was="was" if opened == 1 else "were",
+            none="it did not give" if opened == 1 else "none gave",
+            what=" or the ".join(_what(a) for a in attributes),
         )
     if not found:
         return CITE_LINES["journals_no_fact"].format(

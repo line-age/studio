@@ -173,6 +173,20 @@ def test_the_counts_and_every_page_listed_reach_the_card_in_order():
         (
             searched(4, *[lead(n, "Its name", opened=n == 0) for n in range(4)]),
             (
+                "4 pages listed from our journals mention its name or towns for 1929 to 1931. "
+                "1 of them was opened, and it did not give the owner or the diameter."
+            ),
+        ),
+        (
+            searched(4, *[lead(n, "Its name", opened=n < 3) for n in range(4)]),
+            (
+                "4 pages listed from our journals mention its name or towns for 1929 to 1931. "
+                "3 of them were opened, and none gave the owner or the diameter."
+            ),
+        ),
+        (
+            searched(4, *[lead(n, "Its name", opened=True) for n in range(4)]),
+            (
                 "4 pages listed from our journals mention its name or towns for 1929 to 1931, "
                 "but none gave the owner or the diameter."
             ),
@@ -192,7 +206,7 @@ def test_the_counts_and_every_page_listed_reach_the_card_in_order():
             ),
         ),
     ],
-    ids=["no page", "pages without the fact", "one page", "none opened"],
+    ids=["no page", "one of four opened", "some opened", "all opened", "one page", "none opened"],
 )
 def test_nothing_found_says_why(result, line):
     [step] = cite_flow.search_steps(result, SECTION, ["owner", "diameter"], found=False)
