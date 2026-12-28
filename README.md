@@ -190,9 +190,11 @@ uv sync && uv run python serve.py   # port 47190
 <http://localhost:8080>. For a local store, run
 `frontend/scripts/local-token.sh` first and add `-f compose.yaml -f compose.store.yaml`.
 
-Images for a deployment are published from `main`: `ghcr.io/line-age/studio-frontend`,
-`studio-backend` and `studio-agent`. The frontend's Mapbox token and network are set when
-its container starts (`STUDIO_MAPBOX_TOKEN`, `STUDIO_STORE_NETWORK`).
+Images for a deployment are `ghcr.io/line-age/studio-frontend`, `studio-backend` and
+`studio-agent`; use one [release](https://github.com/line-age/studio/releases)'s version for
+all three. [`RELEASING.md`](RELEASING.md) explains versions and the other tags. The
+frontend's Mapbox token and network are set when its container starts
+(`STUDIO_MAPBOX_TOKEN`, `STUDIO_STORE_NETWORK`).
 
 Real data never goes into this repository. More in [`frontend/README.md`](frontend/README.md) and
 [`agent/README.md`](agent/README.md).
@@ -243,4 +245,4 @@ stories.
 
 ## Licence
 
-No licence has been chosen yet.
+The code is under the [MIT licence](LICENSE).

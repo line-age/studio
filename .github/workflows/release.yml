@@ -1,0 +1,125 @@
+name: release
+
+# Makes a release of main: run it by hand with the new version (RELEASING.md). It adds the
+# version tag to the images main already built for that commit; nothing is rebuilt. The
+# GitHub release and its git tag come last, so a release never points at a missing image.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "New version without the v, for example 0.2.0. RELEASING.md says how to pick it"
+        required: true
+        type: string
+      highlights:
+        description: "What matters in this release, and anything breaking with what to do about it. Shown above the list of pull requests"
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: release
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: write
+      packages: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      VERSION: ${{ inputs.version }}
+      HIGHLIGHTS: ${{ inputs.highlights }}
+      SHA: ${{ github.sha }}
+      OWNER: ${{ github.repository_owner }}
+    steps:
+      - name: The version is new and higher than the last
+        shell: bash
+        run: |
+          set -euo pipefail
+          number='(0|[1-9][0-9]*)'
+          if [[ ! "$VERSION" =~ ^$number\.$number\.$number$ ]]; then
+            echo "::error::'$VERSION' is not a version like 0.2.0"
+            exit 1
+          fi
+          last=$(gh api --paginate "repos/$GH_REPO/tags" --jq '.[].name' |
+            { grep -E "^v$number\.$number\.$number$" || true; } | sed 's/^v//' | sort -V | tail -n 1)
+          highest=$(printf '%s\n' "$last" "$VERSION" | sort -V | tail -n 1)
+          if [[ "$highest" == "$last" ]]; then
+            echo "::error::$VERSION is not higher than the last release, $last"
+            exit 1
+          fi
+          echo "Last release: ${last:-none}. This one: $VERSION, at $SHA."
+      # An image can be published although its part's tests failed, so the runs are asked too.
+      - name: Every part's checks passed for this commit
+        shell: bash
+        run: |
+          set -euo pipefail
+          for part in agent backend frontend; do
+            result=$(gh api "repos/$GH_REPO/actions/workflows/$part.yml/runs?head_sha=$SHA&event=push&branch=main" \
+              --jq '.workflow_runs[0] | .conclusion // .status // "no run"')
+            if [[ "$result" != "success" ]]; then
+              echo "::error::The $part workflow is not green for $SHA: $result. Nothing was released."
+              exit 1
+            fi
+          done
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Add the version to the three images of this commit
+        shell: bash
+        run: |
+          set -euo pipefail
+          prefix="ghcr.io/${OWNER,,}/studio"
+          built="deploy-${SHA:0:7}"
+
+          # Prints the digest, or nothing when the tag does not exist. Any other error fails.
+          digest_of() {
+            local out
+            if out=$(docker buildx imagetools inspect --format '{{.Manifest.Digest}}' "$1" 2>&1); then
+              printf '%s\n' "$out"
+            elif [[ "$out" != *"not found"* ]]; then
+              printf '%s\n' "$out" >&2
+              exit 1
+            fi
+          }
+
+          # All three are looked up before any is tagged.
+          declare -A digest
+          for part in agent backend frontend; do
+            want=$(digest_of "$prefix-$part:$built")
+            if [[ -z "$want" ]]; then
+              echo "::error::studio-$part:$built does not exist yet. Wait for the deploy-tag workflow to finish, then run this again."
+              exit 1
+            fi
+            have=$(digest_of "$prefix-$part:$VERSION")
+            if [[ -n "$have" && "$have" != "$want" ]]; then
+              echo "::error::studio-$part:$VERSION is already another commit's image. Re-run the failed run that made it, or release the next version."
+              exit 1
+            fi
+            digest[$part]=$want
+          done
+
+          for part in agent backend frontend; do
+            image="$prefix-$part"
+            docker buildx imagetools create \
+              --tag "$image:$VERSION" --tag "$image:${VERSION%.*}" --tag "$image:latest" \
+              "$image@${digest[$part]}"
+            echo "- \`$image:$VERSION\` (\`${digest[$part]}\`)" >> "$GITHUB_STEP_SUMMARY"
+          done
+      - name: Publish the release
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh release create "v$VERSION" --target "$SHA" --title "v$VERSION" \
+            --notes "$HIGHLIGHTS" --generate-notes --latest

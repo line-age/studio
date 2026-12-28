@@ -26,4 +26,6 @@ request template and the README's recording).
   part's whole check before pushing; its `AGENTS.md` names the command.
 - A pull request follows `.github/pull_request_template.md`. A change that reshapes code
   is a refactoring commit first ("Refactor: ..."), then the change.
+- Label a pull request `enhancement` (something new) or `bug` (a fix); release notes are grouped
+  by it. Versions and releases: `RELEASING.md`.
 - No em-dashes or en-dashes as separators.
