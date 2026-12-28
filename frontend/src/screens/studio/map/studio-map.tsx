@@ -1,126 +1,47 @@
 import "mapbox-gl/dist/mapbox-gl.css"
 
-import type { ExpressionSpecification } from "mapbox-gl"
-
 import { useEffect, useMemo, useRef, useState } from "react"
-import MapGL, {
-  Layer,
-  Source,
-  type MapMouseEvent,
-  type MapRef,
-} from "react-map-gl/mapbox"
+import MapGL, { type MapMouseEvent, type MapRef } from "react-map-gl/mapbox"
 
-import { pipelineLabel, unionBounds, type Bounds } from "@/data/derive"
-import { useSectionDetail } from "@/data/detail-store"
-import { proposedEndsFor } from "@/data/evidence"
+import { unionBounds, type Bounds } from "@/data/derive"
 import { cn } from "@/lib/utils"
 
-import { useCriteria, useStudioData } from "../studio-data"
-import {
-  agentBarShown,
-  factInDetails,
-  useCamera,
-  useStudio,
-} from "../studio-store"
+import { useStudioData } from "../studio-data"
+import { agentBarShown, useCamera, useStudio } from "../studio-store"
 import { useLengthUnit } from "../units/length-unit-store"
-import { holdsAddKey, mapClick } from "./click-selection"
+import { useChatColouring } from "../use-chat-colouring"
 import { keepInView } from "./keep-in-view"
-import { linesInLoop, type Point } from "./lasso"
+import type { Point } from "./lasso"
 import { MapAttribution } from "./map-attribution"
-import { MAP_ARRIVE, MAP_GAP, MAP_SURFACE } from "./map-control"
 import { solidStateBoundaries } from "./map-basemap"
 import { readMapColors } from "./map-colors"
+import { MAP_ARRIVE, MAP_GAP, MAP_SURFACE } from "./map-control"
 import { MapKey } from "./map-key"
-import {
-  addPoint,
-  endMeasure,
-  measuredPath,
-  measureWords,
-  startMeasure,
-  type LngLat,
-  type Measure,
-} from "./measure"
-import { useChatColouring } from "../use-chat-colouring"
-import { usePipelineStyles } from "./pipeline-style"
-import { LINE_WIDTH } from "./map-line"
 import { MAP_STYLE } from "./map-style"
-import { nearestLine } from "./nearest-line"
 import { MapTile } from "./map-tile"
+import { measureWords } from "./measure"
+import { MeasureLine } from "./measure-line"
+import { sectionUnder } from "./nearest-line"
+import { PickForAgentBar } from "./pick-for-agent-bar"
 import { PlaceSearch } from "./place-search"
 import type { Place } from "./places"
+import { ProposedLines } from "./proposed-lines"
 import { ScaleBar } from "./scale-bar"
-import {
-  sectionFeatures,
-  type LineLook,
-  type SectionFeature,
-} from "./section-features"
+import { HIT_LAYER, SectionLines } from "./section-lines"
 import { AgentBar } from "./selection-bar"
-import { PickForAgentBar } from "./pick-for-agent-bar"
-import { useAttachedToQuestion, useSectionIdsOf } from "../add-to-agent"
 import { ToolBar } from "./tool-bar"
+import { useLasso } from "./use-lasso"
+import { useMapKeys } from "./use-map-keys"
+import { useMeasure } from "./use-measure"
+import { usePickForAgent } from "./use-pick-for-agent"
+import { useSectionLines } from "./use-section-lines"
+import { useSelectClick } from "./use-select-click"
 import { ZoomControl } from "./zoom-control"
 
-const HIT_LAYER = "sections-hit"
-
-const NO_ENDS: never[] = []
 /** How the map frames a selection it is asked to show. */
 const FIT_OPTIONS = { padding: 96, maxZoom: 11 }
 /** How long after a move a resize redoes it: a panel's slide, and some. */
 const REFIT_WINDOW = 800
-
-/** A dash pattern is in units of the line width. */
-const DASHED = [3, 3]
-/** The halo under a line pointed at: pale (MapLine "Pointed at"). */
-const HALO_OPACITY = 0.25
-const FAR_ZOOM = 4
-const FAR_SCALE = 0.5
-const FULL_WIDTH_ZOOM = 7
-
-type Feature = SectionFeature
-
-type LineGeometry =
-  | { type: "LineString"; coordinates: number[][] }
-  | { type: "MultiLineString"; coordinates: number[][][] }
-
-const screenPaths = (
-  geometry: LineGeometry,
-  project: (position: [number, number]) => { x: number; y: number }
-): Point[][] =>
-  (geometry.type === "LineString"
-    ? [geometry.coordinates]
-    : geometry.coordinates
-  ).map((path) =>
-    path.map((position): Point => {
-      const at = project([position[0], position[1]])
-      return [at.x, at.y]
-    })
-  )
-
-function sectionUnder(event: MapMouseEvent): string | null {
-  const found = (event.features ?? []).flatMap(({ geometry, properties }) =>
-    properties?.id ? [{ geometry, id: String(properties.id), properties }] : []
-  )
-  if (new Set(found.map((f) => f.id)).size < 2) return found.at(0)?.id ?? null
-  return nearestLine(
-    [event.point.x, event.point.y],
-    found.flatMap(({ geometry, id, properties }) =>
-      geometry.type === "LineString" || geometry.type === "MultiLineString"
-        ? [
-            {
-              id,
-              faint: properties.faint === true,
-              paths: screenPaths(geometry, (at) => event.target.project(at)),
-            },
-          ]
-        : []
-    )
-  )
-}
-
-const collection = (features: Feature[]) => ({
-  type: "FeatureCollection" as const,
-  features,
-})
 
 const reducedMotion = () =>
   window.matchMedia("(prefers-reduced-motion: reduce)").matches
@@ -135,7 +56,7 @@ function toBounds(map: MapRef): Bounds | null {
 }
 
 export function StudioMap({ token }: { token: string }) {
-  const { network, everySection, shows } = useStudioData()
+  const { everySection } = useStudioData()
   const mapRef = useRef<MapRef>(null)
   const [hoveredId, setHoveredId] = useState<string | null>(null)
   const [dragging, setDragging] = useState(false)
@@ -144,26 +65,12 @@ export function StudioMap({ token }: { token: string }) {
   const pointedIds = useStudio((s) => s.pointedIds)
   const [failed, setFailed] = useState(false)
 
-  const criteria = useCriteria()
-  const selected = useStudio((s) => s.selection)
-  const openFact = useStudio(factInDetails)
   const fit = useStudio((s) => s.fit)
-  const selectSection = useStudio((s) => s.selectSection)
-  const toggleSelected = useStudio((s) => s.toggleSelected)
   const lengthUnit = useLengthUnit()
-  const focusSection = useStudio((s) => s.focusSection)
-  const select = useStudio((s) => s.select)
-  const setClicked = useStudio((s) => s.setClicked)
-  const setRightTab = useStudio((s) => s.setRightTab)
   const tool = useStudio((s) => s.tool)
   const setTool = useStudio((s) => s.setTool)
   const zoom = useCamera((s) => s.zoom)
   const center = useCamera((s) => s.center)
-
-  // A measurement on the map (Measure tile), and where the pointer is.
-  const [measure, setMeasure] = useState<Measure | null>(null)
-  const [pointer, setPointer] = useState<LngLat | null>(null)
-  const measuring = measure !== null && !measure.done
 
   // The place search beside its tile, open or not.
   const [searching, setSearching] = useState(false)
@@ -190,24 +97,10 @@ export function StudioMap({ token }: { token: string }) {
     }
   }
 
-  // The loop being drawn with the Lasso, in screen pixels.
-  const [loop, setLoop] = useState<Point[] | null>(null)
-  const loopRef = useRef<Point[] | null>(null)
   // The bar at the top of the map offers the Agent for the selection,
   // until it is put away (see AgentBar).
   const barShown = useStudio(agentBarShown)
   const dismissAgentBar = useStudio((s) => s.dismissAgentBar)
-  const agentPicking = useStudio((s) => s.agentPicking)
-  const pickForAgent = useStudio((s) => s.pickForAgent)
-  const onQuestion = useSectionIdsOf(useAttachedToQuestion())
-  // While picking, the sections on the question wear the pointed halo, so a
-  // person sees what a click has put on it.
-  const pickedIds = useMemo(
-    () => (agentPicking ? onQuestion : []),
-    [agentPicking, onQuestion]
-  )
-  // A click can follow the release that ends a loop; it must not select.
-  const skipClick = useRef(false)
   const setView = useStudio((s) => s.setView)
   const setCamera = useCamera((s) => s.setCamera)
 
@@ -276,113 +169,8 @@ export function StudioMap({ token }: { token: string }) {
     return () => observer.disconnect()
   }, [])
 
-  // How each line looks apart from where it is: its colour, and the name
-  // along it when Label is on.
-  const styles = usePipelineStyles()
-  // The chat's colours win over a pipeline's own while they are on (KTD9).
   const colouring = useChatColouring()
-  const look = useMemo(() => {
-    const names = new Map(
-      network.pipelines.map((p) => [p.id, pipelineLabel(p)])
-    )
-    return (section: { id: string; pipelineId: string | null }): LineLook => {
-      const style = section.pipelineId ? styles[section.pipelineId] : undefined
-      const chat = colouring?.colourOf.get(section.id)
-      return {
-        faint: colouring?.faint(section.id) ?? false,
-        color: chat ? colors.series[chat] : (style?.color ?? colors.line),
-        // The chat's labels win over a pipeline's name while they are on.
-        label: colouring?.labelOf
-          ? colouring.labelOf(section.id)
-          : style?.label && section.pipelineId
-            ? (names.get(section.pipelineId) ?? "")
-            : "",
-      }
-    }
-  }, [colors, styles, network, colouring])
-
-  // Every section that passes the filters: what the left list chose at full
-  // strength, the rest faint. A hidden pipeline is not drawn; it stays listed.
-  const hidden = useStudio((s) => s.hiddenPipelines)
-  const lines = useMemo(
-    () =>
-      collection(
-        sectionFeatures({
-          every: everySection,
-          shows,
-          criteria,
-          hidden,
-          look,
-        })
-      ),
-    [everySection, shows, criteria, hidden, look]
-  )
-
-  // What is selected is drawn blue wherever it is, a hidden pipeline's too. A
-  // line the chat coloured keeps its colour, edged in the selection's blue, so
-  // the colour can still be told while it is selected (the owner, 2026-12-14).
-  const selectedLines = useMemo(() => {
-    const ids = new Set(selected)
-    const chat = (id: string) => {
-      const colour = colouring?.colourOf.get(id)
-      return colour ? colors.series[colour] : ""
-    }
-    return collection(
-      network.sections
-        .filter((section) => ids.has(section.id))
-        .map((section) => ({
-          type: "Feature" as const,
-          geometry: section.geometry,
-          properties: {
-            id: section.id,
-            placed: true,
-            unknown: false,
-            faint: false,
-            color: colors.selected,
-            chat: chat(section.id),
-            label: "",
-          },
-        }))
-    )
-  }, [selected, network, colors, colouring])
-
-  // The lines traced as gone behind the proposal being read: an end on Last
-  // seen, a cut on Geometry. Drawn only while that claim is open.
-  const readingSection = useMemo(
-    () => network.sections.find((s) => s.id === openFact?.sectionId),
-    [network, openFact]
-  )
-  // Their routes come with the section's detail, read when it was opened.
-  const readingDetail = useSectionDetail(readingSection).detail
-  const readingEnds = useMemo(() => {
-    if (!readingSection || !openFact || !readingDetail) return NO_ENDS
-    const ends = proposedEndsFor(
-      { ...readingSection, proposedEnds: readingDetail.proposedEnds },
-      openFact.attribute
-    ).flatMap((end) =>
-      end.geometry ? [{ ...end, geometry: end.geometry }] : []
-    )
-    return ends.length > 0 ? ends : NO_ENDS
-  }, [readingSection, openFact, readingDetail])
-
-  const proposed = useMemo(
-    () => ({
-      type: "FeatureCollection" as const,
-      features: [
-        ...network.proposedPaths.map((p) => ({
-          type: "Feature" as const,
-          geometry: p.geometry,
-          properties: { id: p.id },
-        })),
-        ...readingEnds.map((end) => ({
-          type: "Feature" as const,
-          geometry: end.geometry,
-          properties: { id: end.id },
-        })),
-      ],
-    }),
-    [network, readingEnds]
-  )
+  const lines = useSectionLines(colors, colouring)
 
   const initialBounds = useMemo(
     () =>
@@ -445,197 +233,71 @@ export function StudioMap({ token }: { token: string }) {
     setCamera(map.getZoom(), [center.lng, center.lat])
   }
 
-  const cancelLoop = () => {
-    loopRef.current = null
-    setLoop(null)
-  }
-
-  // Releasing the mouse closes the loop: what it touches is selected. Only
-  // lines at full strength: the faint rest of the network is not caught.
-  const finishLoop = (shift: boolean) => {
-    const points = loopRef.current
-    if (!points) return
-    cancelLoop()
-    skipClick.current = true
-    setTimeout(() => (skipClick.current = false), 0)
-    const map = mapRef.current
-    if (!map) return
-    const strong = lines.features.filter((f) => !f.properties.faint)
-    const caught = linesInLoop(
-      points,
-      strong.map((feature) => ({
-        id: feature.properties.id,
-        paths: screenPaths(feature.geometry, (at) => map.project(at)),
-      }))
-    )
-    // Nothing caught changes nothing; the Lasso stays in hand to try again.
-    if (caught.length === 0) return
-    select(shift ? [...new Set([...selected, ...caught])] : caught)
-    setRightTab("details")
-    setClicked({ kind: "selection", opened: true })
-    setTool("select")
-  }
-  const finishRef = useRef(finishLoop)
-  useEffect(() => {
-    finishRef.current = finishLoop
-  })
-
-  // V and L pick the tool; Esc drops a loop, then the place search, then
-  // a measurement, then the bar,
-  // then the Lasso. A release outside the map still ends the loop.
-  const measureOn = measure !== null
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.metaKey || event.ctrlKey || event.altKey) return
-      if (
-        event.target instanceof Element &&
-        event.target.closest("input, textarea, select, [contenteditable]")
-      ) {
-        return
-      }
-      if (event.key === "Enter" && measuring) {
-        // Enter ends the line, and does not also press the focused tile.
-        event.preventDefault()
-        setMeasure((m) => (m ? endMeasure(m) : m))
-      } else if (event.key === "Escape") {
-        const s = useStudio.getState()
-        if (loopRef.current) cancelLoop()
-        else if (s.agentPicking) s.setAgentPicking(false)
-        else if (searching) setSearching(false)
-        else if (measureOn) setMeasure(null)
-        else if (barShown) dismissAgentBar()
-        else setTool("select")
-      } else if (event.key === "v" || event.key === "V") setTool("select")
-      else if (event.key === "l" || event.key === "L") setTool("lasso")
-    }
-    const onMouseUp = (event: MouseEvent) => finishRef.current(event.shiftKey)
-    window.addEventListener("keydown", onKeyDown)
-    window.addEventListener("mouseup", onMouseUp)
-    return () => {
-      window.removeEventListener("keydown", onKeyDown)
-      window.removeEventListener("mouseup", onMouseUp)
-    }
-  }, [barShown, dismissAgentBar, setTool, measuring, measureOn, searching])
-
-  const onMouseDown = (event: MapMouseEvent) => {
-    lastClick.current = null
-    const { button, ctrlKey } = event.originalEvent
-    if (tool !== "lasso" || button !== 0 || ctrlKey) return
-    event.preventDefault()
-    loopRef.current = [[event.point.x, event.point.y]]
-    setLoop(loopRef.current)
-  }
-
-  const onClick = (event: MapMouseEvent) => {
-    const id = sectionUnder(event)
-    if (measuring) {
-      setMeasure(addPoint(measure, [event.lngLat.lng, event.lngLat.lat]))
-      return
-    }
-    if (skipClick.current) return
-    // Picking for the question: a section goes on it or comes off; the
-    // selection stays as it was, whatever tool is in hand.
-    if (agentPicking) {
-      const row = id
-        ? everySection.find((r) => r.sections.some((s) => s.id === id))
-        : undefined
-      const pipelineId = network.sections.find((s) => s.id === id)?.pipelineId
-      if (id && pipelineId)
-        pickForAgent(id, {
-          id: pipelineId,
-          sectionIds: network.sections
-            .filter((s) => s.pipelineId === pipelineId)
-            .map((s) => s.id),
-        })
-      else if (id && row)
-        pickForAgent(id, {
-          id: row.id,
-          sectionIds: row.sections.map((s) => s.id),
-        })
-      return
-    }
-    if (tool === "lasso") return
-    // A click selects one section, marks it blue and opens it in Details in
-    // the right panel, open or not (the owner, 2026-12-13: the section card
-    // is not used for now). With Shift (or Cmd, Ctrl off a Mac) held it adds
-    // one, or takes a selected one off.
-    const action = mapClick({
-      onSection: id !== null,
-      addKey: holdsAddKey(event.originalEvent),
-      empty: selected.size === 0,
-    })
-    if (action === "nothing") return
-    if (action === "clear" || id === null) {
-      select([])
-      return
-    }
+  // The map's modes, each with its own clicks and moves (Select, and
+  // `use-lasso.ts`, `use-measure.ts`, `use-pick-for-agent.ts`).
+  const lasso = useLasso(mapRef, lines)
+  const measure = useMeasure()
+  const picking = usePickForAgent()
+  const selectClick = useSelectClick((event) => {
     lastClick.current = {
       place: [event.lngLat.lng, event.lngLat.lat],
       point: [event.point.x, event.point.y],
       at: performance.now(),
     }
-    if (action === "select-one") {
-      selectSection(id)
-      setRightTab("details")
-      setClicked({ kind: "section", id })
-      return
-    }
-    toggleSelected([id])
-    const now = useStudio.getState().selection
-    // Of several, the one just added is the one opened on the right.
-    if (now.size > 1 && now.has(id)) focusSection(id)
-    setClicked(
-      now.size === 1
-        ? { kind: "section", id: [...now][0] }
-        : now.size > 1
-          ? { kind: "selection", opened: true }
-          : null
-    )
+  })
+
+  useMapKeys({
+    onEnter: measure.end,
+    // The first that is open closes, and Esc does no more.
+    escOrder: [
+      lasso.drop,
+      picking.end,
+      () => {
+        if (!searching) return false
+        setSearching(false)
+        return true
+      },
+      measure.clear,
+      () => {
+        if (!barShown) return false
+        dismissAgentBar()
+        return true
+      },
+      () => {
+        setTool("select")
+        return true
+      },
+    ],
+  })
+
+  const onMouseDown = (event: MapMouseEvent) => {
+    lastClick.current = null
+    lasso.start(event)
+  }
+
+  // One mode answers a click: the first here that is on.
+  const onClick = (event: MapMouseEvent) => {
+    if (measure.click(event)) return
+    if (lasso.justReleased()) return
+    const id = sectionUnder(event)
+    if (picking.on) picking.pick(id)
+    else if (tool !== "lasso") selectClick(event, id)
   }
 
   const onMouseMove = (event: MapMouseEvent) => {
-    if (measuring) setPointer([event.lngLat.lng, event.lngLat.lat])
-    const points = loopRef.current
-    if (points) {
-      const last = points[points.length - 1]
-      const { x, y } = event.point
-      if (Math.hypot(x - last[0], y - last[1]) >= 2) {
-        loopRef.current = [...points, [x, y]]
-        setLoop(loopRef.current)
-      }
-      return
-    }
-    setHoveredId(sectionUnder(event))
+    measure.follow(event)
+    if (!lasso.draw(event)) setHoveredId(sectionUnder(event))
   }
 
   const clickPicks =
-    !dragging && !measuring && (agentPicking || tool !== "lasso")
+    !dragging && !measure.running && (picking.on || tool !== "lasso")
   const litId = clickPicks ? hoveredId : null
-  const pointedLines = useMemo(() => {
+  const { pickedIds } = picking
+  const litIds = useMemo(() => {
     const ids = new Set([...(pointedIds ?? []), ...pickedIds])
     if (litId) ids.add(litId)
-    return collection(
-      ids.size === 0
-        ? []
-        : lines.features.filter((f) => ids.has(f.properties.id))
-    )
-  }, [lines, pointedIds, pickedIds, litId])
-
-  const widthAt = (scale: number): ExpressionSpecification => [
-    "case",
-    ["get", "placed"],
-    LINE_WIDTH.placed * scale,
-    LINE_WIDTH.unplaced * scale,
-  ]
-  const lineWidth: ExpressionSpecification = [
-    "interpolate",
-    ["linear"],
-    ["zoom"],
-    FAR_ZOOM,
-    widthAt(FAR_SCALE),
-    FULL_WIDTH_ZOOM,
-    widthAt(1),
-  ]
+    return ids
+  }, [pointedIds, pickedIds, litId])
 
   if (failed) {
     throw new Error("The map could not load its style.")
@@ -659,7 +321,7 @@ export function StudioMap({ token }: { token: string }) {
           initialViewState={initialView}
           interactiveLayerIds={[HIT_LAYER]}
           cursor={
-            tool === "lasso" || measuring
+            tool === "lasso" || measure.running
               ? "crosshair"
               : dragging
                 ? "grabbing"
@@ -668,10 +330,8 @@ export function StudioMap({ token }: { token: string }) {
                   : "grab"
           }
           // While measuring, a double click ends the line, not a zoom.
-          doubleClickZoom={!measuring}
-          onDblClick={() => {
-            if (measuring) setMeasure(endMeasure(measure))
-          }}
+          doubleClickZoom={!measure.running}
+          onDblClick={measure.end}
           dragPan={tool !== "lasso"}
           boxZoom={false}
           onMouseDown={onMouseDown}
@@ -707,167 +367,31 @@ export function StudioMap({ token }: { token: string }) {
           }}
           style={{ width: "100%", height: "100%" }}
         >
-          {/* A line pointed at, here or in a panel, or picked for the
-              question: a wide pale halo, under every line. */}
-          <Source id="pointed" type="geojson" data={pointedLines}>
-            <Layer
-              id="sections-pointed"
-              type="line"
-              layout={{ "line-cap": "round", "line-join": "round" }}
-              paint={{
-                "line-color": colors.selected,
-                "line-width": LINE_WIDTH.halo,
-                "line-opacity": HALO_OPACITY,
-              }}
+          {/* In the order they are drawn, the first under the rest. */}
+          <SectionLines
+            lines={lines}
+            litIds={litIds}
+            colors={colors}
+            colouring={colouring}
+          />
+          {measure.line && (
+            <MeasureLine
+              measure={measure.line}
+              pointer={measure.pointer}
+              colors={colors}
             />
-          </Source>
-
-          <Source id="sections" type="geojson" data={lines}>
-            <Layer
-              id="sections-faint"
-              type="line"
-              filter={["==", ["get", "faint"], true]}
-              layout={{ "line-join": "round", "line-cap": "round" }}
-              paint={{
-                "line-color": colors.faint,
-                "line-width": lineWidth,
-              }}
-            />
-            <Layer
-              id="sections-solid"
-              type="line"
-              filter={["==", ["get", "faint"], false]}
-              layout={{ "line-join": "round", "line-cap": "round" }}
-              paint={{
-                "line-opacity": 1,
-                "line-color": ["get", "color"],
-                "line-width": lineWidth,
-              }}
-            />
-            {/* A pipeline's name along its line, when Label is on. */}
-            <Layer
-              id="sections-label"
-              type="symbol"
-              filter={["!=", ["get", "label"], ""]}
-              layout={{
-                "symbol-placement": "line",
-                "text-field": ["get", "label"],
-                "text-size": 11,
-                "text-font": ["DIN Pro Medium", "Arial Unicode MS Regular"],
-                "symbol-spacing": 320,
-                "text-anchor": "bottom",
-                "text-offset": [0, -0.35],
-              }}
-              paint={{
-                "text-color": colors.line,
-                "text-halo-color": colors.halo,
-                "text-halo-width": 1.5,
-              }}
-            />
-            <Layer
-              id={HIT_LAYER}
-              type="line"
-              paint={{
-                "line-color": colors.line,
-                "line-width": 14,
-                "line-opacity": 0,
-              }}
-            />
-          </Source>
-
-          <Source id="selected" type="geojson" data={selectedLines}>
-            <Layer
-              id="sections-selected"
-              type="line"
-              layout={{ "line-cap": "round", "line-join": "round" }}
-              paint={{
-                "line-color": colors.selected,
-                "line-width": [
-                  "case",
-                  ["==", ["get", "chat"], ""],
-                  LINE_WIDTH.selected,
-                  LINE_WIDTH.selectedEdge,
-                ],
-              }}
-            />
-            {/* A selected line the chat coloured: its colour inside the blue. */}
-            <Layer
-              id="sections-selected-chat"
-              type="line"
-              filter={["!=", ["get", "chat"], ""]}
-              layout={{ "line-cap": "round", "line-join": "round" }}
-              paint={{
-                "line-color": ["get", "chat"],
-                "line-width": LINE_WIDTH.selected,
-              }}
-            />
-          </Source>
-
-          {measure && (
-            <Source
-              id="measure"
-              type="geojson"
-              data={{
-                type: "FeatureCollection",
-                features: [
-                  {
-                    type: "Feature",
-                    properties: {},
-                    geometry: {
-                      type: "LineString",
-                      coordinates: measuredPath(measure, pointer),
-                    },
-                  },
-                  ...measure.points.map((point) => ({
-                    type: "Feature" as const,
-                    properties: {},
-                    geometry: { type: "Point" as const, coordinates: point },
-                  })),
-                ],
-              }}
-            >
-              <Layer
-                id="measure-line"
-                type="line"
-                filter={["==", ["geometry-type"], "LineString"]}
-                layout={{ "line-cap": "round", "line-join": "round" }}
-                paint={{ "line-color": colors.line, "line-width": 2 }}
-              />
-              <Layer
-                id="measure-points"
-                type="circle"
-                filter={["==", ["geometry-type"], "Point"]}
-                paint={{
-                  "circle-radius": 3.5,
-                  "circle-color": colors.halo,
-                  "circle-stroke-color": colors.line,
-                  "circle-stroke-width": 2,
-                }}
-              />
-            </Source>
           )}
-
-          <Source id="proposed" type="geojson" data={proposed}>
-            <Layer
-              id="proposed-paths"
-              type="line"
-              paint={{
-                "line-color": colors.proposed,
-                "line-width": LINE_WIDTH.proposed,
-                "line-dasharray": DASHED,
-              }}
-            />
-          </Source>
+          <ProposedLines colors={colors} />
         </MapGL>
       </div>
 
-      {loop && loop.length > 1 && (
+      {lasso.loop && lasso.loop.length > 1 && (
         <svg
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 size-full"
         >
           <polygon
-            points={loop.map((p) => p.join(",")).join(" ")}
+            points={lasso.loop.map((p) => p.join(",")).join(" ")}
             className="fill-map-selected/10 stroke-map-selected"
             strokeWidth={1.5}
             strokeDasharray="4 3"
@@ -876,11 +400,7 @@ export function StudioMap({ token }: { token: string }) {
         </svg>
       )}
 
-      {agentPicking ? (
-        <PickForAgentBar count={onQuestion.length} />
-      ) : (
-        <AgentBar />
-      )}
+      {picking.on ? <PickForAgentBar count={picking.count} /> : <AgentBar />}
 
       {/* Every control on the map shares one size system and one inset
           (`map-control.ts`): 12 from the sides. The tiles stand at the top
@@ -916,13 +436,10 @@ export function StudioMap({ token }: { token: string }) {
         <div className="relative">
           <MapTile
             tool="measure"
-            on={measureOn}
-            onClick={() => {
-              setPointer(null)
-              setMeasure(measureOn ? null : startMeasure())
-            }}
+            on={measure.line !== null}
+            onClick={measure.toggle}
           />
-          {measure && (
+          {measure.line && (
             <div
               role="status"
               aria-label="Measurement"
@@ -933,10 +450,10 @@ export function StudioMap({ token }: { token: string }) {
               )}
             >
               <span className="type-label-strong text-strong-foreground">
-                {measureWords(measure, pointer, lengthUnit)}
+                {measureWords(measure.line, measure.pointer, lengthUnit)}
               </span>
               <span className="type-meta text-muted-foreground">
-                {measure.done
+                {measure.line.done
                   ? "Press Measure again to clear it"
                   : "Double click or Enter ends it; Esc cancels"}
               </span>
