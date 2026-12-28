@@ -164,9 +164,6 @@ const mapSource = (editionId, locator, role = "map_shows") => ({
   role,
   sourceKind: "map_sheet",
   asOf: String(yearOf(editionId)),
-  // The scan of that map, as store names it; Studio finds its tiles by this.
-  // Only the 1937 one has tiles in the sample (make-sample-scan.mjs).
-  identifier: `invented-scan-${yearOf(editionId)}.tif`,
   ...(locator ? { locator } : {}),
 })
 
@@ -594,49 +591,6 @@ const inNone = sections.filter(
 proposedFor(inNone[0], 1, 0.92)
 proposedFor(inNone[1], 2, 0.92)
 proposedFor(inNone[2], 3, 0.61)
-
-// A few claims say when they were made, and two of Calder Valley's who found,
-// accepted or set them, so History has something to list.
-const calder = pipelines[0]
-function dated(attribute, madeAt, made) {
-  const claim = calder.claims.find((c) => c.attribute === attribute)
-  const { id, value, valid, citations } = claim
-  claim.madeAt = madeAt
-  claim.entries = [
-    { id, value, state: "accepted", valid, madeAt, ...made, citations },
-  ]
-}
-dated("Name", "2026-11-20", {
-  foundBy: "cite",
-  acceptedBy: "Reviewer One",
-  acceptedAt: "2026-11-22",
-  replaced: [],
-})
-dated("Operator", "2026-11-25", {
-  setBy: "Reviewer Two",
-  replaced: ["Calder Pipe Line Co."],
-})
-const MADE = [
-  "2026-11-14",
-  "2026-11-18",
-  "2026-09-01",
-  "2026-09-01",
-  "2026-09-01",
-]
-sections[0].claims.forEach((claim, i) => (claim.madeAt = MADE[i]))
-
-// The two routes from Harlow to Brecken could be one section: a link nobody
-// has confirmed, listed on both.
-const linkTo = (other) => [
-  {
-    id: "link-0142-0904",
-    relation: "same_as",
-    otherSectionId: other.id,
-    status: "proposed",
-  },
-]
-harlowBrecken.links = linkTo(earlierRoute)
-earlierRoute.links = linkTo(harlowBrecken)
 
 const [hx, hy] = places.Harlow
 const [bx, by] = places.Brecken

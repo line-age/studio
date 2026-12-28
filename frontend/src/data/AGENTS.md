@@ -89,9 +89,6 @@ Paths are written as in `frontend/AGENTS.md`: `src/...` is from `frontend/`; a b
   construction in 1939", "In service by 1940"; never from a status store's list gives
   a map's date for. The sample's sections get the same rows when the file is read
   (`withDerivedRows` in `schema.ts`).
-- Which map scans can be shown is `src/data/scans.ts`: one index, read once per page and
-  keyed by the map source's `identifier`. No index, or one that does not fit, means no
-  scans, never an error; only a read that got no answer is tried again on the next call.
 - Evidence is worded in `src/data/evidence.ts`, nowhere else: the role ("Shown on",
   "Not on", "States"), a map's date ("1953 edition, as of 31 December 1953"), a period
   (`formatValid`: "by August 1929", "between 1929 and 1931") and a proposed end or cut.
