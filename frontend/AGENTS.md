@@ -67,7 +67,7 @@ The workspace `AGENTS.md` two levels up says how, in three sections; they hold h
   `@storybook/addon-a11y`); a problem fails the test. Only a token question
   for the owner may be set to `a11y: { test: "todo" }`, with a comment saying which. A
   panel, or anything that needs the screen's data and store, gets an RTL test
-  instead; a pure function, a unit test. A visible change to a component updates
+  instead, and is seen in the stories of the whole screen (Studio/Screen); a pure function, a unit test. A visible change to a component updates
   its stories. The pull request reports coverage of the changed files.
 - **The UI test pipeline** (Storybook's UI Testing Handbook; `.github/workflows/frontend.yml`,
   side by side on every pull request): `check` (everything in `pnpm check`: unit and RTL

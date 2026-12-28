@@ -10,7 +10,7 @@ import { readSource, sourceFiles } from "./source-files"
  */
 
 const GROUPS =
-  /^(?:Foundations|Buttons|Forms|Menus and pop-ups|Labels|Feedback|Layout|Sign in|Studio\/(?:Top bar|List|Map|Table|Details|Agent\/(?:Chat|Cards|Citation|Widgets)|Help))\/[^/]+(?:\/[^/]+)?$/
+  /^(?:Foundations|Buttons|Forms|Menus and pop-ups|Labels|Feedback|Layout|Sign in|Studio\/(?:Screen|Top bar|List|Map|Table|Details|Agent\/(?:Chat|Cards|Citation|Widgets)|Help))\/[^/]+(?:\/[^/]+)?$/
 
 /** Kept with only their stories: waiting for the screen that uses them. */
 const WAITING: Record<string, string> = {
