@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils"
 import { COLOUR_NAMES, colourCss, SET_COLOURS } from "../../chat-colours"
 
 /**
- * One set in a colour of its own (Figma `121:105`, "Colour a set"): the set
+ * One set in a colour of its own ("Colour a set"): the set
  * in its rule's words, the map's six line colours to pick from (the picked
  * one ringed; a colour the person named by word, as red, comes first) and
  * whether every other line is drawn faint, with what that does. Your view

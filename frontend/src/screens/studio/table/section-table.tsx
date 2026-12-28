@@ -53,7 +53,7 @@ import {
 } from "./use-shown-sections"
 
 /*
- * The table under the map (Figma Table, `6:686`): the one list of
+ * The table under the map: the one list of
  * sections. It lists what the left list chose, narrowed by the filter rows
  * and the search: the same sections the map draws. TanStack Table sorts,
  * hides and sizes columns (KTD13); which sections show is Studio's, not
@@ -368,7 +368,7 @@ const pipelineLabelOf = (
   return line ? (line.name ?? line.code) : null
 }
 
-/** Nothing passes (Figma Table / nothing matches, `13:1506`). */
+/** Nothing passes. */
 function NothingMatches({
   columns,
   leftOut,

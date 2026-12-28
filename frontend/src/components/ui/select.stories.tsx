@@ -12,9 +12,9 @@ import {
   SelectValue,
 } from "./select"
 
-/** shadcn's Select, base-nova (Figma `Select`, `58:197`). */
+/** shadcn's Select, base-nova. */
 const meta = {
-  title: "Inputs/Select",
+  title: "Forms/Select",
   component: Select,
   args: { onValueChange: fn() },
   parameters: { width: "fit" },

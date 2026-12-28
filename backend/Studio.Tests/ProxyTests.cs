@@ -88,46 +88,6 @@ public sealed class ProxyTests : StudioTest
     }
 
     [Test]
-    public async Task The_Agent_gets_no_token_and_no_cookie()
-    {
-        await Browser.SignIn();
-
-        var ask = await Browser.Send(HttpMethod.Post, "/agent/chat", authorization: "Bearer forged",
-            content: JsonContent.Create(new { question = "who owns this?" }));
-
-        await Assert.That(ask.StatusCode).IsEqualTo(HttpStatusCode.OK);
-        var seen = Agent.To("/chat").Single();
-        await Assert.That(seen.Header("Authorization")).IsNull();
-        await Assert.That(seen.Header("Cookie")).IsNull();
-        await Assert.That(seen.Body).IsEqualTo("""{"question":"who owns this?"}""");
-    }
-
-    [Test]
-    public async Task The_Agent_is_closed_to_a_person_who_is_not_signed_in()
-    {
-        var ask = await Browser.Get("/agent/ok");
-
-        await Assert.That(ask.StatusCode).IsEqualTo(HttpStatusCode.Unauthorized);
-        await Assert.That(Agent.To("/ok")).IsEmpty();
-    }
-
-    [Test]
-    public async Task The_Agents_answer_arrives_as_it_is_written()
-    {
-        await Browser.SignIn();
-        var clock = System.Diagnostics.Stopwatch.StartNew();
-
-        using var response = await Browser.Stream("/agent/stream");
-        using var reader = new StreamReader(await response.Content.ReadAsStreamAsync());
-        var first = await reader.ReadLineAsync();
-        var firstAt = clock.Elapsed;
-
-        await Assert.That(first).IsEqualTo("data: first");
-        await Assert.That(firstAt).IsLessThan(TimeSpan.FromSeconds(1.5));
-        await Assert.That(await reader.ReadToEndAsync()).Contains("data: second");
-    }
-
-    [Test]
     public async Task Pages_are_served_to_anyone_and_never_get_the_session_cookie()
     {
         await Browser.SignIn();

@@ -203,7 +203,7 @@ def fresh_start(state: AgentState) -> Json:
 
 
 def way(deps: Deps, state: AgentState) -> Json:
-    """The person pressed a next step under an answer (Figma section 34): answer with the
+    """The person pressed a next step under an answer: answer with the
     card that acts, as the thread keeps the way (Studio sends only its id). Search
     brings the search card, never a search; Add brings the change card. No model,
     nothing spent or written."""

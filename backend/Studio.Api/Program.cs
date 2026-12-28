@@ -7,12 +7,14 @@ builder.RegisterConfigs();
 builder.Services.RegisterAuth();
 builder.Services.RegisterAppServices();
 builder.Services.RegisterProxy();
+builder.Services.RegisterDatabase();
 builder.Services.AddControllers();
 builder.Services.AddHealthChecks();
 
 var app = builder.Build();
 
 await app.ValidateSettings();
+await app.PrepareDatabase();
 
 app.UsePublicAddress();
 app.UseHttpLogging();

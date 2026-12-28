@@ -16,8 +16,7 @@ import {
 
 /**
  * shadcn's Context Menu, base-nova: Studio's one menu, the right click, the
- * same in the list and on the map (Figma section 20, `472:17474` for one
- * section, `472:17496` for several). Items carry no dots.
+ * same in the list and on the map. Items carry no dots.
  */
 const meta = {
   title: "Menus and pop-ups/ContextMenu",

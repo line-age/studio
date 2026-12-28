@@ -36,7 +36,7 @@ export interface LineLook {
 }
 
 /**
- * The sections the map draws (MapLine, `14:1385`). Every section that
+ * The sections the map draws (MapLine). Every section that
  * passes the filters is drawn: the ones the left list's choice shows at full
  * strength, the rest faint (on All nothing is faint). What the filters leave
  * out is not drawn, and a pipeline hidden on the map is not drawn either; it

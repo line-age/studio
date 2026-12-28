@@ -6,7 +6,7 @@ package-lock.json
 pnpm-lock.yaml
 yarn.lock
 dist/
-tokens/figma-tokens.json
+tokens/tokens.json
 src/styles/tokens.css
 .agents/skills/
 

@@ -10,7 +10,7 @@ import { AgentCards, type AgentCardsValue } from "./agent-cards"
 import { AgentStatementView } from "./agent-statement"
 
 /*
- * A change to the view the Agent sent (Figma section 33): told to, it is made
+ * A change to the view the Agent sent: told to, it is made
  * once when its answer arrives; asked, it is a button. Only what the screen
  * shows is selected. On the invented test network: North line (p-1) holds
  * s-1 and s-2, South line (p-2) holds s-3 and s-5; s-4 is in no pipeline.

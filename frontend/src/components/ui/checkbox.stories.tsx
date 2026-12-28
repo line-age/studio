@@ -6,9 +6,9 @@ import { controlled } from "@/test/controlled"
 
 import { Checkbox } from "./checkbox"
 
-/** shadcn's Checkbox, base-nova (Figma `Checkbox`, `58:206`). */
+/** shadcn's Checkbox, base-nova. */
 const meta = {
-  title: "Inputs/Checkbox",
+  title: "Forms/Checkbox",
   component: Checkbox,
   args: { "aria-label": "Alder", checked: false, onCheckedChange: fn() },
   decorators: [

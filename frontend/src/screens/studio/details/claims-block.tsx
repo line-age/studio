@@ -31,8 +31,8 @@ function localDay(at: string): string {
 }
 
 /**
- * Who accepted a found claim and when, then who found it (Figma `224:1508`,
- * frame B): "Accepted by You, 19 Dec 2026. Found by the Agent, 3 Dec 2026."
+ * Who accepted a found claim and when, then who found it: "Accepted by You, 19
+ * Dec 2026. Found by the Agent, 3 Dec 2026."
  */
 function acceptedWords(entry: ClaimEntry): string {
   const who = entry.acceptedBy === "You" ? "you" : entry.acceptedBy
@@ -58,7 +58,7 @@ function stateOf(entry: ClaimEntry): "cited" | "proposed" | "by hand" {
 }
 
 /**
- * A fact's claims, opened in place under its row (Figma `387:3378`, design
+ * A fact's claims, opened in place under its row (design
  * 1). Accepted claims come before proposed ones, and each shows its sources
  * as cards with their own words: nothing more to press. Two sources show,
  * then "Show n more sources". A lone claim whose value the row already says

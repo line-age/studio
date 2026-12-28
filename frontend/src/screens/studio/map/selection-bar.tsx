@@ -114,8 +114,7 @@ function AgentBarShown() {
 
 /**
  * What is selected and what can be done with it, floating at the top centre
- * of the map as one pill (the owner, 2026-12-14, after Figma's file-title
- * pill; first drawn as SelectionBar, `14:1519`). Kept simple, so it reads the
+ * of the map as one pill (the owner, 2026-12-14). Kept simple, so it reads the
  * same for any network (the owner, 2026-12-14): the selection's menu, "3
  * selected", a thin rule and Ask with the sparkle; nothing else. The chat's
  * rule is the count's tooltip and part of what is read out. The menu holds

@@ -1,6 +1,6 @@
 import type { BlockOf } from "@/data/agent/widget-spec"
 
-/** At most this many bars; the rest fold into "n others" (Figma `118:107`). */
+/** At most this many bars; the rest fold into "n others". */
 const MOST_BARS = 7
 /** Upright bars in a chat widened past `WIDE_PX` have room for this many. */
 const MOST_BARS_WIDE = 10

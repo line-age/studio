@@ -102,6 +102,7 @@ class FakeClient {
     updateState: () => Promise.resolve({}),
     delete: () => Promise.resolve(),
   }
+  runs = { list: () => Promise.resolve([]) }
 }
 
 export const fakeSdk = { Client: FakeClient }

@@ -8,7 +8,7 @@ import { controlled } from "@/test/controlled"
 import { ToggleGroup, ToggleGroupItem } from "./toggle-group"
 
 /**
- * shadcn's Toggle Group, base-nova (Figma `ToolPalette`, `81:518`). One tool
+ * shadcn's Toggle Group, base-nova. One tool
  * in hand at a time.
  */
 const meta = {
@@ -68,7 +68,7 @@ export const OutlineJoined: Story = {
 /** With words, small. */
 export const WithText: Story = {
   name: "With text",
-  // Token question for Figma: pressed `primary` on `primary-subtle` at the
+  // Token question: pressed `primary` on `primary-subtle` at the
   // small size is under AA 4.5:1.
   parameters: { a11y: { test: "todo" } },
   args: { value: ["all"], size: "sm", "aria-label": "Show" },

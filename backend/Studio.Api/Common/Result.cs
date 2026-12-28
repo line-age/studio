@@ -27,6 +27,8 @@ public readonly struct Result<T, E>
         else err(_error!);
     }
 
+    public TOut Match<TOut>(Func<T, TOut> ok, Func<E, TOut> err) => IsOk ? ok(_value!) : err(_error!);
+
     public static implicit operator Result<T, E>(Ok<T> ok) => new(ok.Value);
 
     public static implicit operator Result<T, E>(Err<E> err) => new(err.Error);

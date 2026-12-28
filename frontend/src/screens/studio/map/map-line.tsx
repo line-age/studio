@@ -1,7 +1,7 @@
 import { cn } from "@/lib/utils"
 
 /**
- * How a section can be drawn (Figma MapLine, `14:1385`): placed is "In a
+ * How a section can be drawn: placed is "In a
  * pipeline", unplaced "In no pipeline", unknown "Unknown stretch".
  */
 type MapLineKind =

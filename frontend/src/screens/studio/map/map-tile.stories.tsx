@@ -3,7 +3,7 @@ import { expect, fn, waitFor } from "storybook/test"
 
 import { MapTile } from "./map-tile"
 
-/** A single floating tool on the map (Figma MapTile, `14:1505`). */
+/** A single floating tool on the map. */
 const meta = {
   title: "Studio/Map/MapTile",
   component: MapTile,

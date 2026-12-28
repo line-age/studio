@@ -165,7 +165,8 @@ def test_a_search_that_could_not_run_is_flagged_as_failed(world, log):
     assert {"kind": "search_ended", "code": "failed"} in out["flags"]
 
 
-def test_a_search_that_could_not_start_is_flagged_once(world, log):
+def test_a_search_that_could_not_start_is_flagged_once(world, log, monkeypatch):
+    monkeypatch.setattr("src.agent.nodes.cite.LONGEST_WAIT", 0)
     s01, cite = world["codes"]["s01"], FakeCite("owner_found")
     chat = Chat(world, log, request(s01, places=["Sampleton"]), cite=cite)
     out = chat.ask("Find the owner, through Sampleton.", [s01])

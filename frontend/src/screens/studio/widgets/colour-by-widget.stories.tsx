@@ -7,8 +7,8 @@ import { settled } from "@/test/settled"
 import { ColourByWidget } from "./colour-by-widget"
 
 /**
- * The map coloured by a fact, as a live control in the chat (Figma
- * `121:116`). Invented owners and counts.
+ * The map coloured by a fact, as a live control in the chat. Invented owners
+ * and counts.
  */
 const meta = {
   title: "Studio/Agent/Widgets/ColourBy",

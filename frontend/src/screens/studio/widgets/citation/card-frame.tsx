@@ -7,7 +7,7 @@ export const LINK =
   "rounded-sm type-label text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
 
 /**
- * The frame both citation cards share (Figma `132:433`): a head with the
+ * The frame both citation cards share: a head with the
  * tool's tile, the title and a word on the right; a body; a band at the foot
  * with a line and the buttons. The widget shell's look, with a status word in
  * place of a count.

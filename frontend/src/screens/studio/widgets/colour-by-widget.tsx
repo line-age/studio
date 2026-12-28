@@ -12,7 +12,7 @@ export interface ColourFact {
 }
 
 /**
- * The map coloured by a fact, as a live control in the chat (Figma `121:116`):
+ * The map coloured by a fact, as a live control in the chat:
  * a tab per fact (switching re-colours the map at once, no model), what each
  * colour means, and whether each line carries its size. Your view only: Undo
  * puts back the map before the answer, Reset the plain map.

@@ -126,7 +126,7 @@ def test_a_section_in_a_network_cite_searches_is_searched_as_its_network(network
 
 @pytest.mark.parametrize(("network", "carries"), [("gas", "natural gas"), ("oil", "crude oil")])
 def test_the_search_card_says_what_cite_is_told_the_line_carries(network, carries):
-    # Figma section 34, board B: the card's Network row reads what cite is sent.
+    # The card's Network row reads what cite is sent.
     world = load_world("small")
     s01 = drawn_in(world, network)
     chat = Chat(world, request(s01, places=["Sampleton"]), network=network)

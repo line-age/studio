@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils"
 
 import { MAP_BUTTON, MAP_SURFACE, releaseAfterPointer } from "./map-control"
 
-/** The tiles the redesign draws (Figma MapTile, `14:1505`), and the map key's. */
+/** The tiles the redesign draws, and the map key's. */
 type MapTool = "search a place" | "measure" | "map key"
 
 const TILE: Record<MapTool, { icon: IconName; label: string }> = {
@@ -17,7 +17,7 @@ const TILE: Record<MapTool, { icon: IconName; label: string }> = {
 
 /**
  * A single floating tool, 30 square with an 18 icon, in the map's one size
- * system (`map-control.ts`; Figma MapTile, `14:1505`). Search a place,
+ * system (`map-control.ts`). Search a place,
  * Measure and the map key sit at the left, in one column. A tool that is in use or open is
  * `on`; one that opens something beside it says whether it is `expanded`.
  */

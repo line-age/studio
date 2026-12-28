@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button"
 import { GitHubMark } from "./github-mark"
 
 /**
- * GitHub's mark (Figma `icon/github`), for the sign-in buttons only. It is
+ * GitHub's mark, for the sign-in buttons only. It is
  * decoration: the button's words name it.
  */
 const meta = {

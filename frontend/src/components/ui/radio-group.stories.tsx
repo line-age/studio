@@ -6,9 +6,9 @@ import { controlled } from "@/test/controlled"
 
 import { RadioGroup, RadioGroupItem } from "./radio-group"
 
-/** shadcn's Radio Group, base-nova (Figma `Radio` `80:327`, `RadioItem` `80:349`). */
+/** shadcn's Radio Group, base-nova (`RadioItem`). */
 const meta = {
-  title: "Inputs/RadioGroup",
+  title: "Forms/RadioGroup",
   component: RadioGroup,
   args: { value: "solid", onValueChange: fn(), "aria-label": "Line style" },
   decorators: [

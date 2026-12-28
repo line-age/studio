@@ -3,7 +3,7 @@ import { expect, fn } from "storybook/test"
 
 import { AgentHeader } from "./agent-header"
 
-/** The Agent panel's head (Figma AgentHeader, `8:787`). Invented words. */
+/** The Agent panel's head. Invented words. */
 const meta = {
   title: "Studio/Agent/Chat/AgentHeader",
   component: AgentHeader,
@@ -27,6 +27,25 @@ export const Default: Story = {
       canvas.getByRole("button", { name: "Close the Agent" })
     )
     await expect(args.onCollapse).toHaveBeenCalledOnce()
+  },
+}
+
+/** With the person's chats: Chats goes back to the list of them. */
+export const WithChats: Story = {
+  name: "With chats",
+  args: { onChats: fn() },
+  play: async ({ canvas, userEvent, args }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Chats" }))
+    await expect(args.onChats).toHaveBeenCalledOnce()
+  },
+}
+
+/** Over the list of chats: no title. */
+export const OverTheList: Story = {
+  name: "Over the list",
+  args: { title: undefined },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("heading", { name: "Chats" })).toBeVisible()
   },
 }
 

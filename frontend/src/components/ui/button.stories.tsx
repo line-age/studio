@@ -6,7 +6,7 @@ import { Icon } from "@/components/icons/icon"
 import { Button } from "./button"
 
 /**
- * shadcn's Button, base-nova, in the redesign's look (Figma Button, `3:59`):
+ * shadcn's Button, base-nova, in the redesign's look:
  * 24 high, 12 medium. The redesign's kinds are outline, ghost, ghost on
  * (`aria-pressed`) and primary (`default`); `tile` is an icon on a panel
  * heading. Hover and pressed are CSS states, seen by pointing in the story.
@@ -52,7 +52,7 @@ export const GhostOn: Story = {
   },
 }
 
-/** Every variant at every text size, as the Figma component set lays them out. */
+/** Every variant at every text size. */
 export const EveryVariantAndSize: Story = {
   name: "Every variant and size",
   render: () => (

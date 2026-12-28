@@ -9,7 +9,7 @@ const ICON: Record<BlockOf<"context">["things"][number]["kind"], IconName> = {
 }
 
 /**
- * What goes with the next question (Figma `122:291`, "Context for this
+ * What goes with the next question ("Context for this
  * chat"): the selection, and (not decided by the owner) the map's view and
  * the editions shown. Each can be taken off; more can be picked on the map.
  */

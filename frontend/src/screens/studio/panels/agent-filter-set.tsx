@@ -127,7 +127,7 @@ export function useChatFilters(change: ViewChange) {
 }
 
 /**
- * Filters set, or cleared, from the chat (Figma section 33, board A). Told
+ * Filters set, or cleared, from the chat. Told
  * to: made once when the answer arrives, said in one line with what it set
  * and how many sections show. The selection is never touched. A rule no
  * filter says the same as sets nothing: `refused` says why, and the caller
@@ -147,8 +147,7 @@ export function AgentFilterSet({ change }: { change: ViewChange }) {
   useMadeOnArrival(change, fresh, recorded, make)
 
   if (undone) return <FoundSet line={made?.line} state="undone" />
-  // While it stands, what it set is a widget to change in place (Figma
-  // `121:246`); its sentence stays the thread's record.
+  // While it stands, what it set is a widget to change in place; its sentence stays the thread's record.
   if (made && mine && !all)
     return (
       <AgentFilterWidget

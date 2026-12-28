@@ -13,7 +13,7 @@ import { factWords, numberWords, type FilterFact } from "./table/filter-facts"
 import { leaves, SCOPE_WORD } from "./view-change"
 
 /*
- * The filter the chat set, as its widget reads it (Figma `121:246`): one
+ * The filter the chat set, as its widget reads it: one
  * condition per part still on the screen, each a fact, how it compares and
  * a value, and the state that takes it away. Read from the screen's own
  * filters, never from a copy: a condition the person took away elsewhere is

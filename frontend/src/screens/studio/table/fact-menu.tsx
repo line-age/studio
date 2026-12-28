@@ -14,7 +14,7 @@ import { onPickKeys } from "@/lib/pick-keys"
 import type { FilterFact } from "./filter-facts"
 
 /**
- * The facts a row can ask about (Figma FactMenu, `13:1199`): a search,
+ * The facts a row can ask about: a search,
  * then each fact with its type. Only facts that tell the sections apart
  * are given to it.
  */

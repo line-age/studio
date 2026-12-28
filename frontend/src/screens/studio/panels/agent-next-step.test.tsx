@@ -10,7 +10,7 @@ import { AgentCards, WaysTaken, type AgentCardsValue } from "./agent-cards"
 import { AgentStatementView } from "./agent-statement"
 
 /*
- * What can be done next under a line of an answer (Figma section 34). Search
+ * What can be done next under a line of an answer. Search
  * and Add ask the Agent for the card that acts; Show and Set are Studio's own.
  * On the invented test network: s-4 is in no pipeline, s-1 is in North line.
  */

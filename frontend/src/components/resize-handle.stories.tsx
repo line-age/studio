@@ -9,7 +9,7 @@ import { ResizeHandle } from "./resize-handle"
 /**
  * The draggable edge of a side panel or of the table drawer: drag, or the
  * arrow keys; Home goes back to the panel's own size, End to the largest.
- * Not in Figma, where the edge is the panel's border line.
+ * At rest only the panel's border line shows.
  */
 const meta = {
   title: "Layout/ResizeHandle",

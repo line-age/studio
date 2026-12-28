@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite"
 
 import { TypeBadge } from "./type-badge"
 
-/** A fact's type in a table head (Figma TypeBadge, `3:168`). */
+/** A fact's type in a table head. */
 const meta = {
   title: "Labels/TypeBadge",
   component: TypeBadge,

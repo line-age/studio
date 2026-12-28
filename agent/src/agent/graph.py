@@ -92,9 +92,6 @@ def build_graph(
     def search_asked(state: AgentState) -> str:
         return "start_cite_search" if state.get("cite_job") else END
 
-    def search_started(state: AgentState) -> str:
-        return "follow_cite_search" if state.get("cite_job") else END
-
     def still_searching(state: AgentState) -> str:
         return searching.still_searching(deps, state)
 
@@ -106,7 +103,15 @@ def build_graph(
     )
     builder.add_conditional_edges("guardrails", let_through, ["generate_reply", END])
     builder.add_conditional_edges("search", search_asked, ["start_cite_search", END])
-    builder.add_conditional_edges("start_cite_search", search_started, ["follow_cite_search", END])
+    builder.add_conditional_edges(
+        "start_cite_search",
+        searching.search_started,
+        {
+            "start_cite_search": "start_cite_search",
+            "follow_cite_search": "follow_cite_search",
+            "end": END,
+        },
+    )
     builder.add_conditional_edges(
         "follow_cite_search", still_searching, ["follow_cite_search", "report_cite_search"]
     )
@@ -119,5 +124,5 @@ def build_graph(
         "way",
     ):
         builder.add_edge(last, END)
-    # A search is followed one pass at a time, so its run takes many steps.
-    return builder.compile(name="studio-agent").with_config(recursion_limit=1000)
+    # A search waits its turn and is followed one pass at a time, so its run takes many steps.
+    return builder.compile(name="studio-agent").with_config(recursion_limit=2000)

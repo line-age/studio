@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite"
 
 import { Legend } from "./legend"
 
-/** Under a done line that coloured the map (Figma Legend, `8:881`). */
+/** Under a done line that coloured the map. */
 const meta = {
   title: "Studio/Agent/Chat/Legend",
   component: Legend,

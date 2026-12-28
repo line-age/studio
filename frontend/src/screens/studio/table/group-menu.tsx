@@ -13,7 +13,7 @@ import {
 import { plural } from "@/data/derive"
 
 /**
- * What the table groups by (Figma GroupMenu, `13:1460`): None, then every
+ * What the table groups by: None, then every
  * fact, with how many groups it makes of the sections shown; the chosen
  * one ticked. A fact that makes one group stays, saying "1 group", so the
  * list is always whole (its count stays readable: a lighter grey fails

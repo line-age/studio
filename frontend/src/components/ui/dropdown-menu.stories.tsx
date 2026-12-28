@@ -22,8 +22,7 @@ import {
 } from "./dropdown-menu"
 
 /**
- * shadcn's Dropdown Menu, base-nova (no Figma component yet: Figma open
- * item 5). Studio's Help button and the account menu are built on it. Items
+ * shadcn's Dropdown Menu, base-nova. Studio's Help button and the account menu are built on it. Items
  * carry no dots (frontend AGENTS.md).
  */
 const meta = {

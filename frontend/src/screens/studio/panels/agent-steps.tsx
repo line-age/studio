@@ -10,8 +10,8 @@ import { finishedWords } from "../widgets/tool-words"
 import { useWorkingLine } from "./use-working-line"
 
 /*
- * What the Agent did for an answer (Figma Components `3:3`: WorkingLine,
- * DoneLine "opens", StepDetails; Agent actions board 9). While it works, the
+ * What the Agent did for an answer (WorkingLine, DoneLine and
+ * StepDetails). While it works, the
  * one working line with the step under way; once done, one grey line that
  * opens to what it read. It says what was read, never what is true. cite's
  * own lines are watched on the search's row: here a search is one line.
@@ -65,7 +65,7 @@ export function AgentSteps({
       : reads === 0
         ? "Wrote and checked the answer"
         : read
-  // A plan's steps are drawn as the plan, folded (Figma `127:667`), not as rows.
+  // A plan's steps are drawn as the plan, folded, not as rows.
   const plan = own.filter((step) => step.plan)
   const rows = own.filter((step) => !step.plan).map(rowOf)
   if (cite > 0)
@@ -108,7 +108,7 @@ function planState(step: AgentStep): PlanStep["state"] {
 }
 
 /**
- * While the Agent works (Figma `127:667`): the plan when it asked for more
+ * While the Agent works: the plan when it asked for more
  * than one tool at once, each tool that ended as its line, then the one
  * working line, always last.
  */

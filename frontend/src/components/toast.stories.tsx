@@ -8,7 +8,7 @@ import { Toaster } from "@/components/ui/sonner"
 import { toastDone, toastFailed, toastKept, toastPlain } from "./toast"
 
 /**
- * The four toasts (Figma Toast, `21:2368`): a light card, bottom centre, one at a
+ * The four toasts: a light card, bottom centre, one at a
  * time. Each story shows its toast when the button is pressed.
  */
 const meta = {

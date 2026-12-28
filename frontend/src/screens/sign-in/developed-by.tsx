@@ -4,9 +4,9 @@ import { TightLineLogo } from "./tight-line-logo"
 export const TIGHT_LINE_URL = "https://tightlinesoftware.com/"
 
 /**
- * The credit at the bottom left of the sign-in page (Figma `DevelopedBy`,
- * `31:783`): "Developed by", then Tight Line's logo, which links to Tight
- * Line's site in a new tab.
+ * The credit at the bottom left of the sign-in page:
+ * "Developed by", then Tight Line's logo, which links to Tight Line's site in a
+ * new tab.
  */
 export function DevelopedBy() {
   return (

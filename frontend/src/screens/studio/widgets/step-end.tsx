@@ -1,7 +1,7 @@
 import { DoneAction, DoneLine } from "@/components/done-line"
 import type { IconName } from "@/components/icons/icon"
 
-/** The five ways a step ends (Figma `127:801`). None of them is silent. */
+/** The five ways a step ends. None of them is silent. */
 type StepEnding = "done" | "nothing" | "stopped" | "failed" | "cannot"
 
 /** The one word each ending offers; Cannot offers none. */

@@ -2,7 +2,7 @@ import { AppMark } from "@/components/app-mark"
 import { cn } from "@/lib/utils"
 
 /**
- * The app mark on its blue tile (Figma AppMarkTile, `4:54`). It stands still
+ * The app mark on its blue tile. It stands still
  * in the top bar and beside the app's name; on the sign-in page, beside the
  * name, it breathes while signing in, until GitHub's page comes.
  */
