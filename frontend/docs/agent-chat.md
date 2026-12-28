@@ -21,9 +21,12 @@ Paths are written as in `frontend/AGENTS.md`: `src/...` is from `frontend/`; a b
   Studio to draw them again (`data/question-tags.ts`).
 - What goes with a question is said by the card above the box and nowhere else
   (`panels/agent-context-card.tsx`, `components/context-card.tsx`): a line each for the
-  selection, what was attached by hand, a claim handed over, the map view while nothing is
-  attached, and each filter and the table's search. Selecting changes the Selection line
-  alone. A filter's cross keeps it from the next question; the filter stays on. How
+  selection, what was attached by hand and a claim handed over, and beside those each
+  filter and the table's search. It stands only while something is selected, attached or
+  handed over (or being picked), and goes once the question is sent (the owner,
+  2026-12-28). Selecting changes the Selection line
+  alone. A filter's cross keeps it from the next question; the filter stays on. Where the
+  map is while nothing is attached, filters with nothing selected, how
   many sections are selected, what the left list chose, the grouping and the hidden
   pipelines still go as background, in words and counts, whatever the card says (`looking.ts`):
   "colour the selection red" needs them. Whether the card should say them too is the owner's.

@@ -223,10 +223,8 @@ describe("naming a thing with @", () => {
     expect(box).toHaveValue("Is ")
   })
 
-  it("says whether the words hold a tag, and puts a draft's tags back", async () => {
-    const onTagged = vi.fn()
+  it("puts a draft's tags back, and clears them with the words", async () => {
     const { box, user } = open({
-      onTagged,
       draft: {
         text: "Is @Harlow trunk old?",
         tags: [{ start: 3, end: 16, item: "p-1" }],
@@ -234,8 +232,7 @@ describe("naming a thing with @", () => {
       },
     })
     expect(tags()).toEqual(["@Harlow trunk"])
-    expect(onTagged).toHaveBeenLastCalledWith(true)
     await user.clear(box)
-    expect(onTagged).toHaveBeenLastCalledWith(false)
+    expect(tags()).toEqual([])
   })
 })

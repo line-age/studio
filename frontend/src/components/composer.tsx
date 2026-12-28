@@ -50,7 +50,6 @@ export function Composer<T>({
   onSend,
   onStop,
   mentions,
-  onTagged,
   onWritten,
   inputRef,
   draft,
@@ -64,7 +63,6 @@ export function Composer<T>({
   /** Given while the Agent works: the send button stops it instead. */
   onStop?: () => void
   mentions?: (query: string) => MentionGroup<T>[]
-  onTagged?: (tagged: boolean) => void
   /** What the box holds, each time it changes. */
   onWritten?: (message: string, tags: readonly Tag<T>[]) => void
   /** The message box, for moving the cursor into it. */
@@ -109,8 +107,6 @@ export function Composer<T>({
   useLayoutEffect(() => {
     if (moveTo) box.current?.setSelectionRange(moveTo.caret, moveTo.caret)
   }, [moveTo])
-  const tagged = tags.length > 0
-  useEffect(() => onTagged?.(tagged), [onTagged, tagged])
   const tell = useEffectEvent(() => onWritten?.(message, tags))
   useEffect(() => tell(), [message, tags])
 

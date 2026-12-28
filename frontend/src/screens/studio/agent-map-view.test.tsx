@@ -10,10 +10,8 @@ import { StudioScreen } from "./studio-screen"
 import { useCamera, useStudio } from "./studio-store"
 
 /*
- * Where the map is, as a chip on the question (plan 2026-12-14-003, C12;
- * Figma `122:291`, "In the composer"): it goes with the next question unless
- * taken off, and comes back for the one after. No Mapbox token here, so no
- * place is named: "This part of the map".
+ * Where the map is goes with a question as background while nothing is attached,
+ * and never brings up the context card (the owner, 2026-12-28).
  */
 
 const service = vi.hoisted(() => ({
@@ -53,8 +51,8 @@ vi.mock("@/data/agent/use-agent", async () => {
   }
 })
 
+const CARD = "Context for this chat"
 const VIEW: [number, number, number, number] = [-97, 35, -96, 36]
-const CHIP = "Take off map view This part of the map"
 
 async function open() {
   await act(async () => {
@@ -87,9 +85,9 @@ beforeEach(() => {
 })
 
 describe("the map view on a question", { timeout: 30_000 }, () => {
-  it("shows where the map is as a chip, and sends it with the question", async () => {
+  it("sends where the map is with the question, and shows no card for it", async () => {
     const { user, agent, box } = await open()
-    expect(agent.getByText("This part of the map")).toBeVisible()
+    expect(agent.queryByRole("region", { name: CARD })).toBeNull()
     await user.type(box, "which of these here have no owner?{Enter}")
     await waitFor(() => expect(service.ask).toHaveBeenCalled())
     expect(lastMapView()).toEqual({
@@ -99,40 +97,26 @@ describe("the map view on a question", { timeout: 30_000 }, () => {
     })
   })
 
-  it("sends nothing of the map once its chip is taken off, and brings it back for the next question", async () => {
-    const { user, agent, box } = await open()
-    await user.click(agent.getByRole("button", { name: CHIP }))
-    expect(agent.queryByText("This part of the map")).toBeNull()
-    await user.type(box, "what is the longest pipeline?{Enter}")
-    await waitFor(() => expect(service.ask).toHaveBeenCalled())
-    expect(lastMapView()).toBeUndefined()
-    expect(await agent.findByText("This part of the map")).toBeVisible()
-  })
-
-  it("gives way to an attached section, which is what goes with the question", async () => {
+  it("gives way to a selected section, whose card goes once it is sent", async () => {
     const { user, agent, box } = await open()
     act(() => useStudio.getState().select(["s-1"]))
-    const card = within(
-      await agent.findByRole("region", { name: "Context for this chat" })
-    )
+    const card = within(await agent.findByRole("region", { name: CARD }))
     expect(card.getByText("Selection")).toBeVisible()
     expect(card.getByText("Alder to Birch")).toBeVisible()
-    expect(agent.queryByText("This part of the map")).toBeNull()
 
     await user.type(box, "what is near here?{Enter}")
     await waitFor(() => expect(service.ask).toHaveBeenCalled())
     expect(lastMapView()).toBeUndefined()
+    expect(agent.queryByRole("region", { name: CARD })).toBeNull()
   })
 
-  it("comes back once what was attached is cleared", async () => {
+  it("goes along again once what was attached is cleared", async () => {
     const { user, agent, box } = await open()
     act(() => useStudio.getState().select(["s-1"]))
-    const card = within(
-      await agent.findByRole("region", { name: "Context for this chat" })
-    )
+    const card = within(await agent.findByRole("region", { name: CARD }))
     await user.click(card.getByRole("button", { name: "Clear" }))
     expect(agent.queryByText("Alder to Birch")).toBeNull()
-    expect(agent.getByText("This part of the map")).toBeVisible()
+    expect(agent.queryByRole("region", { name: CARD })).toBeNull()
 
     await user.type(box, "what is the longest pipeline?{Enter}")
     await waitFor(() => expect(service.ask).toHaveBeenCalled())
@@ -143,23 +127,10 @@ describe("the map view on a question", { timeout: 30_000 }, () => {
     expect(lastMapView()).toMatchObject({ bounds: VIEW })
   })
 
-  it("is taken off in the card while sections are being picked", async () => {
-    const { user, agent } = await open()
-    act(() => useStudio.getState().setAgentPicking(true))
-    const card = within(
-      await agent.findByRole("region", { name: "Context for this chat" })
-    )
-    expect(card.getByText("This part of the map")).toBeVisible()
-    await user.click(card.getByRole("button", { name: CHIP }))
-    expect(agent.queryByText("This part of the map")).toBeNull()
-  })
-
   it("starts picking on the map from the card", async () => {
     const { user, agent } = await open()
     act(() => useStudio.getState().select(["s-1"]))
-    const card = within(
-      await agent.findByRole("region", { name: "Context for this chat" })
-    )
+    const card = within(await agent.findByRole("region", { name: CARD }))
     await user.click(card.getByRole("button", { name: "Pick on the map" }))
     expect(useStudio.getState().agentPicking).toBe(true)
     expect(card.queryByRole("button", { name: "Pick on the map" })).toBeNull()
