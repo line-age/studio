@@ -35,10 +35,12 @@ already built for that commit, then publishes the git tag and the
 [release](https://github.com/line-age/studio/releases) with its notes.
 
 If it stops halfway, open that run and choose Re-run failed jobs, so it uses the same commit.
-Starting a new run would take a newer one. If the re-run cannot finish, release the next patch.
+Starting a new run would take a newer one. If the re-run cannot finish, which happens when a
+workflow file has changed on `main` since, start a new run with the next version.
 
 Do not use "Create a new release" on GitHub: it makes a tag with no images behind it. A
-published version is never moved or reused; a mistake is fixed by the next patch.
+published version is never moved or reused; a mistake is fixed by the next release. Releases come
+only from the newest `main`, so older versions get no patches.
 
 The notes list the merged pull requests by title. The label `enhancement` puts one under New
 and `bug` under Fixed; without either it is under Other changes.

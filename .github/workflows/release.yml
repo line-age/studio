@@ -104,7 +104,7 @@ jobs:
             fi
             have=$(digest_of "$prefix-$part:$VERSION")
             if [[ -n "$have" && "$have" != "$want" ]]; then
-              echo "::error::studio-$part:$VERSION is already another commit's image. Re-run the failed run that made it, or release the next patch."
+              echo "::error::studio-$part:$VERSION is already another commit's image. Re-run the failed run that made it, or release the next version."
               exit 1
             fi
             digest[$part]=$want
