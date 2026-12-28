@@ -20,6 +20,7 @@ export function useLasso(
   const selected = useStudio((s) => s.selection)
   const select = useStudio((s) => s.select)
   const setClicked = useStudio((s) => s.setClicked)
+  const setRightTab = useStudio((s) => s.setRightTab)
 
   // The loop being drawn, in screen pixels. The ref is what the handlers
   // read: moves come faster than the screen draws.
@@ -78,7 +79,8 @@ export function useLasso(
     // Nothing caught changes nothing; the Lasso stays in hand to try again.
     if (caught.length === 0) return
     select(event.shiftKey ? [...new Set([...selected, ...caught])] : caught)
-    setClicked({ kind: "selection" })
+    setRightTab("details")
+    setClicked({ kind: "selection", opened: true })
     setTool("select")
   })
   // On the window: a release outside the map still ends the loop.

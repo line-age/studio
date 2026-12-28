@@ -4,7 +4,7 @@ import { Icon } from "@/components/icons/icon"
 import { IconButton } from "@/components/icon-button"
 
 import { Filler } from "./cell"
-import { leadWidth, NUMBER_WIDTH, ZOOM_WIDTH } from "./lead-columns"
+import { leadWidth, NUMBER_WIDTH } from "./lead-columns"
 
 /**
  * A table under the map: the row's number column, then
@@ -16,10 +16,10 @@ export function TableFrame({
   columns,
   head,
   footer,
+  lead,
   label,
   roomRef,
   rowCount,
-  zoom = false,
   children,
 }: {
   /** Each column's id and width, in order. */
@@ -28,6 +28,8 @@ export function TableFrame({
   head: ReactNode
   /** The footer under the rows, when there is one. */
   footer?: ReactNode
+  /** What heads the row numbers: the box that ticks every row. */
+  lead?: ReactNode
   /** The table's spoken name. */
   label?: string
   /** Measures the room the drawer gives the columns. */
@@ -37,8 +39,6 @@ export function TableFrame({
    * view are drawn: a screen reader then says how many there are.
    */
   rowCount?: number
-  /** Its rows start with a Zoom to button, in a column of its own. */
-  zoom?: boolean
   /** The rows. */
   children: ReactNode
 }) {
@@ -55,12 +55,11 @@ export function TableFrame({
         // Each column keeps at least its width; spread, they reach the edge.
         // Wider than the drawer, it scrolls.
         style={{
-          width: `max(100%, ${leadWidth(zoom) + columns.reduce((sum, c) => sum + c.width, 0)}px)`,
+          width: `max(100%, ${leadWidth() + columns.reduce((sum, c) => sum + c.width, 0)}px)`,
         }}
       >
         <colgroup>
           <col style={{ width: NUMBER_WIDTH }} />
-          {zoom && <col style={{ width: ZOOM_WIDTH }} />}
           {columns.map((c) => (
             <col key={c.id} style={{ width: c.width }} />
           ))}
@@ -72,16 +71,8 @@ export function TableFrame({
               scope="col"
               className="h-table-head w-8 border-r border-b border-border-subtle bg-band p-0"
             >
-              <span className="sr-only">Row</span>
+              {lead ?? <span className="sr-only">Row</span>}
             </th>
-            {zoom && (
-              <th
-                scope="col"
-                className="h-table-head border-r border-b border-border-subtle bg-band p-0"
-              >
-                <span className="sr-only">Zoom to</span>
-              </th>
-            )}
             {head}
             <Filler head />
           </tr>

@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs"
 import { resolve } from "node:path"
 
-import { act, render, screen, within } from "@testing-library/react"
+import { act, render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
@@ -135,10 +135,17 @@ describe("on electricity", () => {
     await user.click(
       screen.getByRole("button", { name: "New line “Quill” from these 6" })
     )
+    const dialog = within(
+      await screen.findByRole("dialog", { name: "New line" })
+    )
+    expect(gasWords()).toEqual([])
+    await user.click(dialog.getByRole("button", { name: "Create line" }))
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
     expect(
-      await list().findByRole("button", { name: "Quill, 6 sections" })
+      list().getByRole("button", { name: "Quill, 6 sections" })
     ).toBeVisible()
 
+    act(() => useStudio.getState().setClicked({ kind: "selection" }))
     await picker()
     await user.click(screen.getByRole("button", { name: "Ferris tie" }))
     expect(await details().findByText("Ferris tie")).toBeVisible()

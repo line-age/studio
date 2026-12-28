@@ -9,7 +9,7 @@ import {
 import { asTypedAgain, type LengthUnit } from "@/data/length-unit"
 import type { NetworkWords } from "@/data/network-words"
 
-import { columnsFor } from "./columns"
+import { factsFor } from "./columns"
 
 /*
  * The facts a filter row can ask about in the table, each with
@@ -44,7 +44,7 @@ export function filterFacts(
   w: NetworkWords,
   lengthUnit: LengthUnit = "km"
 ): FilterFact[] {
-  return columnsFor(w).flatMap((c) => {
+  return factsFor(w).flatMap((c) => {
     if (!c.filter) return []
     const perUnit = c.filter.perUnit?.(lengthUnit) ?? 1
     return [

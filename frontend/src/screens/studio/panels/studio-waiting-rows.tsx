@@ -176,7 +176,7 @@ function EditingRow({
   const place = (made: Change, line: string) =>
     write(async () => ({
       line,
-      undo: await undoable(made, key.current),
+      undo: (await undoable(made, key.current)).undo,
       saved: true,
     }))
 

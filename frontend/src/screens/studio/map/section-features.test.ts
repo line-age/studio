@@ -41,13 +41,6 @@ describe("what the map is given to draw", () => {
     expect(drawn["s-4"].faint).toBe(true)
   })
 
-  it("dots a section with a fact Unknown and draws a fully cited one solid", () => {
-    const drawn = byId(draw())
-    // s-1 has its diameter and when it was built cited.
-    expect(drawn["s-1"].unknown).toBe(false)
-    expect(drawn["s-4"].unknown).toBe(true)
-  })
-
   it("leaves out what the filters leave out, and a hidden pipeline's lines", () => {
     expect(
       ids(draw({ criteria: { ...NO_CRITERIA, changedOnly: true } }))

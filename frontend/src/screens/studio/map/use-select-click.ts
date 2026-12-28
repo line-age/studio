@@ -45,7 +45,7 @@ export function useSelectClick(onSection: (event: MapMouseEvent) => void) {
       now.size === 1
         ? { kind: "section", id: [...now][0] }
         : now.size > 1
-          ? { kind: "selection" }
+          ? { kind: "selection", opened: true }
           : null
     )
   }

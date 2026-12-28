@@ -16,13 +16,8 @@ type Story = StoryObj<typeof meta>
 export const Placed: Story = { name: "In a pipeline" }
 /** In no pipeline: thin and solid. */
 export const Unplaced: Story = {
-  name: "In no pipeline",
+  name: "Unplaced",
   args: { kind: "unplaced" },
-}
-/** Dotted: a fact about it is Unknown. */
-export const Unknown: Story = {
-  name: "Unknown stretch",
-  args: { kind: "unknown" },
 }
 /** Purple and dashed: waits for a person. */
 export const Proposed: Story = { args: { kind: "proposed" } }

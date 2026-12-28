@@ -7,7 +7,6 @@ import {
   type SectionCriteria,
 } from "@/data/derive"
 import type { Geometry } from "@/data/schema"
-import { sectionStatus } from "@/data/status"
 
 export type SectionFeature = {
   type: "Feature"
@@ -16,8 +15,6 @@ export type SectionFeature = {
     id: string
     /** In a pipeline: drawn heavy. In none: thin. */
     placed: boolean
-    /** A fact the network asks for is Unknown: drawn dotted. */
-    unknown: boolean
     /** Outside the set chosen in the left list: drawn faint, still clickable. */
     faint: boolean
     /** The line's colour: its pipeline's, or the plain line colour. */
@@ -40,8 +37,8 @@ export interface LineLook {
  * passes the filters is drawn: the ones the left list's choice shows at full
  * strength, the rest faint (on All nothing is faint). What the filters leave
  * out is not drawn, and a pipeline hidden on the map is not drawn either; it
- * stays listed. Weight says placement, dots say a fact is Unknown, colour is
- * the pipeline's (`look`).
+ * stays listed. Weight says placement and colour is the pipeline's
+ * (`look`); what is Unknown of a section is said in words, not on its line.
  */
 export function sectionFeatures({
   every,
@@ -69,7 +66,7 @@ export function sectionFeatures({
       if (section.pipelineId !== null && hidden.has(section.pipelineId))
         continue
       if (filtering && !sectionMatches(section, criteria)) continue
-      features.push(feature(section, criteria.rule, !shows(section.id), look))
+      features.push(feature(section, !shows(section.id), look))
     }
   }
   return features
@@ -77,11 +74,9 @@ export function sectionFeatures({
 
 function feature(
   section: ListedSection,
-  rule: SectionCriteria["rule"],
   faint: boolean,
   look: (section: ListedSection) => LineLook
 ): SectionFeature {
-  const status = sectionStatus(section, rule)
   const { faint: faded = false, ...looks } = look(section)
   return {
     type: "Feature",
@@ -89,7 +84,6 @@ function feature(
     properties: {
       id: section.id,
       placed: isPlaced(section),
-      unknown: status === "not-started" || status === "in-progress",
       faint: faint || faded,
       ...looks,
     },
