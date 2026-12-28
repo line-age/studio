@@ -1,6 +1,7 @@
 import { assertNever } from "@/lib/assert-never"
 
 import { claimsWith, ownDetail, type DetailLookup } from "./detail"
+import { goneYear } from "./evidence"
 import { contradiction, disagreeWords, entriesOf, shownValue } from "./facts"
 import { wordsOf } from "./network-words"
 import {
@@ -288,6 +289,7 @@ export function applyChange(
                 proposedEnds: s.proposedEnds.filter(
                   (e) => e.id !== change.endId
                 ),
+                ...confirmedEnd(s, change.endId, change.verdict),
               }
             : s
         ),
@@ -319,6 +321,31 @@ export function applyChange(
  * A pipeline's own claims changed on the sample; its sections read their
  * Owner and Operator from it again.
  */
+const END_RELATION = { end: "same_as", cut: "overlaps" } as const
+
+function confirmedEnd(
+  section: Section,
+  endId: string,
+  verdict: Verdict
+): Pick<Section, "links"> | Record<string, never> {
+  const end = section.proposedEnds.find((e) => e.id === endId)
+  if (!end || verdict !== "confirm") return {}
+  const year = goneYear(end.citations)
+  return {
+    links: [
+      ...(section.links ?? []),
+      {
+        id: end.id,
+        relation: END_RELATION[end.kind],
+        otherSectionId: end.otherSectionId,
+        status: "confirmed",
+        gone: true,
+        ...(year === null ? {} : { goneYear: year }),
+      },
+    ],
+  }
+}
+
 function withPipelineClaims(
   network: Network,
   pipelineId: string,
