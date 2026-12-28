@@ -94,12 +94,13 @@ export interface TableColumn {
   askedOnly?: boolean
   /**
    * The fact as a filter row asks about it: its type (which comparisons)
-   * and its values in a sentence. A column with one is a fact: the filter
-   * and the Group menu offer it. Section and Code have none (the search
-   * finds both, and each section has its own).
+   * and its values in a sentence. Every column has one, so the filter and
+   * the Group menu offer what the table shows.
    */
-  filter?: {
+  filter: {
     type: FilterFactType
+    /** The fact a row asks about, where it is not the column's id. */
+    key?: string
     plural: (w: NetworkWords) => string
     /** The unit a typed number is in, as the cells write it ("mi", "in"). */
     unit?: (w: NetworkWords, lengthUnit: LengthUnit) => string | undefined
@@ -163,7 +164,7 @@ function claimColumn(
   attribute: (w: NetworkWords) => string | null,
   width: number,
   sortBy: SortBy = "text"
-): TableColumn {
+): Omit<TableColumn, "filter"> {
   return {
     id,
     label: (w) => attribute(w) ?? id,
@@ -208,6 +209,7 @@ const COLUMNS: readonly (TableColumn | typeof STATED)[] = [
     text: (s) => s.name ?? s.code,
     sortValue: (s) => (s.name ?? s.code).toLocaleLowerCase(),
     footer: "count",
+    filter: { type: "words", key: "name_or_code", plural: () => "sections" },
     fixed: "A click on the name goes to the section on the map.",
   },
   {
@@ -219,6 +221,7 @@ const COLUMNS: readonly (TableColumn | typeof STATED)[] = [
     text: (s) => (s.addedAt ? formatDateRange(s.addedAt, s.addedAt) : null),
     sortValue: (s) => s.addedAt,
     footer: "none",
+    filter: { type: "date", plural: () => "days" },
     fixed: "Created is the day the section was added to Lineage.",
   },
   {
@@ -331,6 +334,7 @@ const COLUMNS: readonly (TableColumn | typeof STATED)[] = [
   },
   {
     ...claimColumn("geometry", () => "Geometry", 140),
+    filter: { type: "enum", plural: () => "geometries" },
     footer: "none",
   },
 ]
@@ -368,8 +372,8 @@ function statedColumn(key: string, w: NetworkWords): TableColumn {
 }
 
 /**
- * Every fact of a section the table knows, in its order: what a filter row
- * and the Group menu offer.
+ * Every fact of a section the table knows, in its order, with the ones only
+ * the Agent or a link asks about (`askedOnly`): no menu offers those.
  */
 export const factsFor = (w: NetworkWords): TableColumn[] =>
   COLUMNS.flatMap((column) =>

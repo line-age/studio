@@ -582,21 +582,23 @@ export function toSummary(
       )
     }
     const endYear = own.end_status === "confirmed" ? yearOf(own.time_end) : null
+    const values = rowValues(
+      own,
+      pipelineClaimsOf.get(pipelineOf(id) ?? "") ?? null,
+      w,
+      networkKey({ network })
+    )
+    const named = values.find((v) => v.attribute === "Name" && !v.fromPipeline)
     return {
       id,
       code: shortId(id),
-      name: own.label ? own.label : null,
+      name: named?.value ?? (own.label ? own.label : null),
       pipelineId: pipelineOf(id),
       ...(membershipOf.has(id) ? { membershipId: membershipOf.get(id) } : {}),
       proposedMemberships: proposedIn.get(id) ?? [],
       editionIds: editionsOf(editions, own.shown_years, endYear),
       geometry: lineGeometry(route, id, own.whole_route == null),
-      values: rowValues(
-        own,
-        pipelineClaimsOf.get(pipelineOf(id) ?? "") ?? null,
-        w,
-        networkKey({ network })
-      ),
+      values,
       proposedEnds: proposedEnds.get(id) ?? [],
       ...(own.created_at ? { addedAt: localDay(own.created_at) } : {}),
       ...(own.traced_by ? { tracedBy: own.traced_by } : {}),

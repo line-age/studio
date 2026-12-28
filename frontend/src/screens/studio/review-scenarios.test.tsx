@@ -61,7 +61,7 @@ describe("reviewing", () => {
     // No owner of its own: its pipeline's owners, as a plain value.
     expect(
       details().getByRole("button", {
-        name: "Owner: Yew Fuel Co., Alder Gas Co. from pipeline",
+        name: "Owner: Yew Fuel Co., Alder Gas Co.",
       })
     ).toBeVisible()
     expect(
@@ -111,11 +111,11 @@ describe("reviewing", () => {
       details().getByRole("button", { name: "Operator: Unknown" })
     ).toBeVisible()
 
-    // From a section, Owner says the owners are the pipeline's, and its
+    // From a section, Owner's claims say it is the pipeline's, and its
     // Pipeline row leads back to the pipeline.
     act(() => useStudio.getState().select(["s-1"]))
-    await user.click(details().getByRole("button", { name: /^Owner:/ }))
-    expect(details().getByText(/^Owner is set on the pipeline\./)).toBeVisible()
+    await user.click(details().getByRole("button", { name: /^Owner, / }))
+    expect(details().getByText(/^This is the pipeline's owner\./)).toBeVisible()
     await user.click(details().getByRole("button", { name: "North line" }))
     expect(heading()).toHaveTextContent("North line")
     expect(details().getByRole("button", { name: /^Owner:/ })).toBeVisible()

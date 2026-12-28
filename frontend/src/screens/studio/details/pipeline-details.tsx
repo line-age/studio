@@ -112,7 +112,10 @@ export function PipelineDetails({ row }: { row: PipelineSummary }) {
             : n === 1
               ? "1 source"
               : `${n} sources`
-    const canEdit = pipeline !== undefined && notTypedWords(attribute) === null
+    const canEdit =
+      pipeline !== undefined &&
+      notTypedWords(attribute) === null &&
+      kind.type !== "word"
     const parts = canEdit ? valueParts(kind, value) : { value }
     return (
       <RowGlide key={attribute} view="read">
