@@ -26,10 +26,6 @@ Paths: `src/...` is from `frontend/`; any other path (`panels/`, `map/`, `table/
 - What the filters leave out, and a hidden pipeline, is not drawn. What the left list's
   choice or `scope` leaves out is drawn faint, as is what the chat fades
   (`map/section-features.ts`). A faint line can be clicked; the Lasso does not catch it.
-- A selected line keeps its own colour, weight and dots; a band in the selection's blue
-  under it, with a thin white gap, says it is selected (the owner, 2026-12-27). A dotted
-  one has a tint of its colour between the dots, so the colour reads from afar. It is
-  drawn at full strength even where the line itself is faint or hidden.
 - The map cannot read CSS variables: colours go through `map/map-colors.ts`, which reads
   the tokens. No raw colour in map code either, except the colours a person picks for a
   pipeline (`PALETTE` in `map/pipeline-style.ts`).

@@ -166,7 +166,7 @@ Paths are written as in `frontend/AGENTS.md`: `src/...` is from `frontend/`; a b
   a set's dots are the map's six line colours (`SET_COLOURS`), the colour it is drawn
   in offered first when it is not one of them. A set may fade
   every other line. While it is on, the chat colour wins over a pipeline's own colour.
-  A selected line keeps its colour, on a selection-blue band. A set may
+  A selected line it coloured keeps its colour inside a selection-blue edge. A set may
   be a pipeline, sections by code or name ("section S-0142", "S-0142 and S-0150"), the
   attached sections or the selection. Off the map, a pipeline's circle in the left list
   takes the chat colour where one colour holds for all its sections
