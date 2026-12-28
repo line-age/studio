@@ -1,4 +1,4 @@
-import { useId, useState, type KeyboardEvent } from "react"
+import { useId, useState, type KeyboardEvent, type ReactNode } from "react"
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -98,6 +98,7 @@ export function useFactEdit({
     kind,
     text,
     unit,
+    value,
     saving,
     shown,
     ready: !error && !unchanged && !saving,
@@ -243,6 +244,7 @@ export function FactEdit({
   onSave,
   onCancel,
   saveWords = "Save",
+  changes,
   startOn,
 }: {
   /** The fact, as the field's name. */
@@ -256,8 +258,10 @@ export function FactEdit({
   /** Saves the text; throws with the reason when it was not saved. */
   onSave: (text: string) => Promise<void>
   onCancel: () => void
-  /** What Save says: "Save on 3 sections". */
-  saveWords?: string
+  /** What Save says, by the value typed: "Save on 3 sections". */
+  saveWords?: string | ((value: string) => string)
+  /** What saving the value typed changes, shown over Save once it can be saved. */
+  changes?: (value: string) => ReactNode
   /** "unit" opens the units at once. */
   startOn?: "unit"
 }) {
@@ -286,6 +290,7 @@ export function FactEdit({
             {edit.shown}
           </p>
         )}
+        {edit.ready && changes?.(edit.value)}
         <div
           onKeyDown={(event) => {
             if (event.key === "Escape" && !edit.saving) edit.keys(event)
@@ -297,7 +302,11 @@ export function FactEdit({
             disabled={!edit.ready}
             onClick={() => void edit.save()}
           >
-            {edit.saving ? "Saving" : saveWords}
+            {edit.saving
+              ? "Saving"
+              : typeof saveWords === "string"
+                ? saveWords
+                : saveWords(edit.value)}
           </Button>
           <Button
             size="xs"

@@ -18,9 +18,10 @@ same pull request; do not add a second line that overrules it.
   ids below are in it unless a line says otherwise. Not designed means not built, read
   against that file.
 - Studio opens with the left list alone; the Agent, the table and the right panel start
-  closed (the owner, 2026-12-20). Only a click on a section or a pipeline opens the right
-  panel: ticking boxes, a lasso or the chat change the selection and leave the panel as
-  it is (the owner, 2026-12-13; `studio-screen.tsx`).
+  closed (the owner, 2026-12-20). A click on a section or a pipeline, several lines
+  picked on the map and Edit in the table's bar open the right panel; ticking boxes or
+  the chat change the selection and leave the panel as it is (the owner, 2026-12-28;
+  `opened` on `Clicked`, `studio-screen.tsx`).
 - Changes happen in place (a table cell, a Details row) or, across several sections, in a
   waiting row in the Agent. There are no modals for a change, and no right-click menu on
   the map or on a section (the owner, 2026-12-13).
@@ -160,8 +161,16 @@ same pull request; do not add a second line that overrules it.
 - An agent's claim is never changed by an edit; it stays a candidate until a review
   accepts or rejects it.
 
+- Several sections are edited in the right panel only; a table cell changes its own row
+  (the owner, 2026-12-28; `645:16190`). Over Save, one line for each value held now says
+  what it becomes and on how many sections (`details/change-lines.tsx`); a section that
+  says the value already is left out. The selected sections are listed under Attributes
+  (`details/selected-sections.tsx`).
+
 ## The table
 
+- The box in the head ticks every section the table lists. With sections selected the bar
+  counts them and offers Edit, which opens the right panel on them, and Clear.
 - The table and Details show every attribute the network on screen has (the owner,
   2026-12-24). Both read the list from the rules file (`sectionAttributes`,
   `lineAttributes`, `statedFacts` and `lineFacts` in `src/data/fact-catalogue.ts`; what

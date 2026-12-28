@@ -450,3 +450,87 @@ describe("the table", { timeout: 30_000 }, () => {
     expect(edge).toHaveAttribute("aria-valuenow", "160")
   })
 })
+
+describe("editing the ticked sections", { timeout: 30_000 }, () => {
+  const details = () =>
+    within(screen.getByRole("tabpanel", { name: "Details" }))
+
+  it("ticks every section the filter leaves from the head, and none again", async () => {
+    const { user, table } = await openTable()
+    await user.click(
+      screen.getByRole("button", { name: "North line, 2 sections" })
+    )
+    const all = table.getByRole("checkbox", {
+      name: "All 2 sections in the table",
+    })
+    await user.click(all)
+    expect(table.getByText("2 selected")).toBeVisible()
+    expect(all).toBeChecked()
+    await user.click(
+      table.getByRole("checkbox", { name: "Select Alder to Birch" })
+    )
+    expect(all).toBePartiallyChecked()
+    await user.click(all)
+    await user.click(all)
+    expect(useStudio.getState().selection.size).toBe(0)
+    expect(table.getByText("2 of 5")).toBeVisible()
+  })
+
+  it("opens the right panel only on Edit, and Clear selects nothing", async () => {
+    const { user, table } = await openTable()
+    await user.click(
+      table.getByRole("checkbox", { name: "Select Alder to Birch" })
+    )
+    await user.click(
+      table.getByRole("checkbox", { name: "Select Birch to Cedar" })
+    )
+    expect(screen.queryByRole("tabpanel", { name: "Details" })).toBeNull()
+    await user.click(table.getByRole("button", { name: "Edit" }))
+    expect(details().getByText("2 sections")).toBeVisible()
+    await user.click(table.getByRole("button", { name: "Clear" }))
+    expect(table.getByText("5 of 5")).toBeVisible()
+    expect(table.queryByRole("button", { name: "Edit" })).toBeNull()
+  })
+
+  it("opens the section itself when one is ticked", async () => {
+    const { user, table } = await openTable()
+    await user.click(
+      table.getByRole("checkbox", { name: "Select Alder to Birch" })
+    )
+    await user.click(table.getByRole("button", { name: "Edit" }))
+    expect(useStudio.getState().clicked).toEqual({ kind: "section", id: "s-1" })
+    expect(details().getByText("Alder to Birch")).toBeVisible()
+  })
+
+  it("says what each value becomes, and leaves a section that says it already", async () => {
+    const network = testNetwork()
+    const set = (id: string, value: string | null) => {
+      const values = network.sections.find((s) => s.id === id)?.values ?? []
+      const row = values.find((v) => v.attribute === "Diameter")
+      if (row) row.value = value
+      else values.push({ attribute: "Diameter", value, proposals: 0 })
+    }
+    set("s-1", "8 in")
+    set("s-2", "20 in")
+    set("s-3", null)
+    load.network = network
+    const { user, table } = await openTable()
+    act(() => useStudio.getState().select(["s-1", "s-2", "s-3"]))
+    await user.click(table.getByRole("button", { name: "Edit" }))
+    await user.click(details().getByRole("button", { name: /^Diameter:/ }))
+    await user.type(
+      details().getByRole("spinbutton", { name: "Diameter" }),
+      "20"
+    )
+    const lines = within(details().getByRole("list", { name: "What changes" }))
+      .getAllByRole("listitem")
+      .map((li) => li.textContent)
+    expect(lines).toEqual([
+      "Unknown→becomes20 in1 section",
+      "8 in→becomes20 in1 section",
+    ])
+    expect(
+      details().getByRole("button", { name: "Save on 2 sections" })
+    ).toBeEnabled()
+  })
+})

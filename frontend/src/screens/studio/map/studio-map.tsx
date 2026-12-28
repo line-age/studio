@@ -472,7 +472,8 @@ export function StudioMap({ token }: { token: string }) {
     // Nothing caught changes nothing; the Lasso stays in hand to try again.
     if (caught.length === 0) return
     select(shift ? [...new Set([...selected, ...caught])] : caught)
-    setClicked({ kind: "selection" })
+    setRightTab("details")
+    setClicked({ kind: "selection", opened: true })
     setTool("select")
   }
   const finishRef = useRef(finishLoop)
@@ -588,7 +589,7 @@ export function StudioMap({ token }: { token: string }) {
       now.size === 1
         ? { kind: "section", id: [...now][0] }
         : now.size > 1
-          ? { kind: "selection" }
+          ? { kind: "selection", opened: true }
           : null
     )
   }

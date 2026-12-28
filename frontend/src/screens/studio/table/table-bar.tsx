@@ -1,6 +1,8 @@
 import type { ReactNode } from "react"
 
 import { Chip } from "@/components/chip"
+import { Icon } from "@/components/icons/icon"
+import { Button } from "@/components/ui/button"
 import { formatCount } from "@/data/derive"
 
 /**
@@ -9,6 +11,8 @@ import { formatCount } from "@/data/derive"
  * on the right in Figma's order: Filter, Group, Search, Columns, Close.
  * While "Waiting for review" is on it reads "Claims waiting" and their
  * count, with that filter as its chip (Figma `224:1508`, frame E).
+ * With sections selected it counts them instead and offers Edit, which opens
+ * the right panel on them, and Clear (`681:7169`).
  */
 export function TableBar({
   title = "Sections",
@@ -17,6 +21,9 @@ export function TableBar({
   chosen,
   onRemoveChosen,
   removeLabel,
+  selected = 0,
+  onEdit,
+  onClear,
   children,
 }: {
   /** What the rows are: "Sections", "Claims waiting". */
@@ -31,6 +38,12 @@ export function TableBar({
   onRemoveChosen: () => void
   /** What taking the chip off does, spoken; the left list's by default. */
   removeLabel?: string
+  /** How many sections are selected, ticked here or picked on the map. */
+  selected?: number
+  /** Opens the right panel on the selection. */
+  onEdit?: () => void
+  /** Selects nothing. */
+  onClear?: () => void
   /** The actions, right-aligned. */
   children?: ReactNode
 }) {
@@ -40,11 +53,25 @@ export function TableBar({
         {title}
       </h2>
       <span className="shrink-0 type-label text-muted-foreground group-has-[input[type=search]]/table-bar:sr-only @md/table-bar:group-has-[input[type=search]]/table-bar:not-sr-only">
-        {total === undefined
-          ? formatCount(shown)
-          : `${formatCount(shown)} of ${formatCount(total)}`}
+        {selected > 0
+          ? `${formatCount(selected)} selected`
+          : total === undefined
+            ? formatCount(shown)
+            : `${formatCount(shown)} of ${formatCount(total)}`}
       </span>
-      {chosen && (
+      {selected > 0 && (
+        <>
+          <span aria-hidden className="h-4 w-px shrink-0 bg-border" />
+          <Button variant="ghost" onClick={onEdit}>
+            <Icon name="pencil" />
+            <span className="sr-only @lg/table-bar:not-sr-only">Edit</span>
+          </Button>
+          <Button variant="ghost" onClick={onClear}>
+            Clear
+          </Button>
+        </>
+      )}
+      {chosen && selected === 0 && (
         <Chip
           onRemove={onRemoveChosen}
           removeLabel={removeLabel ?? `Show all sections, not only ${chosen}`}

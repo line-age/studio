@@ -19,6 +19,7 @@ import {
 import { Icon } from "@/components/icons/icon"
 import { IconButton } from "@/components/icon-button"
 import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
 import {
   NO_CRITERIA,
   plural,
@@ -93,6 +94,24 @@ export function SectionTable({ onClose }: { onClose: () => void }) {
   const group = useStudio((s) => s.group)
   const setGroup = useStudio((s) => s.setGroup)
   const groupKey = groupKeyOf(group, w)
+  const selection = useStudio((s) => s.selection)
+  const select = useStudio((s) => s.select)
+  const setClicked = useStudio((s) => s.setClicked)
+  const setRightTab = useStudio((s) => s.setRightTab)
+  const toggleSelected = useStudio((s) => s.toggleSelected)
+  const ticked = useMemo(
+    () => shown.filter((s) => selection.has(s.id)).length,
+    [shown, selection]
+  )
+  const editSelected = () => {
+    const [first] = selection
+    setRightTab("details")
+    setClicked(
+      selection.size === 1
+        ? { kind: "section", id: first }
+        : { kind: "selection", opened: true }
+    )
+  }
   const [searching, setSearching] = useState(query.trim() !== "")
   const [toggled, setToggled] = useState<ColumnVisibilityState>({})
   const sizesKey = `studio.table-columns.${networkKey(network)}`
@@ -249,6 +268,9 @@ export function SectionTable({ onClose }: { onClose: () => void }) {
         total={total}
         chosen={chosenLabel}
         onRemoveChosen={() => choose(ALL_SECTIONS)}
+        selected={selection.size}
+        onEdit={editSelected}
+        onClear={() => select([])}
       >
         <FilterButton />
         {(shown.length > 0 || groupKey) && (
@@ -301,6 +323,18 @@ export function SectionTable({ onClose }: { onClose: () => void }) {
         columns={visible}
         roomRef={roomOf}
         rowCount={rows.length > 0 ? bodyRows + 2 : undefined}
+        lead={
+          shown.length === 0 ? undefined : (
+            <div className="flex items-center justify-center">
+              <Checkbox
+                aria-label={`All ${plural(shown.length, "section")} in the table`}
+                checked={ticked === shown.length}
+                indeterminate={ticked > 0 && ticked < shown.length}
+                onCheckedChange={() => toggleSelected(shown.map((s) => s.id))}
+              />
+            </div>
+          )
+        }
         head={
           <>
             {visible.map((c) => (

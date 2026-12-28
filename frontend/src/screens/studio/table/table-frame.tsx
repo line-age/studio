@@ -16,6 +16,7 @@ export function TableFrame({
   columns,
   head,
   footer,
+  lead,
   label,
   roomRef,
   rowCount,
@@ -27,6 +28,8 @@ export function TableFrame({
   head: ReactNode
   /** The footer under the rows, when there is one. */
   footer?: ReactNode
+  /** What heads the row numbers: the box that ticks every row. */
+  lead?: ReactNode
   /** The table's spoken name. */
   label?: string
   /** Measures the room the drawer gives the columns. */
@@ -68,7 +71,7 @@ export function TableFrame({
               scope="col"
               className="h-table-head w-8 border-r border-b border-border-subtle bg-band p-0"
             >
-              <span className="sr-only">Row</span>
+              {lead ?? <span className="sr-only">Row</span>}
             </th>
             {head}
             <Filler head />

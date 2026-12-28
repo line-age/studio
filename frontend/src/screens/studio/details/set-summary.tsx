@@ -16,8 +16,10 @@ import {
   type ListedSection,
 } from "@/data/derive"
 import { valueWords } from "@/data/evidence"
+import { allowsSeveral } from "@/data/facts"
 import { sectionAttributes } from "@/data/fact-catalogue"
 import { formatLength } from "@/data/length-unit"
+import { attributeStoreKey } from "@/data/store/to-network"
 import { actionKey } from "@/data/store/write"
 import { typedError, writableOnStore } from "@/data/store/write-edits"
 
@@ -27,6 +29,7 @@ import { useStudioData } from "../studio-data"
 import { useStudio } from "../studio-store"
 import { useLengthUnit } from "../units/length-unit-store"
 import { useWords } from "../words-context"
+import { ChangeLines } from "./change-lines"
 import { FactEdit } from "./fact-edit"
 import {
   factEditKind,
@@ -39,6 +42,7 @@ import { PipelineFactRow } from "./pipeline-fact-row"
 import { usePlace } from "./pipeline-pick"
 import type { Reading } from "./reading"
 import { SharedRow } from "./shared-row"
+import { SelectedSections } from "./selected-sections"
 import { sharedValues } from "./shared-values"
 import { RowGlide } from "./row-glide"
 import { ValueList } from "./value-list"
@@ -99,6 +103,12 @@ export function SectionsSummary({
   )
 }
 
+/** Whether a section may have several values of the fact at once (owner). */
+function holdsSeveral(attribute: string): boolean {
+  const key = attributeStoreKey(attribute)
+  return key !== null && allowsSeveral(key)
+}
+
 /**
  * What several selected sections can be changed to, all at once and in
  * place: their pipeline (moved, taken out, or a new pipeline made of them)
@@ -129,15 +139,29 @@ function SelectionEdits({ sections }: { sections: readonly ListedSection[] }) {
     notTypedWords(attribute) === null &&
     can.includes(attribute) &&
     writableOnStore(attribute)
+  // A section that says the value already is left as it is.
+  const changing = (attribute: string, text: string) =>
+    sections.filter((s) => {
+      const held = s.values.find((v) => v.attribute === attribute)?.value
+      return held == null || valueWords(attribute, held) !== text
+    })
   const save = async (attribute: string, text: string) => {
+    const changed = changing(attribute, text)
     const { undo, replaced } = await saveEdits(
-      ids,
+      changed.map((s) => s.id),
       [{ attribute, value: text }],
       "",
       actionKey()
     )
     setEditing(null)
-    toastSaved(savedWords(`Set ${attribute} on ${count}.`, replaced), undo, w)
+    toastSaved(
+      savedWords(
+        `Set ${attribute} on ${sectionsWords(changed.length)}.`,
+        replaced
+      ),
+      undo,
+      w
+    )
   }
   return (
     <GroupHead title="Attributes">
@@ -195,7 +219,20 @@ function SelectionEdits({ sections }: { sections: readonly ListedSection[] }) {
                 initial={one ? valueWords(attribute, one) : ""}
                 kind={kind}
                 startOn={editing.part}
-                saveWords={`Save on ${count}`}
+                saveWords={(text) =>
+                  `Save on ${sectionsWords(changing(attribute, text).length)}`
+                }
+                changes={(text) => {
+                  const now = sharedValues(attribute, changing(attribute, text))
+                  return (
+                    <ChangeLines
+                      to={text}
+                      known={now.known}
+                      unknown={now.unknown}
+                      adds={holdsSeveral(attribute)}
+                    />
+                  )
+                }}
                 errorOf={(text) => typedError(attribute, text)}
                 onSave={(text) => save(attribute, text)}
                 onCancel={() => setEditing(null)}
@@ -272,7 +309,12 @@ export function SetSummary({
         }
       />
       {kind === "selection"
-        ? sections.length > 0 && <SelectionEdits sections={sections} />
+        ? sections.length > 0 && (
+            <>
+              <SelectionEdits sections={sections} />
+              <SelectedSections sections={sections} />
+            </>
+          )
         : sections.length > 0 && (
             <SectionsSummary title="Attributes" sections={sections} />
           )}

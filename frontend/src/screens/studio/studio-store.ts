@@ -142,6 +142,11 @@ export type RightTab = "details" | "history"
 export interface Clicked {
   kind: "section" | "pipeline" | "set" | "selection"
   id?: string
+  /**
+   * The person asked for the selection itself (Edit in the table, several
+   * lines picked on the map), so the right panel opens on it.
+   */
+  opened?: true
 }
 
 /** The table's order: one fact, A to Z unless `desc`. */

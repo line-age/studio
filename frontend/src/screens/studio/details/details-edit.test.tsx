@@ -258,4 +258,18 @@ describe("a section's pipeline, changed in Details", () => {
       details().getByRole("button", { name: /^Diameter: 20 in/ })
     ).toBeVisible()
   })
+
+  it("lists the selected sections, and a press on one keeps the selection", async () => {
+    const user = await renderScreen()
+    act(() => useStudio.getState().select(["s-0140", "s-0141"]))
+    await openDetails(user)
+    const group = within(
+      details().getByRole("region", { name: "All 2 sections" })
+    )
+    const names = group.getAllByRole("button", { name: /^Zoom to/ })
+    expect(names).toHaveLength(2)
+    await user.click(names[0])
+    expect(useStudio.getState().fit).not.toBeNull()
+    expect(useStudio.getState().selection.size).toBe(2)
+  })
 })
