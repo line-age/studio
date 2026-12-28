@@ -122,10 +122,22 @@ describe("Esc while the Agent works", () => {
     expect(agent.stop).toHaveBeenCalledTimes(1)
   })
 
-  it("leaves it running when the key is pressed in another part of the screen", async () => {
+  it("stops it from another part of the screen, as after a click there", async () => {
     const { user } = await open()
     act(() => screen.getByRole("button", { name: "Help" }).focus())
     await user.keyboard("{Escape}")
+    await waitFor(() => expect(agent.stop).toHaveBeenCalledTimes(1))
+  })
+
+  it("leaves it running when Esc is for a field or an open menu", async () => {
+    const { user } = await open()
+    await user.click(screen.getByRole("button", { name: "Search pipelines" }))
+    await user.click(screen.getByRole("searchbox"))
+    await user.keyboard("{Escape}")
+    await user.click(screen.getByRole("button", { name: "Help" }))
+    await screen.findByRole("menu")
+    await user.keyboard("{Escape}")
+    await act(() => new Promise((done) => setTimeout(done, 10)))
     expect(agent.stop).not.toHaveBeenCalled()
   })
 })

@@ -1,4 +1,10 @@
-import type { JournalPage, JournalQuery } from "@/data/agent/answer"
+import {
+  agentFinding,
+  type AgentFinding,
+  type AgentStatement,
+  type JournalPage,
+  type JournalQuery,
+} from "@/data/agent/answer"
 import type { SourceRow } from "@/screens/studio/widgets/citation/accept-words"
 import type {
   Given,
@@ -19,7 +25,6 @@ export const GIVEN: Given[] = [
 ]
 
 export const BEFORE: SearchPlace = {
-  cost: "Paid",
   note: "Reads up to 6 of the pages that name it or its towns.",
 }
 
@@ -202,3 +207,34 @@ export const QUERIES: JournalQuery[] = [
     pages: 1,
   },
 ]
+
+/** A finding of a search, sure enough to accept unless told otherwise. */
+export function foundOn(more: Partial<AgentFinding> = {}): AgentStatement {
+  const finding = agentFinding.parse({
+    handle: "F1",
+    section_id: "s-1",
+    attribute: "owner",
+    value: "Harlow Gas Company",
+    date_words: "in 1950",
+    quote: "The Harlow Gas Company will lay the line from Pell Creek to Orrin.",
+    source: "Our journals",
+    title: "Example Gas Journal",
+    page: "41",
+    url: "https://example.org/journal/page/n41",
+    confidence: 0.65,
+    ...more,
+  })
+  return { kind: "finding", text: "", refs: [], finding }
+}
+
+/** A lead: found, but not sure enough to accept. */
+export const leadOn = (more: Partial<AgentFinding> = {}) =>
+  foundOn({
+    lead: true,
+    proposable: false,
+    confidence: 0.5,
+    flags: [
+      { flag: "judge_unclear", reason: "the quote names none of its towns." },
+    ],
+    ...more,
+  })

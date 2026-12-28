@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { expect, fn } from "storybook/test"
 
-import { PAGES } from "@/test/citation-examples"
+import { PAGES, foundOn } from "@/test/citation-examples"
 import { inStudio, type CardStoryArgs } from "@/test/studio-story"
 
 import { AgentSearchCard } from "./agent-search-card"
@@ -144,16 +144,14 @@ export const Searching: Story = {
   },
 }
 
-const found = { kind: "finding" as const, text: "Found", refs: [] }
-
-/** Done: how much matched, and the pages listed; what was found follows it. */
+/** Done: what was found, each to accept, then how much matched and the pages listed. */
 export const Done: Story = {
   args: {
     run: {
       state: "done",
       statements: [
-        found,
-        found,
+        foundOn(),
+        foundOn({ handle: "F2", attribute: "diameter", value: "16-inch" }),
         {
           kind: "search_step",
           text: "Searched our journals: 81 passages, 2 pages listed, 1 opened.",
@@ -164,7 +162,9 @@ export const Done: Story = {
     },
   },
   play: async ({ canvas, userEvent }) => {
-    await expect(canvas.getByText("2 passages found, below.")).toBeVisible()
+    await expect(
+      canvas.getByRole("checkbox", { name: "Diameter: 16-inch" })
+    ).toBeVisible()
     await userEvent.click(
       canvas.getByRole("button", { name: "Show the 2 pages" })
     )

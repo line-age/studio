@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event"
 import { describe, expect, it, vi } from "vitest"
 
 import { agentAnswer, type AgentStatement } from "@/data/agent/answer"
-import { PAGES, QUERIES } from "@/test/citation-examples"
+import { PAGES, QUERIES, foundOn, leadOn } from "@/test/citation-examples"
 import { renderInStudio } from "@/test/in-studio"
 
 import { AgentCards, type AgentCardsValue, type SearchRun } from "./agent-cards"
@@ -70,7 +70,6 @@ describe("a search card", () => {
     expect(it.getByText("Waits for you")).toBeVisible()
     // Where it looks and the most it may read, before the press.
     expect(it.getByText("Our journals")).toBeVisible()
-    expect(it.getByText("Paid")).toBeVisible()
     expect(it.getByText(/^Reads up to 6 of the pages/)).toBeVisible()
     expect(it.queryByText(/web/i)).toBeNull()
     expect(it.queryByRole("switch")).toBeNull()
@@ -143,20 +142,20 @@ describe("a search card", () => {
       {
         state: "done",
         statements: [
-          { kind: "finding", text: "", refs: [] },
-          { kind: "finding", text: "", refs: [] },
+          foundOn(),
+          foundOn({ handle: "F2", value: "Harlow Gas Co." }),
         ],
       },
       /^Found a source: Owner$/,
-      "2 passages found, below.",
+      "1 result",
     ],
     [
       {
         state: "done",
-        statements: [{ kind: "finding", text: "", refs: [] }],
+        statements: [leadOn()],
       },
-      /^Found a source: Owner$/,
-      "1 passage found, below.",
+      /^Found a lead: Owner$/,
+      "1 lead",
     ],
     [
       { state: "stopped" },
@@ -220,8 +219,9 @@ describe("a search card", () => {
   it("offers to search again once it found something, in words in the box", async () => {
     const value = running({
       state: "done",
-      statements: [{ kind: "finding", text: "", refs: [] }],
+      statements: [foundOn()],
     })
+    value.outcome = () => ({ state: "done" })
     const { user } = await show(offer, value)
     await user.click(screen.getByRole("button", { name: "Search again" }))
     expect(value.draft).toHaveBeenCalledWith(
@@ -433,14 +433,12 @@ describe("changing the search on its card", () => {
       running({
         state: "done",
         statements: [
-          { kind: "finding", text: "", refs: [] },
+          foundOn({ attribute: "operator" }),
           { kind: "searched", text: "", refs: [], attribute: "status" },
         ],
       })
     )
-    expect(
-      screen.getByText("1 passage found, below. Not found: Build date.")
-    ).toBeVisible()
+    expect(screen.getByText("Not found: Build date.")).toBeVisible()
   })
 })
 
@@ -454,18 +452,17 @@ describe("the pages of our journals a search listed", () => {
   }
 
   it("counts them, and shows each with its words and a link to that page", async () => {
-    const found: AgentStatement = { kind: "finding", text: "", refs: [] }
     const { user } = await show(
       offer,
-      running({ state: "done", statements: [found, step] })
+      running({ state: "done", statements: [foundOn(), step] })
     )
     const it = card(/^Found a source: Owner$/)
     expect(
       it.getByText("81 passages · 2 pages listed · 1 opened")
     ).toBeVisible()
-    expect(it.queryByRole("listitem")).toBeNull()
+    expect(it.getAllByRole("listitem")).toHaveLength(1)
     await user.click(it.getByRole("button", { name: "Show the 2 pages" }))
-    const [first, second] = it.getAllByRole("listitem")
+    const [, first, second] = it.getAllByRole("listitem")
     expect(within(first).getByText("Opened")).toBeVisible()
     expect(within(first).getByText("Pell Creek").tagName).toBe("STRONG")
     const link = within(first).getByRole("link", {
@@ -620,5 +617,116 @@ describe("found in review", () => {
     await user.click(screen.getByRole("button", { name: "Search" }))
     expect(await screen.findByRole("button", { name: "Search" })).toBeVisible()
     expect(screen.queryByRole("button", { name: "Stop" })).toBeNull()
+  })
+})
+
+describe("what a search found, on its card", () => {
+  const size = (more = {}) =>
+    foundOn({ handle: "F2", attribute: "diameter", value: "16-inch", ...more })
+  const done = (
+    statements: AgentStatement[],
+    more: Partial<AgentCardsValue> = {}
+  ) => ({
+    ...running({ state: "done", statements }),
+    accept: vi.fn(),
+    ...more,
+  })
+  const tick = (name: string) => screen.getByRole("checkbox", { name })
+
+  it("accepts every ticked fact in one press, each with a link to its page", async () => {
+    const { user, value } = await show(offer, done([foundOn(), size()]))
+    expect(
+      screen.getAllByRole("link", { name: /^Example Gas Journal, p\. 41/ })[0]
+    ).toHaveAttribute("href", "https://example.org/journal/page/n41")
+    await user.click(screen.getByRole("button", { name: "Accept 2 facts" }))
+    expect(value.accept).toHaveBeenCalledWith([
+      { handle: "F1", target: undefined },
+      { handle: "F2", target: undefined },
+    ])
+  })
+
+  it("leaves out a fact whose tick was taken off", async () => {
+    const { user, value } = await show(offer, done([foundOn(), size()]))
+    await user.click(tick("Owner: Harlow Gas Company"))
+    await user.click(screen.getByRole("button", { name: "Accept diameter" }))
+    expect(value.accept).toHaveBeenCalledWith([
+      { handle: "F2", target: undefined },
+    ])
+  })
+
+  it("ticks only the surest of two values that disagree", async () => {
+    await show(
+      offer,
+      done([size(), size({ handle: "F3", value: "18-inch", confidence: 0.8 })])
+    )
+    expect(tick("Diameter: 16-inch")).not.toBeChecked()
+    expect(tick("Diameter: 18-inch")).toBeChecked()
+  })
+
+  it("shows a lead with why it is one, and nothing to accept", async () => {
+    await show(offer, done([leadOn()]))
+    expect(screen.getByText("Lead: Harlow Gas Company")).toBeVisible()
+    expect(screen.getByText("The quote names none of its towns.")).toBeVisible()
+    expect(screen.queryByRole("checkbox")).toBeNull()
+    expect(screen.queryByRole("button", { name: /^Accept/ })).toBeNull()
+  })
+
+  it("declines all of it", async () => {
+    const { user, value } = await show(offer, done([foundOn(), size()]))
+    await user.click(screen.getByRole("button", { name: "Decline" }))
+    expect(value.report).toHaveBeenCalledWith("F1", "dismissed")
+    expect(value.report).toHaveBeenCalledWith("F2", "dismissed")
+  })
+
+  it("says what is accepted, what is being saved and what failed", async () => {
+    await show(
+      offer,
+      done([foundOn(), size()], {
+        accepting: (handle) =>
+          handle === "F1"
+            ? { state: "accepted" }
+            : { state: "failed", text: "No answer." },
+      })
+    )
+    expect(screen.getByText("1 accepted")).toBeVisible()
+    expect(screen.getByText("Not saved. No answer.")).toBeVisible()
+    expect(
+      screen.getByRole("button", { name: "Accept diameter" })
+    ).toBeEnabled()
+  })
+
+  it("holds the buttons while one is being saved", async () => {
+    await show(
+      offer,
+      done([foundOn(), size()], {
+        accepting: (handle) =>
+          handle === "F1" ? { state: "saving" } : undefined,
+      })
+    )
+    expect(screen.getByText("Saving")).toBeVisible()
+    expect(
+      screen.getByRole("button", { name: "Accept diameter" })
+    ).toBeDisabled()
+    expect(screen.getByRole("button", { name: "Decline" })).toBeDisabled()
+  })
+
+  it("is only read when the thread already says it was declined, or on another network", async () => {
+    await show(
+      offer,
+      done([foundOn(), leadOn({ handle: "F2", attribute: "diameter" })], {
+        accept: null,
+        report: null,
+        outcome: () => ({ state: "dismissed" }),
+      })
+    )
+    expect(screen.getAllByText("Declined")).toHaveLength(2)
+    expect(screen.queryByRole("button", { name: /^Accept/ })).toBeNull()
+  })
+
+  it("says a value the network already holds is not new", async () => {
+    await show(offer, done([foundOn({ in_store: "accepted" })]))
+    expect(screen.queryByRole("checkbox")).toBeNull()
+    expect(screen.queryByText(/^Lead:/)).toBeNull()
+    expect(card(/^Found a source: Owner$/).getByText(/already/i)).toBeVisible()
   })
 })

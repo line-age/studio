@@ -12,8 +12,6 @@ import { JournalQueries } from "./journal-queries"
 
 /** Where a search looks: our journals, and nowhere else. */
 export type SearchPlace = {
-  /** Before it runs: "Paid". */
-  cost?: string
   /** Before it runs, what it will read; after, its counts. */
   note: string
   /** While it runs: its latest lines, the running one last. */
@@ -46,12 +44,13 @@ function PlaceMark({ state }: { state: SearchPlace["state"] }) {
 export type Given = { label: string; values: string[]; note: string }
 
 type SearchState =
-  "request" | "searching" | "done" | "nothing" | "stopped" | "failed"
+  "request" | "searching" | "done" | "lead" | "nothing" | "stopped" | "failed"
 
 const TITLE: Record<SearchState, (fact: string) => string> = {
   request: (f) => (f ? `Find a source: ${f}` : "Find a source"),
   searching: (f) => `Finding a source: ${f}`,
   done: (f) => `Found a source: ${f}`,
+  lead: (f) => `Found a lead: ${f}`,
   nothing: (f) => `No source found: ${f}`,
   stopped: (f) => `Search stopped: ${f}`,
   failed: (f) => `Search failed: ${f}`,
@@ -77,6 +76,8 @@ export function SearchCard({
   givenLine,
   place,
   status,
+  results,
+  actions,
   summary,
   note,
   ways,
@@ -109,6 +110,10 @@ export function SearchCard({
   place: SearchPlace
   /** The word on the right: "Waits for you", "Searching", "2 passages". */
   status: string
+  /** Done: what it found, a line per fact. */
+  results?: ReactNode
+  /** Done: the buttons for what it found, in place of Search again. */
+  actions?: ReactNode
   /** Done: the one line under our journals. */
   summary?: string
   /** The line at the foot. */
@@ -163,7 +168,9 @@ export function SearchCard({
           <Button size="sm" variant="outline" onClick={onStop}>
             Stop
           </Button>
-        ) : state === "done" && onSearchAgain ? (
+        ) : actions ? (
+          actions
+        ) : (state === "done" || state === "lead") && onSearchAgain ? (
           <Button size="sm" variant="outline" onClick={onSearchAgain}>
             Search again
           </Button>
@@ -194,6 +201,8 @@ export function SearchCard({
         </div>
       )}
 
+      {results}
+
       {request ? (
         <>
           {terms}
@@ -222,13 +231,8 @@ export function SearchCard({
           <div className="flex flex-col gap-2">
             <CardHeading>Where</CardHeading>
             <div className="flex flex-col">
-              <span className="flex items-center gap-2">
-                <span className="flex-1 type-label-strong text-strong-foreground">
-                  Our journals
-                </span>
-                {place.cost ? (
-                  <Badge variant="secondary">{place.cost}</Badge>
-                ) : null}
+              <span className="type-label-strong text-strong-foreground">
+                Our journals
               </span>
               <span className="type-micro text-muted-foreground">
                 {place.note}

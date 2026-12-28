@@ -45,7 +45,6 @@ type Story = StoryObj<typeof meta>
 export const Request: Story = {
   play: async ({ canvas, userEvent, args }) => {
     await expect(canvas.getByText("Unknown")).toBeVisible()
-    await expect(canvas.getByText("Paid")).toBeVisible()
     await userEvent.click(canvas.getByRole("button", { name: "Search" }))
     await expect(args.onSearch).toHaveBeenCalledOnce()
   },

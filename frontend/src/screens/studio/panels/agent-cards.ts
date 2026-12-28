@@ -1,3 +1,4 @@
+import type { AcceptState, Accepting } from "./use-accept-queue"
 import { createContext } from "react"
 
 import type {
@@ -162,13 +163,14 @@ export function shownOfSearch(turn: AgentTurn): AgentStatement[] {
     (s) => s.kind === "citation_request" && s.request
   )
   // A search's steps, why it failed and what it did not find are on its card: not
-  // repeated below.
+  // repeated below. What it found is on it too.
   if (!started) return []
   const report = searchStatements(turn)
   const failure = failureIn(report)
   return report.filter(
     (s) =>
       s.kind !== "search_step" &&
+      !s.finding &&
       s !== failure &&
       !(s.kind === "searched" && s.attribute)
   )
@@ -191,6 +193,10 @@ export interface AgentCardsValue {
   start: ((id: string, change?: SearchChange) => Promise<boolean> | void) | null
   /** What the person changed on the card before pressing Search. */
   changed?: (id: string) => SearchChange | undefined
+  /** Accept what a search found, saved and cited. Null while it cannot. */
+  accept?: ((items: readonly Accepting[]) => void) | null
+  /** What came of accepting a finding, by its handle, in this visit. */
+  accepting?: (handle: string) => AcceptState | undefined
   /** Stop the search going on. */
   stop: () => void
   /** Ask a question again: the card's own, for Ask again. */
@@ -253,5 +259,16 @@ export function waitingIn(turns: readonly AgentTurn[]): readonly string[] {
     .flatMap(drawnStatements)
     .map(waitsAs)
     .filter((id) => id !== undefined)
-  return [...new Set(ids)].filter((id) => !decided.has(id))
+  const found = turns.flatMap((turn) => {
+    const { action } = turn.question
+    return action?.kind === "search" &&
+      action.offer &&
+      searchStatements(turn).some((s) => {
+        const handle = waitsAs(s)
+        return s.finding && handle && !decided.has(handle)
+      })
+      ? [action.offer]
+      : []
+  })
+  return [...new Set([...ids.filter((id) => !decided.has(id)), ...found])]
 }

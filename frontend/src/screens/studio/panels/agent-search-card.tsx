@@ -22,6 +22,7 @@ import {
 } from "../widgets/citation/search-terms"
 import { useWords } from "../words-context"
 import { AgentCards } from "./agent-cards"
+import { useFound } from "./use-found"
 
 /*
  * A search of our journals, offered before it runs: the citation search card
@@ -223,6 +224,8 @@ function countsWords(journals: JournalsSearched | undefined): string {
     .join(" · ")
 }
 
+const NONE: readonly AgentStatement[] = []
+
 /**
  * A search of our journals for facts of one section, as one card from the
  * request to the end (Figma `591:817`, `592:939`). Nothing runs until Search, a
@@ -245,6 +248,7 @@ export function AgentSearchCard({
   const [edited, setEdited] = useState<SearchChange>({})
   const [pressed, setPressed] = useState(false)
   const run = cards.search(offer.id)
+  const found = useFound(run?.state === "done" ? run.statements : NONE)
   const outcome = cards.outcome(offer.id)
   // Once pressed, what the thread says was sent: the same after a reload.
   const change = (run && cards.changed?.(offer.id)) ?? changeFrom(offer, edited)
@@ -310,7 +314,6 @@ export function AgentSearchCard({
   }
 
   if (run?.state === "done") {
-    const found = run.statements.filter((s) => s.kind === "finding").length
     const missing = run.statements.flatMap((s) =>
       s.kind === "searched" && s.attribute ? [nameOf(s.attribute)] : []
     )
@@ -319,8 +322,7 @@ export function AgentSearchCard({
     return (
       <SearchCard
         {...base}
-        state={found > 0 ? "done" : "nothing"}
-        status={found > 0 ? passages(found) : "Nothing found"}
+        {...found}
         place={{
           state: "done",
           note: countsWords(journals?.journals ?? undefined),
@@ -330,18 +332,15 @@ export function AgentSearchCard({
         }}
         allSteps={lines.length > 3 ? lines.length : undefined}
         summary={
-          found > 0
-            ? [
-                `${passages(found)} found, below.`,
-                missing.length > 0 ? `Not found: ${missing.join(", ")}.` : null,
-              ]
-                .filter(Boolean)
-                .join(" ")
+          found.results
+            ? missing.length > 0
+              ? `Not found: ${missing.join(", ")}.`
+              : undefined
             : (journals?.text ?? "Nothing found for these years and towns.")
         }
         onSearchAgain={() => cards.draft(`${words} again`)}
         ways={
-          found > 0
+          found.results
             ? undefined
             : ["Widen the years", ...(changeTowns ? ["Change towns"] : [])]
         }
@@ -420,7 +419,6 @@ export function AgentSearchCard({
         />
       }
       place={{
-        cost: "Paid",
         note:
           offer.pages === 1
             ? "Reads the page that fits best."

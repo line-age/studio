@@ -30,9 +30,9 @@ export const PipelineOfSection = createContext<
 >(() => null)
 
 /** The facts a section reads from its pipeline, so a source for one goes there. */
-const ON_PIPELINE = new Set(["owner", "operator"])
+export const ON_PIPELINE = new Set(["owner", "operator"])
 
-const IN_STORE_WORDS = {
+export const IN_STORE_WORDS = {
   accepted: "Already accepted",
   candidate: "Already proposed",
   rejected: "Already rejected",
@@ -43,9 +43,14 @@ const IN_STORE_WORDS = {
  * carry it, the printed page when known, then the source it is held by.
  */
 function reference(f: AgentFinding): string {
+  return `${pageName(f)} · ${f.source}`
+}
+
+/** The page by its document, its date and its printed number. */
+export function pageName(f: AgentFinding): string {
   const dated = f.date && !f.title.includes(f.date) ? `, ${f.date}` : ""
   const page = f.page ? `, p. ${f.page}` : ""
-  return `${f.title}${dated}${page} · ${f.source}`
+  return `${f.title}${dated}${page}`
 }
 
 /** "0.85, 4 of 5 checks": the number is a count of checks, never a chance. */

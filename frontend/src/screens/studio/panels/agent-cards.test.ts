@@ -325,11 +325,13 @@ describe("waiting for a press", () => {
   })
 
   it("waits on what a search found once the search was pressed", () => {
-    expect(waitingIn([offered, searched])).toEqual(["F1"])
+    expect(waitingIn([offered, searched])).toEqual(["offer-9"])
   })
 
   it("counts a finding shown twice once", () => {
-    expect(waitingIn([searched, turn(undefined, [found()])])).toEqual(["F1"])
+    expect(
+      waitingIn([turn(undefined, [found()]), turn(undefined, [found()])])
+    ).toEqual(["F1"])
   })
 
   it("does not wait on a finding that cannot be proposed or is already held", () => {
@@ -355,7 +357,7 @@ describe("waiting for a press", () => {
   it("waits again when a Propose was stopped or a change could not be saved", () => {
     expect(
       waitingIn([searched, turn({ kind: "propose", finding: "F1" })])
-    ).toEqual(["F1"])
+    ).toEqual(["offer-9"])
     expect(
       waitingIn([
         offered,

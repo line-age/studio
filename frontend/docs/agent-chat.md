@@ -62,7 +62,8 @@ Paths are written as in `frontend/AGENTS.md`: `src/...` is from `frontend/`; a b
   | A change: add, make, move, remove          | Card        | Approve · Decline                                     | `agent-change-card` | 28 A `532:23604` |
   | Your typed edit                            | Card        | Approve · Decline                                     | `agent-change-card` | 28 A `532:23604` |
   | A search, before it runs and running       | Card        | Search · Not now; Stop                                | `agent-search-card` | 29 A `543:24166` |
-  | A finding from cite                        | Card        | Propose · Decline                                     | `agent-finding`     | 29 B `544:24064` |
+  | What a search found                        | Card        | Accept · Decline, on the search card                  | `found-facts`       | `693:7530`       |
+  | A finding outside a search                 | Card        | Propose · Decline                                     | `agent-finding`     | 29 B `544:24064` |
   | A proposal from a tool, in the inbox (off) | Card        | Confirm · Reject (Confirm all n · Reject all)         | `agent-inbox-item`  | 36 C `663:30129` |
   | A link inside a card                       | Card's link | Show on map · Open page · Change towns                | `DecisionCardLink`  | 28 A `532:23604` |
   | A proposed cut, in the inbox (off)         | Line        | Show on map                                           | `agent-inbox-item`  | 36 C `663:30129` |
@@ -90,9 +91,15 @@ Paths are written as in `frontend/AGENTS.md`: `src/...` is from `frontend/`; a b
   `panels/agent-search-card.tsx`: only Search spends; Not now and Change towns (words in
   the box) do not. The card is the one place to watch a search (Figma
   redesign file, `132:433`), and it looks in our journals only. Before: what it is given
-  (years, towns, pipeline, each with where it came from) and that it is paid. While it
+  (years, towns, pipeline, each with where it came from). While it
   runs: how many passages matched and pages were listed, then cite's latest lines. Once
-  it ends (`widgets/citation/journal-pages.tsx`): passages, pages listed, pages opened,
+  it ends, first what it found (the owner, 2026-12-28; `693:7530`): a line per fact and
+  value with its pages as links, a tick, and one Accept (`panels/use-found.tsx`,
+  `widgets/citation/found-facts.tsx`). Accept saves each ticked fact with its source and
+  accepts it as the person's decision, one after another (`panels/use-accept-queue.ts`);
+  of values that disagree only the surest starts ticked. A lead has no tick and says why.
+  Decline is recorded in the thread and writes nothing. Then
+  (`widgets/citation/journal-pages.tsx`): passages, pages listed, pages opened,
   and the pages folded, each with its best words (what matched in bold, at the places the
   search gave), the rest of its words folded, and a link; then every question the search
   put to our journals, code's first and the Agent's after, each with the passages it
@@ -233,7 +240,9 @@ Paths are written as in `frontend/AGENTS.md`: `src/...` is from `frontend/`; a b
   above it, ticking off, and each tool that ended leaves its line (done, or
   failed with "Nothing was changed"). A question stopped before its answer
   reads "Stopped before an answer" with Go on (asks it again); what waits
-  for a press is counted above the message box, still and with no Esc: "2 waiting
+  for a press is counted above the message box, still and with no Esc. Esc stops the
+  Agent from anywhere on the screen but a field, an open menu or a dialog outside the
+  chat; on the map it first closes what is in hand there (`map/AGENTS.md`): "2 waiting
   for you", Show next goes to each (`waitingIn` in `panels/agent-cards.ts`: every change,
   search and proposable finding in the thread not yet decided, a change that could not
   be saved among them, and a change started from a menu). It is hidden while the Agent works.
@@ -290,7 +299,7 @@ Paths are written as in `frontend/AGENTS.md`: `src/...` is from `frontend/`; a b
   says what is what and which source backs what (`lines`, `src/data/agent/answer-lines.ts`
   cuts an older answer's text itself); a value with no clear source has no number (redesign
   file, `442:5674`). A worked-out fact or a lead carries a grey prefix ("Inferred", with
-  what it means on hover; "Lead, not in store") and is never shown as a claim. What cite found is a finding card (`panels/agent-finding.tsx`, Figma
+  what it means on hover; "Lead, not in store") and is never shown as a claim. What cite found is on the search's card; outside a search it is a finding card (`panels/agent-finding.tsx`, Figma
   section 29 board B, without the page image: cite reads text only), on the DecisionCard
   like every card: the value as the title, the page's words, the source, How sure (cite's
   confidence from 0 to 1, as two decimals and never a percent (the owner, 2026-12-14;

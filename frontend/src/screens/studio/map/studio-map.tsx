@@ -58,6 +58,7 @@ import {
 import { AgentBar } from "./selection-bar"
 import { PickForAgentBar } from "./pick-for-agent-bar"
 import { useAttachedToQuestion, useSectionIdsOf } from "../add-to-agent"
+import { escapesUsed, useAgentActivity } from "../agent-activity"
 import { ToolBar } from "./tool-bar"
 import { ZoomControl } from "./zoom-control"
 
@@ -471,7 +472,7 @@ export function StudioMap({ token }: { token: string }) {
   })
 
   // V and L pick the tool; Esc drops a loop, then the place search, then
-  // a measurement, then the bar,
+  // a measurement, then stops the Agent (its panel does it), then the bar,
   // then the Lasso. A release outside the map still ends the loop.
   const measureOn = measure !== null
   useEffect(() => {
@@ -489,6 +490,11 @@ export function StudioMap({ token }: { token: string }) {
         setMeasure((m) => (m ? endMeasure(m) : m))
       } else if (event.key === "Escape") {
         const s = useStudio.getState()
+        const inHand =
+          loopRef.current || s.agentPicking || searching || measureOn
+        // An answer going on is stopped before the bar or the Lasso goes.
+        if (!inHand && useAgentActivity.getState().activity !== "idle") return
+        if (inHand) escapesUsed.add(event)
         if (loopRef.current) cancelLoop()
         else if (s.agentPicking) s.setAgentPicking(false)
         else if (searching) setSearching(false)

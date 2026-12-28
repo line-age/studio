@@ -46,7 +46,7 @@ import type { Question, SearchChange } from "@/data/question"
 import { useSession } from "@/data/session-context"
 import type { Section } from "@/data/schema"
 
-import { useReportAgentActivity } from "../agent-activity"
+import { escapesUsed, useReportAgentActivity } from "../agent-activity"
 import { useRevealSection, useStudioData } from "../studio-data"
 import { useStudio } from "../studio-store"
 import { AgentSources } from "./agent-sources"
@@ -79,11 +79,16 @@ import {
 import { AgentSteps } from "./agent-steps"
 import { StepEnd } from "../widgets/step-end"
 import { useChatScroll } from "./use-chat-scroll"
+import { useAcceptQueue } from "./use-accept-queue"
 import { forgetOutcomes, useOutcomeQueue } from "./use-outcome-queue"
 import { EmptyChat } from "./empty-chat"
 import { STATEMENT_KINDS } from "./statement-kinds"
 import { StudioWaitingRows } from "./studio-waiting-rows"
 import { Waits } from "./waits"
+
+/** Where Esc has its own work: it leaves a field, or closes a menu or a dialog. */
+const OWN_ESCAPE =
+  "input, textarea, select, [contenteditable], [role=dialog], [role=alertdialog], [role=menu], [role=listbox]"
 
 /*
  * The conversation with the Agent service, on store's data. Every answer shown
@@ -529,7 +534,7 @@ function Conversation({
   useReportAgentActivity(
     agent.searching ? "searching" : agent.working ? "thinking" : "idle"
   )
-  const { network, sectionById, reload } = useStudioData()
+  const { network, sectionById, reload, change } = useStudioData()
   const [confirmClear, setConfirmClear] = useState(false)
   // A hint, not a warning: the Agent reads no earlier turn, so a long chat does
   // not make answers worse; it buries the current turn and loads slower.
@@ -602,7 +607,16 @@ function Conversation({
     }
   }, [agent.working, last?.id])
   const report = useOutcomeQueue(agent, networkKey(network), saved?.threadId)
+  const accepting = useAcceptQueue({
+    agent,
+    network: networkKey(network),
+    isPipeline: (id) => network.pipelines.some((p) => p.id === id),
+    change,
+    report,
+  })
   const cards: AgentCardsValue = {
+    accept: accepting.accept,
+    accepting: accepting.stateOf,
     outcome: (id) => outcomesIn(agent.turns).get(id),
     search: (id) =>
       searchesIn(agent.turns, agent.working, agent.liveSteps).get(id),
@@ -645,15 +659,22 @@ function Conversation({
       ).some((statement) => statement.view?.id === viewId),
   }
   const stopFromPage = useEffectEvent(stop)
+  const chatRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (!agent.working) return
     const onKey = (event: KeyboardEvent) => {
-      if (event.key !== "Escape" || event.defaultPrevented) return
-      if (document.activeElement !== document.body) return
-      stopFromPage()
+      const { target } = event
+      if (event.key !== "Escape" || !(target instanceof Element)) return
+      if (chatRef.current?.contains(target) || target.closest(OWN_ESCAPE))
+        return
+      // Heard first, as a tooltip keeps Esc to itself; acted on last, once the
+      // map has said whether it closed something with it.
+      setTimeout(() => {
+        if (!escapesUsed.has(event)) stopFromPage()
+      })
     }
-    window.addEventListener("keydown", onKey)
-    return () => window.removeEventListener("keydown", onKey)
+    window.addEventListener("keydown", onKey, true)
+    return () => window.removeEventListener("keydown", onKey, true)
   }, [agent.working])
   // A card acts on the network it was asked about. While another is on screen
   // it is only read: nothing is searched, proposed, saved or asked again.
@@ -663,6 +684,7 @@ function Conversation({
   }
   const onlyRead: AgentCardsValue = {
     ...cards,
+    accept: null,
     report: null,
     start: null,
     ask: null,
@@ -672,6 +694,7 @@ function Conversation({
   const empty = agent.turns.length === 0 && !agent.working
   return (
     <div
+      ref={chatRef}
       className="flex min-h-0 flex-1 flex-col"
       // Esc with focus in the Agent stops what it is doing (WorkingLine).
       onKeyDown={(event) => {

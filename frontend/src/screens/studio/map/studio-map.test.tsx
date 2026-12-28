@@ -11,6 +11,7 @@ import { RegionsContext } from "../left-panel-context"
 import { StudioDataProvider } from "../studio-data"
 import { useCamera, useStudio } from "../studio-store"
 import { useMapStyle } from "./pipeline-style"
+import { escapesUsed, useAgentActivity } from "../agent-activity"
 import { StudioMap } from "./studio-map"
 
 /*
@@ -468,6 +469,35 @@ describe("the Lasso", () => {
     await user.keyboard("{Escape}")
     expect(loop()).toBeNull()
     expect(useStudio.getState().tool).toBe("lasso")
+  })
+
+  it("keeps the Lasso while the Agent answers: Esc is to stop it", async () => {
+    const user = userEvent.setup()
+    await renderMap()
+    act(() => {
+      useStudio.getState().setTool("lasso")
+      useAgentActivity.getState().setActivity("searching")
+    })
+    await user.keyboard("{Escape}")
+    expect(useStudio.getState().tool).toBe("lasso")
+    act(() => useAgentActivity.getState().setActivity("idle"))
+    await user.keyboard("{Escape}")
+    expect(useStudio.getState().tool).toBe("select")
+  })
+
+  it("says when Esc closed something of the map's, so the Agent goes on", async () => {
+    const user = userEvent.setup()
+    await renderMap()
+    act(() => useAgentActivity.getState().setActivity("searching"))
+    act(() => useStudio.getState().setAgentPicking(true))
+    let pressed: Event | undefined
+    window.addEventListener("keydown", (event) => (pressed = event), {
+      once: true,
+    })
+    await user.keyboard("{Escape}")
+    expect(useStudio.getState().agentPicking).toBe(false)
+    expect(pressed && escapesUsed.has(pressed)).toBe(true)
+    act(() => useAgentActivity.getState().setActivity("idle"))
   })
 
   it("draws nothing with the Select tool in hand", async () => {
