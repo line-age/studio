@@ -11,7 +11,14 @@ import {
 } from "react"
 import { useShallow } from "zustand/react/shallow"
 
-import { applyChange, inverseOf, sendChange, type Change } from "@/data/changes"
+import {
+  applyChange,
+  inverseOf,
+  madeOnSample,
+  sendChange,
+  type Change,
+  type Made,
+} from "@/data/changes"
 
 import {
   editionRows,
@@ -83,11 +90,14 @@ interface StudioData {
   readAgain: () => Promise<Network | null>
   /**
    * The same as `change`, for a change a person makes in place or approves
-   * in a waiting row: resolves with its Undo, which puts back what it did (on
+   * in a waiting row: resolves with what it made and its Undo, which puts back what it did (on
    * the sample the network as it was; on store the opposite change,
    * `inverseOf`) and reads again.
    */
-  undoable: (change: Change, key: string) => Promise<() => Promise<void>>
+  undoable: (
+    change: Change,
+    key: string
+  ) => Promise<{ made: Made; undo: () => Promise<void> }>
   /** What the switch above the list shows. */
   scope: Scope
   /** Every row of the list, whatever the filters say. */
@@ -209,14 +219,20 @@ export function StudioDataProvider({
         const lookup = lookupIn(useDetails.getState())
         const result = await sendChange(before, made, key, lookup)
         await reload()
-        return async () => {
-          for (const back of inverseOf(before, made, result))
-            await sendChange(latest.current, back, actionKey(), lookup)
-          await reload()
+        return {
+          made: result,
+          undo: async () => {
+            for (const back of inverseOf(before, made, result))
+              await sendChange(latest.current, back, actionKey(), lookup)
+            await reload()
+          },
         }
       }
       setEdited({ from: fetched, to: applyChange(before, made, key) })
-      return async () => setEdited({ from: fetched, to: before })
+      return {
+        made: madeOnSample(made, key),
+        undo: async () => setEdited({ from: fetched, to: before }),
+      }
     },
     [source, loaded, fetched, reload]
   )

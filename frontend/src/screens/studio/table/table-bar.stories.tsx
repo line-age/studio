@@ -53,6 +53,22 @@ export const FilteredByTheLeftList: Story = {
   },
 }
 
+/** Sections are selected: their count and Clear stand in for the choice. */
+export const SectionsSelected: Story = {
+  name: "Sections selected",
+  args: {
+    selected: 12,
+    chosen: "Pipeline is Harlow to Dunmere trunk",
+    onClear: fn(),
+  },
+  play: async ({ canvas, args, userEvent }) => {
+    await expect(canvas.getByText("12 selected")).toBeVisible()
+    await expect(canvas.queryByText(/^Pipeline is/)).toBeNull()
+    await userEvent.click(canvas.getByRole("button", { name: "Clear" }))
+    await expect(args.onClear).toHaveBeenCalled()
+  },
+}
+
 export const Narrow: Story = {
   decorators: [
     (Story) => (

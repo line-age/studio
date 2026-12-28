@@ -12,8 +12,6 @@ import type { SectionFeature } from "./section-features"
 /** The layer a click and the pointer are read from: wider than any line. */
 export const HIT_LAYER = "sections-hit"
 
-/** Dotted, in units of the line width. It needs round caps. */
-const DOTTED = [0.1, 2.5]
 /** The halo under a line pointed at: pale (MapLine "Pointed at"). */
 const HALO_OPACITY = 0.25
 const FAR_ZOOM = 4
@@ -91,7 +89,6 @@ export function SectionLines({
           properties: {
             id: section.id,
             placed: true,
-            unknown: false,
             faint: false,
             color: colors.selected,
             chat: chat(section.id),
@@ -132,32 +129,12 @@ export function SectionLines({
         <Layer
           id="sections-solid"
           type="line"
-          filter={[
-            "all",
-            ["==", ["get", "faint"], false],
-            ["==", ["get", "unknown"], false],
-          ]}
+          filter={["==", ["get", "faint"], false]}
           layout={{ "line-join": "round", "line-cap": "round" }}
           paint={{
             "line-opacity": 1,
             "line-color": ["get", "color"],
             "line-width": LINE_WIDTH_BY_ZOOM,
-          }}
-        />
-        <Layer
-          id="sections-dotted"
-          type="line"
-          filter={[
-            "all",
-            ["==", ["get", "faint"], false],
-            ["==", ["get", "unknown"], true],
-          ]}
-          layout={{ "line-join": "round", "line-cap": "round" }}
-          paint={{
-            "line-opacity": 1,
-            "line-color": ["get", "color"],
-            "line-width": LINE_WIDTH_BY_ZOOM,
-            "line-dasharray": DOTTED,
           }}
         />
         {/* A pipeline's name along its line, when Label is on. */}

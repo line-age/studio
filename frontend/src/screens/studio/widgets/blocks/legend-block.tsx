@@ -7,8 +7,7 @@ import { colourCss } from "../../chat-colours"
 /**
  * What each colour on the map means ("Colour by"): each row
  * a line in its colour, the group and how many sections. Unknown is the
- * orange word, its line dotted as the map draws a line with a fact Unknown;
- * it is always last. The Colour by widget and the map key both show it.
+ * orange word, always last. The Colour by widget and the map key both show it.
  */
 export function LegendBlock({
   block,
@@ -41,7 +40,6 @@ export function LegendBlock({
                 d="M2 8H18"
                 stroke={colourCss(item.colour)}
                 strokeWidth={3}
-                strokeDasharray={unknown ? "0.1 5" : undefined}
               />
             </svg>
             {unknown ? (

@@ -17,13 +17,18 @@ same pull request; do not add a second line that overrules it.
   clicked last. The design file is `JKCKbCn6zXgauIJMBfSC4I`, and
   the node ids below are in it. What is built here is the reference for how it looks.
 - Studio opens with the left list alone; the Agent, the table and the right panel start
-  closed (the owner, 2026-12-20). Only a click on a section or a pipeline opens the right
-  panel: ticking boxes, a lasso or the chat change the selection and leave the panel as
-  it is (the owner, 2026-12-13; `studio-screen.tsx`).
+  closed (the owner, 2026-12-20). A click on a section or a pipeline, several lines
+  picked on the map and the first tick in the table open the right panel, which then
+  follows the ticks and stays shut once closed; the chat changes the selection and leaves
+  the panel as it is (the owner, 2026-12-28; `opened` on `Clicked`,
+  `table/tick-sections.ts`).
 - Changes happen in place (a table cell, a Details row) or, across several sections, in a
-  waiting row in the Agent. There are no modals for a change, and no right-click menu on
-  the map or on a section (the owner, 2026-12-13). A small modal only confirms deleting
-  something that can't be undone, as a chat (the owner, 2026-12-27).
+  waiting row in the Agent. A change has no modal, with one exception (the owner,
+  2026-12-28): a new pipeline made of several sections asks for its facts first
+  (`details/new-pipeline.tsx`), those the rules file lets a pipeline hold, each of which
+  may stay Unknown. A small modal also confirms deleting something that can't be undone,
+  as a chat (the owner, 2026-12-27). There is no right-click menu on the map or on a
+  section (the owner, 2026-12-13).
 - Handing a thing to the Agent reads "Ask", with the sparkle; on a fact's row in Details
   the sparkle is "Find a source" (`details/find-source.ts`). The Agent's
   icon is the twin sparkle (`src/components/agent-icon.tsx`), twinkling while it works; the
@@ -158,21 +163,40 @@ same pull request; do not add a second line that overrules it.
 - An agent's claim is never changed by an edit; it stays a candidate until a review
   accepts or rejects it.
 
+- Several sections are edited in the right panel only; a table cell changes its own row
+  (the owner, 2026-12-28). Over Save, one line for each value held now says
+  what it becomes and on how many sections (`details/change-lines.tsx`); a section that
+  says the value already is left out. The selected sections are listed under Attributes
+  (`details/selected-sections.tsx`).
+
 ## The table
 
+- The box in the head ticks every section the table lists. With sections selected the bar
+  counts them and offers Clear; there is no Edit, the right panel is already on them.
 - The table and Details show every attribute the network on screen has (the owner,
   2026-12-24). Both read the list from the rules file (`sectionAttributes`,
   `lineAttributes`, `statedFacts` and `lineFacts` in `src/data/fact-catalogue.ts`; what
   is read from store and what a person can type use it too), so an attribute added there
   shows in both with no screen change; never list attributes in a screen. An enum with
-  no allowed words yet (commodity) shows once it has some. Status, Build date and
-  Geometry show and do not edit (`notTypedWords`). Build date has no
+  no allowed words yet (commodity) shows once it has some. Status, Build date (in
+  Details) and Geometry show and do not edit (`notTypedWords`). Build date has no
   claim of its own: where a year is typed for it, it is saved as status "operational"
   from that year (`src/data/store/write-edits.ts`).
-- Each row starts with Zoom to, an icon button in a column of its own after the row's
-  number (the owner, 2026-12-27): it moves the map to that section and changes neither
-  the selection nor what Details reads. The waiting table has none
-  (`table/lead-columns.ts`).
+- A column shows at first only when a section of the network has its value or a
+  proposal for it (the owner, 2026-12-27; `heldBy` in
+  `table/columns.ts`). The Columns menu lists those under "In this network" and the
+  rest under "No section has one yet"; a tick shows any of them, until the page is
+  read again. A proposed end is a link, decided in Details, and does not bring Last seen
+  in. A cell shows the latest accepted value. Created is the day the section
+  was added. There is no column for a section's code, or for what Studio works out
+  itself: Length, State, Build date, Traced by. A filter row and the Group menu still
+  ask about those four (`askedOnly`), since the Agent sets filters by them; Build date
+  is typed in Details only.
+- A column that is not an attribute says so in a small word after its name: "record"
+  (Created), "link" (the pipeline), "maps" (First seen, Last seen); pointing at the head
+  names the table it is read from (the owner, 2026-12-27; `origin`
+  and `originWords` in `table/columns.ts`). They stand after Section and before the
+  attributes, which have no word.
 - It brings the section clicked last into view, unfolding its group.
 - Only the rows in view are drawn, 12 either side (`table/table-body.tsx`,
   `@tanstack/react-virtual`); empty rows stand in for the rest. What it lists is
@@ -181,7 +205,7 @@ same pull request; do not add a second line that overrules it.
   drawn. The browser's own Find does not reach a row that is not drawn; the table's Search
   does.
 - A column's footer is a figure a person acts on: how many sections, how many are Unknown
-  (a click filters to them), the range of years, the length in all. No "Unique values"
+  (a click filters to them), the range of years. No "Unique values"
   (the owner, 2026-12-13; `table/columns.ts`). The footer follows the last row.
 - Tests see rows because `src/test/setup.ts` gives the scroller
   (`data-slot="table-scroller"`) a height. Time the table with `pnpm measure:table` on a

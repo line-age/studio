@@ -1,0 +1,102 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`what the filter and the Group menu offer, before the table's columns come from the data > offers the same facts to a filter row on electric 1`] = `
+[
+  "pipeline | Line | enum | lines | In no line |  | ",
+  "owner | Owner | text | owners |  |  | ",
+  "operator | Operator | text | operators |  |  | ",
+  "voltage | Voltage | number | voltages |  | kV | ",
+  "status | Status | enum | statuses |  |  | ",
+  "build_date | Build date | year | years |  |  | ",
+  "first_seen | First seen | year | years |  |  | ",
+  "last_seen | Last seen | text | values |  |  | ",
+  "length | Length | number | lengths |  | mi | 1.609344",
+  "state | State | text | states |  |  | ",
+  "traced_by | Traced by | text | tracers |  |  | ",
+]
+`;
+
+exports[`what the filter and the Group menu offer, before the table's columns come from the data > offers the same facts to a filter row on gas 1`] = `
+[
+  "pipeline | Pipeline | enum | pipelines | In no pipeline |  | ",
+  "owner | Owner | text | owners |  |  | ",
+  "operator | Operator | text | operators |  |  | ",
+  "diameter | Diameter | number | diameters |  | in | ",
+  "status | Status | enum | statuses |  |  | ",
+  "build_date | Build date | year | years |  |  | ",
+  "first_seen | First seen | year | years |  |  | ",
+  "last_seen | Last seen | text | values |  |  | ",
+  "length | Length | number | lengths |  | mi | 1.609344",
+  "state | State | text | states |  |  | ",
+  "traced_by | Traced by | text | tracers |  |  | ",
+]
+`;
+
+exports[`what the filter and the Group menu offer, before the table's columns come from the data > offers the same facts to a filter row on road 1`] = `
+[
+  "pipeline | Line | enum | lines | In no line |  | ",
+  "owner | Owner | text | owners |  |  | ",
+  "operator | Operator | text | operators |  |  | ",
+  "gauge | Gauge | number | gauge values |  |  | ",
+  "lanes | Lanes | number | lanes values |  |  | ",
+  "status | Status | enum | statuses |  |  | ",
+  "build_date | Build date | year | years |  |  | ",
+  "first_seen | First seen | year | years |  |  | ",
+  "last_seen | Last seen | text | values |  |  | ",
+  "length | Length | number | lengths |  | mi | 1.609344",
+  "state | State | text | states |  |  | ",
+  "traced_by | Traced by | text | tracers |  |  | ",
+]
+`;
+
+exports[`what the filter and the Group menu offer, before the table's columns come from the data > offers the same facts to the Group menu on electric 1`] = `
+[
+  "pipeline | Line | 8",
+  "owner | Owner | 6",
+  "operator | Operator | 2",
+  "voltage | Voltage | 1",
+  "status | Status | 2",
+  "build_date | Build date | 7",
+  "first_seen | First seen | 2",
+  "last_seen | Last seen | 4",
+  "length | Length | 2",
+  "state | State | 1",
+  "traced_by | Traced by | 3",
+  "proposed_pipeline | Proposed line | 2",
+]
+`;
+
+exports[`what the filter and the Group menu offer, before the table's columns come from the data > offers the same facts to the Group menu on gas 1`] = `
+[
+  "pipeline | Pipeline | 8",
+  "owner | Owner | 6",
+  "operator | Operator | 2",
+  "diameter | Diameter | 6",
+  "status | Status | 2",
+  "build_date | Build date | 7",
+  "first_seen | First seen | 2",
+  "last_seen | Last seen | 4",
+  "length | Length | 2",
+  "state | State | 1",
+  "traced_by | Traced by | 3",
+  "proposed_pipeline | Proposed pipeline | 2",
+]
+`;
+
+exports[`what the filter and the Group menu offer, before the table's columns come from the data > offers the same facts to the Group menu on road 1`] = `
+[
+  "pipeline | Line | 8",
+  "owner | Owner | 6",
+  "operator | Operator | 2",
+  "gauge | Gauge | 1",
+  "lanes | Lanes | 1",
+  "status | Status | 2",
+  "build_date | Build date | 7",
+  "first_seen | First seen | 2",
+  "last_seen | Last seen | 4",
+  "length | Length | 2",
+  "state | State | 1",
+  "traced_by | Traced by | 3",
+  "proposed_pipeline | Proposed line | 2",
+]
+`;

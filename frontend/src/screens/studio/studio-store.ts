@@ -142,6 +142,11 @@ export type RightTab = "details" | "history"
 export interface Clicked {
   kind: "section" | "pipeline" | "set" | "selection"
   id?: string
+  /**
+   * Whether the right panel opens on it. By default a selection leaves the
+   * panel as it is and anything else opens it.
+   */
+  opened?: boolean
 }
 
 /** The table's order: one fact, A to Z unless `desc`. */

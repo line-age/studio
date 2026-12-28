@@ -99,8 +99,8 @@ Rules:
 
 - A state colour never stands alone: purple comes with "Proposed" or "AI", green with
   "Cited", orange with "Unknown", red with "Rejected", yellow with "Note".
-- Unknown has one mark: the orange word with a dotted underline, and a dotted line on
-  the map. Never a grey value, a blank, a dash or an italic placeholder.
+- Unknown has one mark: the orange word with a dotted underline. The map does not
+  mark it (the owner, 2026-12-28). Never a grey value, a blank, a dash or an italic placeholder.
 - Blue is the person's (their selection, their change: the dot after a field changed
   in a modal is `primary`); purple is the Agent's or a tool's.
 - Dashed on the map means proposed, and only that: the basemap's state boundaries,

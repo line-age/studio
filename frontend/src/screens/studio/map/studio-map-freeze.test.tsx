@@ -246,7 +246,10 @@ describe("Select", () => {
     act(() => store().setRightTab("history"))
     click("s-3", keys)
     expect(selection()).toEqual(["s-1", "s-3"])
-    expect(store().clicked).toEqual({ kind: "selection" })
+    expect(store().clicked).toEqual({
+      kind: "selection",
+      opened: true,
+    })
     expect(store().selectedSectionId).toBe("s-3")
     // Only a plain click turns the panel to Details.
     expect(store().rightTab).toBe("history")
@@ -385,9 +388,12 @@ describe("the Lasso", () => {
     release()
     expect(loop()).toBeNull()
     expect(selection()).toEqual(["s-1", "s-2"])
-    expect(store().clicked).toEqual({ kind: "selection" })
+    expect(store().clicked).toEqual({
+      kind: "selection",
+      opened: true,
+    })
     expect(store().tool).toBe("select")
-    expect(store().rightTab).toBe("history")
+    expect(store().rightTab).toBe("details")
   })
 
   it("replaces the selection, or adds to it with Shift held at the release", async () => {
@@ -908,23 +914,12 @@ describe("what the map is given to draw", () => {
             },
             {
               "filter": [
-                "all",
+                "==",
                 [
-                  "==",
-                  [
-                    "get",
-                    "faint",
-                  ],
-                  false,
+                  "get",
+                  "faint",
                 ],
-                [
-                  "==",
-                  [
-                    "get",
-                    "unknown",
-                  ],
-                  false,
-                ],
+                false,
               ],
               "id": "sections-solid",
               "layout": {
@@ -935,73 +930,6 @@ describe("what the map is given to draw", () => {
                 "line-color": [
                   "get",
                   "color",
-                ],
-                "line-opacity": 1,
-                "line-width": [
-                  "interpolate",
-                  [
-                    "linear",
-                  ],
-                  [
-                    "zoom",
-                  ],
-                  4,
-                  [
-                    "case",
-                    [
-                      "get",
-                      "placed",
-                    ],
-                    1.5,
-                    0.75,
-                  ],
-                  7,
-                  [
-                    "case",
-                    [
-                      "get",
-                      "placed",
-                    ],
-                    3,
-                    1.5,
-                  ],
-                ],
-              },
-              "type": "line",
-            },
-            {
-              "filter": [
-                "all",
-                [
-                  "==",
-                  [
-                    "get",
-                    "faint",
-                  ],
-                  false,
-                ],
-                [
-                  "==",
-                  [
-                    "get",
-                    "unknown",
-                  ],
-                  true,
-                ],
-              ],
-              "id": "sections-dotted",
-              "layout": {
-                "line-cap": "round",
-                "line-join": "round",
-              },
-              "paint": {
-                "line-color": [
-                  "get",
-                  "color",
-                ],
-                "line-dasharray": [
-                  0.1,
-                  2.5,
                 ],
                 "line-opacity": 1,
                 "line-width": [

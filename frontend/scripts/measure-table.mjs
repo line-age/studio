@@ -145,13 +145,13 @@ await table.getByRole("button", { name: "Close the search" }).click()
 
 let descending = false
 await measure(
-  "sort by Length",
+  "sort by First seen",
   () => menuItem(descending ? "Sort Z to A" : "Sort A to Z").click(),
   {
     before: async () => {
       descending = !descending
       await table
-        .getByRole("columnheader", { name: /Length/ })
+        .getByRole("columnheader", { name: /First seen/ })
         .getByRole("button")
         .first()
         .click()

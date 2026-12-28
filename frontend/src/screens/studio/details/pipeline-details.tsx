@@ -59,7 +59,7 @@ export function PipelineDetails({ row }: { row: PipelineSummary }) {
 
   const save = async (attribute: string, text: string) => {
     if (!pipeline) return
-    const undo = await undoable(
+    const { undo } = await undoable(
       {
         kind: "edit-pipeline",
         pipelineId: pipeline.id,

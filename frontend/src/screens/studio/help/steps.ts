@@ -59,7 +59,7 @@ export function helpSteps(w: NetworkWords): readonly HelpStep[] {
     {
       id: "map",
       title: "The map",
-      body: `Each line is a section: heavy in a ${w.line}, thin in none, dotted where a claim is Unknown. Click one to open it in Details on the right.`,
+      body: `Each line is a section: heavy in a ${w.line}, thin when unplaced. Click one to open it in Details on the right.`,
       targets: ["map"],
     },
     {

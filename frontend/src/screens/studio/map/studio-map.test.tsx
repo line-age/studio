@@ -325,7 +325,10 @@ describe("selecting several on the map", () => {
     ).toBeVisible()
     const bar = screen.getByRole("group", { name: "Selection" })
     expect(within(bar).getByRole("status")).toHaveTextContent("2 selected")
-    expect(useStudio.getState().clicked).toEqual({ kind: "selection" })
+    expect(useStudio.getState().clicked).toEqual({
+      kind: "selection",
+      opened: true,
+    })
   })
 
   it("has no Clear: a click on empty map clears the selection, and the bar goes", async () => {

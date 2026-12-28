@@ -20,7 +20,7 @@ test("a column's menu low on the screen opens beside its button", async ({
   await page.getByRole("button", { name: "Table", exact: true }).click()
   const table = page.getByRole("region", { name: "Table" })
   const head = table
-    .getByRole("columnheader", { name: /Code/ })
+    .getByRole("columnheader", { name: /Owner/ })
     .getByRole("button")
     .first()
   await head.click()
