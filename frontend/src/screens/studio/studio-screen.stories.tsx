@@ -4,6 +4,7 @@ import { expect, waitFor, within } from "storybook/test"
 import { useHelp } from "./help/help-store"
 import { StudioScreen } from "./studio-screen"
 import { useCamera, useStudio } from "./studio-store"
+import { loadSectionTable } from "./table/table-code"
 
 type Canvas = ReturnType<typeof within>
 
@@ -19,7 +20,8 @@ const meta = {
   title: "Studio/Screen/StudioScreen",
   component: StudioScreen,
   parameters: { width: "screen", layout: "fullscreen" },
-  beforeEach: () => {
+  beforeEach: async () => {
+    await loadSectionTable()
     const { href } = window.location
     localStorage.clear()
     useStudio.setState(useStudio.getInitialState(), true)
