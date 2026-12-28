@@ -120,8 +120,7 @@ same pull request; do not add a second line that overrules it.
   stand in the heading. There is no "Unknown" group and no "Mixed".
 - Which pipeline a section is in is changed in Details' Pipeline row, and several sections
   in Details' set view.
-- A section with links has a Links group under Attributes (the owner, 2026-12-27; board
-  H, `513:6581`; `details/section-links.tsx`), one row each: a link to another section,
+- A section with links has a Links group under Attributes (the owner, 2026-12-27; `details/section-links.tsx`), one row each: a link to another section,
   which goes to it; a line traced as gone, called by the map that first leaves it out
   ("Line gone by 1955"). Each says "confirmed" or "proposed". A proposed end opens to
   its two maps, who proposed it and its score, with Confirm and Reject

@@ -8,7 +8,7 @@ import { QuoteCard } from "./quote-card"
 
 /**
  * A proposed link to a line traced as gone, opened under its row in
- * Details (Figma board H, `513:6581`): what confirming it would do, the map
+ * Details: what confirming it would do, the map
  * that last shows the line and the one that leaves it out, who proposed it
  * and how well the two lines agree. `children` are its buttons; a link that
  * is not decided here has none.
