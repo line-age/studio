@@ -134,7 +134,24 @@ interface StudioData {
   updateNetwork: (updater: (network: Network) => Network) => void
 }
 
+type NetworkData = Pick<
+  StudioData,
+  | "network"
+  | "reload"
+  | "readAgain"
+  | "source"
+  | "change"
+  | "undoable"
+  | "owners"
+  | "editionYears"
+  | "statesOf"
+  | "everySection"
+  | "sectionById"
+  | "updateNetwork"
+>
+
 const StudioDataContext = createContext<StudioData | null>(null)
+const NetworkDataContext = createContext<NetworkData | null>(null)
 
 /**
  * The sections the left list's choice shows; null for all of them. A
@@ -278,6 +295,37 @@ export function StudioDataProvider({
     [loaded, rule, scope, summaries]
   )
 
+  const data = useMemo<NetworkData>(
+    () => ({
+      network: loaded,
+      reload,
+      readAgain,
+      source,
+      change,
+      undoable,
+      owners,
+      editionYears,
+      statesOf,
+      everySection,
+      sectionById,
+      updateNetwork,
+    }),
+    [
+      loaded,
+      reload,
+      readAgain,
+      source,
+      change,
+      undoable,
+      owners,
+      editionYears,
+      statesOf,
+      everySection,
+      sectionById,
+      updateNetwork,
+    ]
+  )
+
   const value = useMemo<StudioData>(() => {
     // What the switch shows. On Pipelines that is every section a row of the
     // list holds: a proposed pipeline is listed there, so its sections are
@@ -307,52 +355,42 @@ export function StudioDataProvider({
             loaded.sections.filter((section) => shown.has(section.id))
           )
     return {
-      network: loaded,
-      reload,
-      readAgain,
-      source,
-      change,
-      undoable,
+      ...data,
       scope,
       summaries,
-      everySection,
       pipelines,
       scoped,
       shows: (sectionId: string) => shown === null || shown.has(sectionId),
-      owners,
-      editionYears,
-      statesOf,
       summaryById,
-      sectionById,
-      updateNetwork,
     }
   }, [
+    data,
     loaded,
     rule,
     scope,
     chosen,
-    owners,
-    sectionById,
     everySection,
     everyRow,
     summaries,
     summaryById,
     pipelines,
-    editionYears,
-    statesOf,
-    reload,
-    readAgain,
-    source,
-    change,
-    undoable,
-    updateNetwork,
   ])
 
   return (
     <StudioDataContext value={value}>
-      <WordsContext value={words}>{children}</WordsContext>
+      <NetworkDataContext value={data}>
+        <WordsContext value={words}>{children}</WordsContext>
+      </NetworkDataContext>
     </StudioDataContext>
   )
+}
+
+export function useNetworkData(): NetworkData {
+  const value = use(NetworkDataContext)
+  if (!value) {
+    throw new Error("useNetworkData must be used inside StudioDataProvider")
+  }
+  return value
 }
 
 export function useStudioData(): StudioData {
@@ -367,7 +405,7 @@ export function useStudioData(): StudioData {
 export function useUpdateNetwork(): (
   updater: (network: Network) => Network
 ) => void {
-  return useStudioData().updateNetwork
+  return useNetworkData().updateNetwork
 }
 
 /** What is selected, sorted into pipelines. Empty when nothing is. */
@@ -454,7 +492,7 @@ export function useCriteria(): SectionCriteria {
   const query = useStudio((s) => s.query)
   const words = useWords()
   const rule = useMemo(() => requiredFor(words), [words])
-  const { owners, editionYears, statesOf } = useStudioData()
+  const { owners, editionYears, statesOf } = useNetworkData()
   return useMemo(
     () => ({
       ...NO_CRITERIA,

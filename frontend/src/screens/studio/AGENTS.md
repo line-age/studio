@@ -55,6 +55,10 @@ same pull request; do not add a second line that overrules it.
   sets it, and the table's filter shows it as a line that can be taken off. On
   `pipelines` the filters about a section on its own (`aboutSection` in `filters.ts`) are
   kept, ask nothing and show no chip.
+- What draws again on a click: `StudioScreen` holds no state a click changes. A part that
+  only opens a region reads `useRegionActions`, not `useRegions`; one that needs only the
+  network reads `useNetworkData`, not `useStudioData`, which changes with the list's choice.
+  A table row is drawn again only when it changes (`table/table-redraws.test.tsx` counts).
 - In `studio-data.tsx`, `scoped` is what the list's choice and the scope leave, for the
   table and the filters; `shows` says it of one section, for the map; `everySection` is
   the whole network.

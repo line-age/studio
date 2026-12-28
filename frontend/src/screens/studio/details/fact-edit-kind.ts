@@ -44,24 +44,35 @@ export function factEditKind(
   return { type: "text" }
 }
 
+type Holder = Pick<Network, "pipelines" | "sections">
+
+const held = new WeakMap<Holder, ReadonlyMap<string, string[]>>()
+
+function valuesByFact(network: Holder): ReadonlyMap<string, string[]> {
+  const sets = new Map<string, Set<string>>()
+  const add = (attribute: string, value: string | null) => {
+    if (!value) return
+    const set = sets.get(attribute)
+    if (set) set.add(value)
+    else sets.set(attribute, new Set([value]))
+  }
+  for (const p of network.pipelines)
+    for (const c of p.claims) add(c.attribute, c.value)
+  for (const s of network.sections)
+    for (const v of s.values) if (!v.fromPipeline) add(v.attribute, v.value)
+  return new Map(
+    [...sets].map(([attribute, set]) => [
+      attribute,
+      [...set].sort((a, b) => a.localeCompare(b)),
+    ])
+  )
+}
+
 /** Every value the network holds for a fact, on its pipelines and sections, once each. */
-export function usedValues(
-  network: Pick<Network, "pipelines" | "sections">,
-  attribute: string
-): string[] {
-  const values = [
-    ...network.pipelines.flatMap((p) =>
-      p.claims.flatMap((c) =>
-        c.attribute === attribute && c.value ? [c.value] : []
-      )
-    ),
-    ...network.sections.flatMap((s) =>
-      s.values.flatMap((v) =>
-        v.attribute === attribute && v.value && !v.fromPipeline ? [v.value] : []
-      )
-    ),
-  ]
-  return [...new Set(values)].sort((a, b) => a.localeCompare(b))
+export function usedValues(network: Holder, attribute: string): string[] {
+  const known = held.get(network) ?? valuesByFact(network)
+  held.set(network, known)
+  return known.get(attribute) ?? []
 }
 
 const QUANTITY = /^(-?\d+(?:\.\d+)?)\s*(\S+)$/

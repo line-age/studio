@@ -128,7 +128,7 @@ export function TableBody({
             columns={columns}
             selected={selection.has(item.section.id)}
             rowIndex={rowIndex}
-            onFocus={() => setFocused(item.key)}
+            onFocus={setFocused}
           />
         )
       case "group": {

@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { memo, useState } from "react"
 
 import { toastFailed, toastKept } from "@/components/toast"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -28,7 +28,7 @@ import {
   savedWords,
   useSaveSectionEdits,
 } from "../panels/section-edits"
-import { useStudioData } from "../studio-data"
+import { useNetworkData } from "../studio-data"
 import { useStudio } from "../studio-store"
 import { tickSections } from "./tick-sections"
 import { useWords } from "../words-context"
@@ -57,7 +57,7 @@ function toastNotSaved(error: unknown, w: NetworkWords) {
  * puts the section in a pipeline, moves it or takes it out; a worked-out
  * cell says, when clicked, why it does not edit.
  */
-export function SectionRow({
+export const SectionRow = memo(function SectionRow({
   section,
   index,
   columns,
@@ -72,15 +72,14 @@ export function SectionRow({
   /** Its place among every row of the table, drawn or not, for a screen reader. */
   rowIndex?: number
   /** Focus came into the row, or into a menu or field it opened. */
-  onFocus?: () => void
+  onFocus?: (sectionId: string) => void
 }) {
   const w = useWords()
   const ctx = useColumnContext()
   const goTo = useGoToSection()
   const save = useSaveSectionEdits()
-  const { undoable, network } = useStudioData()
+  const { undoable, network } = useNetworkData()
   const [editing, setEditing] = useState<string | null>(null)
-  const selecting = useStudio((s) => s.selection.size > 0)
   const name = section.name ?? section.code
 
   const saveText = (attribute: string) => async (text: string) => {
@@ -219,12 +218,11 @@ export function SectionRow({
     )
   }
 
-  const boxShown = selected || selecting
   return (
     <tr
       aria-selected={selected}
       aria-rowindex={rowIndex}
-      onFocus={onFocus}
+      onFocus={onFocus && (() => onFocus(section.id))}
       onPointerEnter={() => useStudio.getState().pointAtMany([section.id])}
       onPointerLeave={() => useStudio.getState().pointAtMany(null)}
       className={cn(
@@ -235,33 +233,56 @@ export function SectionRow({
       {/* The row's number gives way to its box on hover, on focus and while
           anything is selected: ticking several rows selects several. */}
       <Cell kind="index" value={String(index)}>
-        <div className="relative flex h-[calc(var(--spacing-table-row)-1px)] items-center justify-center">
-          <span
-            aria-hidden
-            className={cn(
-              "type-micro text-muted-foreground",
-              boxShown
-                ? "invisible"
-                : "group-focus-within/row:invisible group-hover/row:invisible"
-            )}
-          >
-            {index}
-          </span>
-          <Checkbox
-            aria-label={`Select ${name}`}
-            checked={selected}
-            onCheckedChange={() => tickSections([section.id])}
-            className={cn(
-              "absolute",
-              !boxShown &&
-                "opacity-0 group-focus-within/row:opacity-100 group-hover/row:opacity-100 focus-visible:opacity-100"
-            )}
-          />
-        </div>
+        <IndexBox
+          section={section}
+          index={index}
+          name={name}
+          selected={selected}
+        />
       </Cell>
       {columns.map(cellOf)}
       <Filler />
     </tr>
+  )
+})
+
+function IndexBox({
+  section,
+  index,
+  name,
+  selected,
+}: {
+  section: ListedSection
+  index: number
+  name: string
+  selected: boolean
+}) {
+  const selecting = useStudio((s) => s.selection.size > 0)
+  const boxShown = selected || selecting
+  return (
+    <div className="relative flex h-[calc(var(--spacing-table-row)-1px)] items-center justify-center">
+      <span
+        aria-hidden
+        className={cn(
+          "type-micro text-muted-foreground",
+          boxShown
+            ? "invisible"
+            : "group-focus-within/row:invisible group-hover/row:invisible"
+        )}
+      >
+        {index}
+      </span>
+      <Checkbox
+        aria-label={`Select ${name}`}
+        checked={selected}
+        onCheckedChange={() => tickSections([section.id])}
+        className={cn(
+          "absolute",
+          !boxShown &&
+            "opacity-0 group-focus-within/row:opacity-100 group-hover/row:opacity-100 focus-visible:opacity-100"
+        )}
+      />
+    </div>
   )
 }
 
