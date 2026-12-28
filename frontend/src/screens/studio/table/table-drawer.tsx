@@ -50,6 +50,7 @@ export function TableDrawer({
     <section
       aria-label="Table"
       data-tour="table"
+      data-glide="hold"
       style={fill ? undefined : { height }}
       className={cn(
         "relative flex min-h-0 flex-col border-t bg-background",
@@ -81,7 +82,7 @@ export function TableDrawer({
         // Clipped below, where it slides, but not at the drag edge, which
         // stands half above the border. What it uncovers is the map's ground.
         !fill &&
-          "shrink-0 overflow-clip bg-map-basemap [overflow-clip-margin:4px]",
+          "shrink-0 overflow-clip bg-map-basemap [overflow-clip-margin:4px] group-data-sliding/regions:overflow-visible",
         // On its way out it lies over the map, which has its full size already.
         !fill &&
           "has-[>[data-ending-style]]:absolute has-[>[data-ending-style]]:inset-x-0 has-[>[data-ending-style]]:bottom-0 has-[>[data-ending-style]]:z-20 has-[>[data-ending-style]]:bg-transparent"

@@ -3,7 +3,7 @@ import { useMemo } from "react"
 import { rowState, sectionMatches, type ListedSection } from "@/data/derive"
 
 import { filtersInForce } from "../filters"
-import { useCriteria, useStudioData } from "../studio-data"
+import { useCriteria, useNetworkData, useStudioData } from "../studio-data"
 import { useStudio } from "../studio-store"
 import { useLengthUnit } from "../units/length-unit-store"
 import {
@@ -58,7 +58,7 @@ export function useFilterCount(): number {
 
 /** What the columns need to word a section. */
 export function useColumnContext(): ColumnContext {
-  const { network, editionYears, statesOf } = useStudioData()
+  const { network, editionYears, statesOf } = useNetworkData()
   const words = useWords()
   const lengthUnit = useLengthUnit()
   return useMemo(

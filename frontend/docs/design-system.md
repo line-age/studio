@@ -243,8 +243,15 @@ one action is a small outlined button. When to show one is in `components/toast.
   shrinks to its height over 200 ms (`Unfold`), its chevron turning
   with it (`Chevron`, never two icons swapped); the table drawer slides in and out in the
   same 200 ms by a transform, so drawing its rows does not stall it and the map is laid
-  out once; a row that turns into
+  out once; a side panel does the same (below); a row that turns into
   a field glides to its new height in 150 ms and Save and Cancel fade in.
+- A side panel slides in and out over 200 ms (`panel-slide.tsx`). The layout takes its
+  new shape at once and everything marked `data-glide` travels from where it was by a
+  transform: the panels, both ends of the map bar, the map's controls and the table. A
+  new control on the map or in its bar gets `data-glide`; without it, it jumps. What a panel narrows takes `data-glide="hold"` (it keeps its old width until the panel covers it), and what sits at its right end `data-glide="end"`. Never
+  animate a width here: it lays the page out and draws the map on every frame. The
+  ground stays where it is while a panel covers or uncovers it, and pressing again
+  turns the slide back from where it stands.
 - Durations are 100, 150 or 200 ms and nothing else. Three exceptions: the LoadBar
   (fills over 700 ms, fades out over 300 ms), the Agent's sparkle while it works
   (below) and the sign-in page's decoration behind its card (a network line fades in

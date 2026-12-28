@@ -15,6 +15,10 @@ Paths: `src/...` is from `frontend/`; any other path (`panels/`, `map/`, `table/
   filter on the sections' source makes Mapbox rebuild every line.
 - Where lines run close together, a click and the halo take the nearest one, not the one
   on top; within 2 px of each other the one at full strength wins (`map/nearest-line.ts`).
+- The map changes size once each time a side panel opens or closes
+  (`map/use-map-stage.ts`): it keeps its size under a panel that opens and takes the new
+  one once the slide, and any move of the map, has ended; before a panel leaves it has its
+  full size already. Mapbox's own resize tracking stays off.
 - When a click opens a panel, the place clicked stays under the pointer, or moves just
   far enough to stay on the map (`map/keep-in-view.ts`).
 - Lines are at full width from zoom 7 and thin evenly to half at zoom 4, so a whole

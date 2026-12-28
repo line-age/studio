@@ -6,7 +6,8 @@ import {
 } from "@/data/derive"
 import {
   ensureDetails,
-  useDetailLookup,
+  lookupIn,
+  useDetails,
   type DetailLookup,
 } from "@/data/detail-store"
 import { allowsSeveral, entriesOf } from "@/data/facts"
@@ -21,7 +22,7 @@ import {
   writableOnStore,
 } from "@/data/store/write-edits"
 
-import { useStudioData, useUpdateNetwork } from "../studio-data"
+import { useNetworkData, useUpdateNetwork } from "../studio-data"
 
 /** A value an edit replaced: the old one is kept, tied to the new. */
 interface Replaced {
@@ -94,8 +95,7 @@ export function useSaveSectionEdits(): (
   key?: string
 ) => Promise<SaveResult> {
   const updateNetwork = useUpdateNetwork()
-  const { reload, sectionById } = useStudioData()
-  const details = useDetailLookup()
+  const { reload, sectionById } = useNetworkData()
   return async (sectionIds, edits, note, key) => {
     const only =
       sectionIds.length === 1 ? sectionById.get(sectionIds[0]) : undefined
@@ -105,7 +105,7 @@ export function useSaveSectionEdits(): (
     const lookup =
       only && dataSource() === "store"
         ? await ensureDetails([only.id], 5000, true)
-        : details
+        : lookupIn(useDetails.getState())
     const replacing = (edit: SectionEdit) =>
       only && edit.value !== null
         ? claimToReplace(only, edit.attribute, lookup)

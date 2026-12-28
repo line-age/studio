@@ -14,28 +14,30 @@ export function PickForAgentBar({ count }: { count: number }) {
   const done = useStudio((s) => s.setAgentPicking)
   return (
     <div className="pointer-events-none absolute top-3 right-13.5 left-3 flex justify-center">
-      <div
-        role="group"
-        aria-label="Pick on the map"
-        className={cn(
-          MAP_SURFACE,
-          MAP_GAP,
-          MAP_BAR_ARRIVE,
-          "pointer-events-auto flex max-w-full min-w-0 items-center p-1 pl-3 whitespace-nowrap"
-        )}
-      >
-        <p
-          role="status"
-          className="min-w-0 truncate type-label text-foreground"
+      <div data-glide className="flex max-w-full min-w-0">
+        <div
+          role="group"
+          aria-label="Pick on the map"
+          className={cn(
+            MAP_SURFACE,
+            MAP_GAP,
+            MAP_BAR_ARRIVE,
+            "pointer-events-auto flex max-w-full min-w-0 items-center p-1 pl-3 whitespace-nowrap"
+          )}
         >
-          Click a section to add it to the question, or take it off ·{" "}
-          <span className="type-label-strong text-strong-foreground">
-            {formatCount(count)} on it
-          </span>
-        </p>
-        <Button size="sm" onClick={() => done(false)}>
-          Done
-        </Button>
+          <p
+            role="status"
+            className="min-w-0 truncate type-label text-foreground"
+          >
+            Click a section to add it to the question, or take it off ·{" "}
+            <span className="type-label-strong text-strong-foreground">
+              {formatCount(count)} on it
+            </span>
+          </p>
+          <Button size="sm" onClick={() => done(false)}>
+            Done
+          </Button>
+        </div>
       </div>
     </div>
   )

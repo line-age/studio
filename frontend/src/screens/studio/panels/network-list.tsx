@@ -36,7 +36,7 @@ import { isPlaced, type PipelineSummary } from "@/data/derive"
 import { usePipelineStyles } from "../map/pipeline-style"
 import { usePipelineChatColours } from "../use-chat-colouring"
 import { openFromKeyboard, useAskAgent } from "../add-to-agent"
-import { useRegions } from "../left-panel-context"
+import { useRegionActions } from "../left-panel-context"
 import { useStudioData } from "../studio-data"
 import { ALL_SECTIONS, useStudio, type Chosen } from "../studio-store"
 import { useWords } from "../words-context"
@@ -98,7 +98,7 @@ export function NetworkList() {
   const [active, setActive] = useState<string | null>(null)
   const groupId = useId()
   const searchRef = useRef<HTMLInputElement>(null)
-  const { show } = useRegions()
+  const { show } = useRegionActions()
 
   // "/" opens the search and puts the cursor in it, unless one is typing.
   useEffect(() => {
@@ -267,7 +267,7 @@ function PipelineListRow({
   const requestFit = useStudio((s) => s.requestFit)
   const pointAtMany = useStudio((s) => s.pointAtMany)
   const askAgent = useAskAgent()
-  const { show } = useRegions()
+  const { show } = useRegionActions()
   const styles = usePipelineStyles()
   // The chat's colour wins over the pipeline's own while it is on (KTD9).
   const chatColours = usePipelineChatColours()

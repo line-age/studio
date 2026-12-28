@@ -4,7 +4,7 @@ import { viewChange, type ViewChange } from "@/data/agent/answer"
 import type { WidgetSpec } from "@/data/agent/widget-spec"
 import { networkKey } from "@/data/network-words"
 
-import { RegionsContext } from "../left-panel-context"
+import { useOptionalRegionActions } from "../left-panel-context"
 import { useStudioData } from "../studio-data"
 import { useStudio } from "../studio-store"
 import { Widget } from "../widgets/widget"
@@ -77,7 +77,7 @@ export function AgentWidget({
   const setTableOpen = useStudio((s) => s.setTableOpen)
   const setClicked = useStudio((s) => s.setClicked)
   const setRightTab = useStudio((s) => s.setRightTab)
-  const regions = use(RegionsContext)
+  const regions = useOptionalRegionActions()
   const cards = use(AgentCards)
   const { network } = useStudioData()
   // What this widget lit goes out with it.

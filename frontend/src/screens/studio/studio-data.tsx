@@ -46,7 +46,7 @@ import type { Network, Section } from "@/data/schema"
 import { actionKey } from "@/data/store/write"
 import { statesBySection, type StatesLookup } from "@/data/us-states"
 
-import { requiredFor, type StatusRule } from "@/data/status"
+import { requiredFor } from "@/data/status"
 import { filterCriteria, filterState } from "./filters"
 import { useStudio, type Chosen } from "./studio-store"
 import { useWords, WordsContext } from "./words-context"
@@ -134,7 +134,24 @@ interface StudioData {
   updateNetwork: (updater: (network: Network) => Network) => void
 }
 
+type NetworkData = Pick<
+  StudioData,
+  | "network"
+  | "reload"
+  | "readAgain"
+  | "source"
+  | "change"
+  | "undoable"
+  | "owners"
+  | "editionYears"
+  | "statesOf"
+  | "everySection"
+  | "sectionById"
+  | "updateNetwork"
+>
+
 const StudioDataContext = createContext<StudioData | null>(null)
+const NetworkDataContext = createContext<NetworkData | null>(null)
 
 /**
  * The sections the left list's choice shows; null for all of them. A
@@ -143,7 +160,7 @@ const StudioDataContext = createContext<StudioData | null>(null)
  */
 function chosenIds(
   network: Network,
-  rule: StatusRule,
+  rows: readonly PipelineSummary[],
   chosen: Chosen
 ): ReadonlySet<string> | null {
   if (chosen.kind === "all") return null
@@ -152,7 +169,7 @@ function chosenIds(
       network.sections.filter((s) => !isPlaced(s)).map((s) => s.id)
     )
   }
-  const row = summarise(network, rule, "all").find((r) => r.id === chosen.id)
+  const row = rows.find((r) => r.id === chosen.id)
   return row ? new Set(row.sections.map((s) => s.id)) : null
 }
 
@@ -254,9 +271,62 @@ export function StudioDataProvider({
   )
   const statesOf = useMemo(() => statesBySection(loaded.sections), [loaded])
 
+  const owners = useMemo(() => ownersBySection(loaded), [loaded])
+  const sectionById = useMemo(
+    () => new Map(loaded.sections.map((s) => [s.id, s])),
+    [loaded]
+  )
+  const everySection = useMemo(() => editionRows(loaded, rule), [loaded, rule])
+  const everyRow = useMemo(() => summarise(loaded, rule, "all"), [loaded, rule])
+  const summaries = useMemo(
+    () => (scope === "all" ? everyRow : summarise(loaded, rule, scope)),
+    [loaded, rule, scope, everyRow]
+  )
+  const summaryById = useMemo(
+    () => new Map(summaries.map((s) => [s.id, s])),
+    [summaries]
+  )
+  const pipelines = useMemo(
+    () =>
+      (scope === "unplaced"
+        ? summarise(loaded, rule, "pipelines")
+        : summaries
+      ).filter((row) => row.kind === "pipeline"),
+    [loaded, rule, scope, summaries]
+  )
+
+  const data = useMemo<NetworkData>(
+    () => ({
+      network: loaded,
+      reload,
+      readAgain,
+      source,
+      change,
+      undoable,
+      owners,
+      editionYears,
+      statesOf,
+      everySection,
+      sectionById,
+      updateNetwork,
+    }),
+    [
+      loaded,
+      reload,
+      readAgain,
+      source,
+      change,
+      undoable,
+      owners,
+      editionYears,
+      statesOf,
+      everySection,
+      sectionById,
+      updateNetwork,
+    ]
+  )
+
   const value = useMemo<StudioData>(() => {
-    const everySection = editionRows(loaded, rule)
-    const summaries = summarise(loaded, rule, scope)
     // What the switch shows. On Pipelines that is every section a row of the
     // list holds: a proposed pipeline is listed there, so its sections are
     // drawn and counted too (thin: they are not placed yet), and a row one
@@ -271,7 +341,7 @@ export function StudioDataProvider({
                   .filter((section) => inScope(section, scope))
                   .map((s) => s.id)
           )
-    const byChoice = chosenIds(loaded, rule, chosen)
+    const byChoice = chosenIds(loaded, everyRow, chosen)
     const shown =
       bySwitch === null || byChoice === null
         ? (bySwitch ?? byChoice)
@@ -284,49 +354,43 @@ export function StudioDataProvider({
             rule,
             loaded.sections.filter((section) => shown.has(section.id))
           )
-    const pipelines = (
-      scope === "unplaced" ? summarise(loaded, rule, "pipelines") : summaries
-    ).filter((row) => row.kind === "pipeline")
     return {
-      network: loaded,
-      reload,
-      readAgain,
-      source,
-      change,
-      undoable,
+      ...data,
       scope,
       summaries,
-      everySection,
       pipelines,
       scoped,
       shows: (sectionId: string) => shown === null || shown.has(sectionId),
-      owners: ownersBySection(loaded),
-      editionYears,
-      statesOf,
-      summaryById: new Map(summaries.map((s) => [s.id, s])),
-      sectionById: new Map(loaded.sections.map((s) => [s.id, s])),
-      updateNetwork,
+      summaryById,
     }
   }, [
+    data,
     loaded,
     rule,
     scope,
     chosen,
-    editionYears,
-    statesOf,
-    reload,
-    readAgain,
-    source,
-    change,
-    undoable,
-    updateNetwork,
+    everySection,
+    everyRow,
+    summaries,
+    summaryById,
+    pipelines,
   ])
 
   return (
     <StudioDataContext value={value}>
-      <WordsContext value={words}>{children}</WordsContext>
+      <NetworkDataContext value={data}>
+        <WordsContext value={words}>{children}</WordsContext>
+      </NetworkDataContext>
     </StudioDataContext>
   )
+}
+
+export function useNetworkData(): NetworkData {
+  const value = use(NetworkDataContext)
+  if (!value) {
+    throw new Error("useNetworkData must be used inside StudioDataProvider")
+  }
+  return value
 }
 
 export function useStudioData(): StudioData {
@@ -341,7 +405,7 @@ export function useStudioData(): StudioData {
 export function useUpdateNetwork(): (
   updater: (network: Network) => Network
 ) => void {
-  return useStudioData().updateNetwork
+  return useNetworkData().updateNetwork
 }
 
 /** What is selected, sorted into pipelines. Empty when nothing is. */
@@ -428,7 +492,7 @@ export function useCriteria(): SectionCriteria {
   const query = useStudio((s) => s.query)
   const words = useWords()
   const rule = useMemo(() => requiredFor(words), [words])
-  const { owners, editionYears, statesOf } = useStudioData()
+  const { owners, editionYears, statesOf } = useNetworkData()
   return useMemo(
     () => ({
       ...NO_CRITERIA,

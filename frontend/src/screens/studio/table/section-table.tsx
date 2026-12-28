@@ -204,13 +204,15 @@ export function SectionTable({ onClose }: { onClose: () => void }) {
     }
   }, [])
   const [bodyRows, setBodyRows] = useState(0)
+  const shownColumns = useMemo(
+    () => all.filter((c) => columnVisibility[c.id] !== false),
+    [all, columnVisibility]
+  )
   const visible = spreadWidths(
-    all
-      .filter((c) => columnVisibility[c.id] !== false)
-      .map((c) => ({
-        ...c,
-        width: table.getColumn(c.id)?.getSize() ?? c.width,
-      })),
+    shownColumns.map((c) => ({
+      ...c,
+      width: table.getColumn(c.id)?.getSize() ?? c.width,
+    })),
     room - leadWidth()
   )
   const rows = table.getRowModel().rows
@@ -382,7 +384,7 @@ export function SectionTable({ onClose }: { onClose: () => void }) {
             sections={listed}
             groups={groups}
             none={all.find((c) => c.id === groupKey?.key)?.none?.(w)}
-            columns={visible}
+            columns={shownColumns}
             scroller={scroller}
             onRowCount={setBodyRows}
           />

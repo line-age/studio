@@ -2,7 +2,7 @@ import { useMemo, type KeyboardEvent } from "react"
 
 import { sectionIdsOf, type AgentRef } from "@/data/question"
 
-import { useRegions } from "./left-panel-context"
+import { useRegionActions } from "./left-panel-context"
 import { useSelectionGroups, useStudioData } from "./studio-data"
 import {
   attachedToQuestion,
@@ -70,7 +70,7 @@ export function useAskAgent(): (
   more?: { refs?: readonly AgentRef[]; words?: string }
 ) => void {
   const ask = useStudio((s) => s.askAgent)
-  const { show } = useRegions()
+  const { show } = useRegionActions()
   return (items, more) => {
     ask(items, more)
     show("agent")
@@ -79,7 +79,7 @@ export function useAskAgent(): (
 
 export function useAskAboutSelection(): (items: AgentAttachment[]) => void {
   const ask = useStudio((s) => s.askAboutSelection)
-  const { show } = useRegions()
+  const { show } = useRegionActions()
   return (items) => {
     ask(items)
     show("agent")

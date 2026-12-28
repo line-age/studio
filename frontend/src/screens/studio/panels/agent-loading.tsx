@@ -1,10 +1,8 @@
-import { use } from "react"
-
 import { AgentHeader } from "@/components/agent-header"
 import { Composer } from "@/components/composer"
 import { SkeletonThread } from "@/components/skeleton-thread"
 
-import { RegionsContext } from "../left-panel-context"
+import { useOptionalRegionActions } from "../left-panel-context"
 import { AGENT_PLACEHOLDER } from "./agent-placeholder"
 
 /**
@@ -13,7 +11,7 @@ import { AGENT_PLACEHOLDER } from "./agent-placeholder"
  * out as the Agent panel is, so nothing moves when it opens.
  */
 export function AgentLoading() {
-  const regions = use(RegionsContext)
+  const regions = useOptionalRegionActions()
   return (
     <>
       <AgentHeader

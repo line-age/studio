@@ -1,3 +1,4 @@
+import { useMemo } from "react"
 import { useShallow } from "zustand/react/shallow"
 
 import { FoundSet } from "@/components/found-set"
@@ -45,20 +46,24 @@ export function useChatFilters(change: ViewChange) {
   const w = useWords()
   const lengthUnit = useLengthUnit()
   const factLabel = factLabelIn(w)
-  const sections = [...sectionById.values()]
-  const matched = matchCompanies(
-    planFiltersIn(change.settings, network.editions, w),
-    heldCompanies(sections, criteria.owners)
+  const sections = useMemo(() => [...sectionById.values()], [sectionById])
+  const { settings } = change
+  const matched = useMemo(
+    () =>
+      matchCompanies(
+        planFiltersIn(settings, network.editions, w),
+        heldCompanies(sections, criteria.owners)
+      ),
+    [settings, network.editions, w, sections, criteria.owners]
   )
   const plan = matched.plan
+  const alone = useMemo(
+    () => leavesAlone(plan.set, state, sections, criteria),
+    [plan.set, state, sections, criteria]
+  )
   const refused =
     matched.refused ??
-    filtersRefused(
-      change,
-      plan,
-      leavesAlone(plan.set, state, sections, criteria),
-      (id) => sectionById.has(id)
-    )
+    filtersRefused(change, plan, alone, (id) => sectionById.has(id))
   const editions = new Map(network.editions.map((e) => [e.id, e.label]))
   const pipelines = new Map(
     network.pipelines.map((p) => [p.id, p.name ?? p.code])
