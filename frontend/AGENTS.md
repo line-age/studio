@@ -126,24 +126,24 @@ frontend-image, agent-check, agent-image, dependency-review.
 
 ## Commands
 
-| Command                             | Does                                                              |
-| ----------------------------------- | ----------------------------------------------------------------- |
-| `pnpm dev`                          | Dev server                                                        |
-| `pnpm build`                        | Type-check and production build                                   |
-| `pnpm check`                        | Everything below, in order. Run before calling work done          |
-| `pnpm tokens:check`                 | `tokens.css` matches `tokens/tokens.json`                         |
-| `pnpm typecheck`                    | `tsc -b`                                                          |
-| `pnpm lint`                         | ESLint                                                            |
-| `pnpm format:check` / `pnpm format` | Prettier                                                          |
-| `pnpm test`                         | Vitest, once: the unit tests and every story                      |
-| `pnpm coverage`                     | The same, with line and branch coverage per file                  |
-| `pnpm test:e2e`                     | The user flows in Chromium, on the built app and the sample       |
-| `pnpm storybook`                    | Every part and its states; MCP for agents (port 6006)             |
-| `pnpm build-storybook`              | Storybook as a static site in `storybook-static/`                 |
-| `pnpm fixtures:sample`              | Rebuild the invented sample: `public/fixtures/`, its map scan too |
-| `pnpm fixtures:large [n]`           | Write n invented sections (10,000) to `public/fixtures/large/`    |
-| `pnpm measure:table <url>`          | Time the table on a built Studio (`GPU=1` draws with the card)    |
-| `pnpm tokens:build`                 | Regenerate `src/styles/tokens.css` from `tokens/tokens.json`      |
+| Command                             | Does                                                           |
+| ----------------------------------- | -------------------------------------------------------------- |
+| `pnpm dev`                          | Dev server                                                     |
+| `pnpm build`                        | Type-check and production build                                |
+| `pnpm check`                        | Everything below, in order. Run before calling work done       |
+| `pnpm tokens:check`                 | `tokens.css` matches `tokens/tokens.json`                      |
+| `pnpm typecheck`                    | `tsc -b`                                                       |
+| `pnpm lint`                         | ESLint                                                         |
+| `pnpm format:check` / `pnpm format` | Prettier                                                       |
+| `pnpm test`                         | Vitest, once: the unit tests and every story                   |
+| `pnpm coverage`                     | The same, with line and branch coverage per file               |
+| `pnpm test:e2e`                     | The user flows in Chromium, on the built app and the sample    |
+| `pnpm storybook`                    | Every part and its states; MCP for agents (port 6006)          |
+| `pnpm build-storybook`              | Storybook as a static site in `storybook-static/`              |
+| `pnpm fixtures:sample`              | Rebuild the invented sample `public/fixtures/sample.json`      |
+| `pnpm fixtures:large [n]`           | Write n invented sections (10,000) to `public/fixtures/large/` |
+| `pnpm measure:table <url>`          | Time the table on a built Studio (`GPU=1` draws with the card) |
+| `pnpm tokens:build`                 | Regenerate `src/styles/tokens.css` from `tokens/tokens.json`   |
 
 ### When a running Studio shows the latest changes
 
@@ -259,7 +259,7 @@ This is a Vite SPA. The Vercel skills are written for Next.js as well. Do not fo
   token on the way. Locally (`VITE_AUTH=local`) the dev server and nginx send `STORE_TOKEN`, which
   `frontend/scripts/local-token.sh` makes for "Local developer", who reads and decides. Only that
   build's image gets the nginx config that adds it (`nginx.local.conf.template`); any other
-  image serves the files alone and leaves `/store`, `/agent` and `/scans` to the gate. No token,
+  image serves the files alone and leaves `/store` and `/agent` to the gate. No token,
   and no name starting with `VITE_` that holds one, ever goes in the code or the bundle.
 - There is no Settings: nothing a person sets may change what others see
   (`top-bar.tsx`). A section is drawn solid, or dotted while a fact it needs is Unknown.

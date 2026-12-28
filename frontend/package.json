@@ -21,7 +21,7 @@
     "check": "pnpm check:static && pnpm test",
     "fixtures:large": "node scripts/make-large-fixture.mjs",
     "measure:table": "node scripts/measure-table.mjs",
-    "fixtures:sample": "node scripts/make-sample-fixture.mjs && node scripts/make-sample-electric.mjs && node scripts/make-sample-scan.mjs && prettier --write public/fixtures/sample.json public/fixtures/sample-electric.json public/fixtures/scans/index.json",
+    "fixtures:sample": "node scripts/make-sample-fixture.mjs && node scripts/make-sample-electric.mjs && prettier --write public/fixtures/sample.json public/fixtures/sample-electric.json",
     "test": "vitest run --project unit --project storybook",
     "coverage": "vitest run --project unit --project storybook --coverage",
     "test:e2e": "playwright test",
