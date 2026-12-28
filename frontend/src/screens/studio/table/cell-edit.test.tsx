@@ -163,6 +163,45 @@ describe("editing a cell", { timeout: 30_000 }, () => {
     ).toBeVisible()
   })
 
+  it("asks for the year when a status is there already, then saves it", async () => {
+    const { user, table } = await openTable()
+    await user.click(
+      rowOf(table, "Alder to Birch").getByRole("button", {
+        name: "In operation, edit Status",
+      })
+    )
+    const box = within(
+      await screen.findByRole("dialog", { name: "Status of Alder to Birch" })
+    )
+    await user.click(box.getByRole("combobox", { name: "Status" }))
+    await user.click(
+      await screen.findByRole("option", { name: "Decommissioned" })
+    )
+    expect(box.getByText(/^Give the year it holds from/)).toBeVisible()
+    expect(box.getByRole("button", { name: "Save" })).toBeDisabled()
+    await user.type(box.getByRole("textbox", { name: "Since" }), "1999{Enter}")
+    expect(
+      await rowOf(table, "Alder to Birch").findByRole("button", {
+        name: "Decommissioned, edit Status",
+      })
+    ).toBeVisible()
+  })
+
+  it("renames a section from the pencil in its name cell", async () => {
+    const { user, table } = await openTable()
+    await user.click(
+      table.getByRole("button", { name: "Rename Alder to Birch" })
+    )
+    const field = table.getByRole("combobox", {
+      name: "Name of Alder to Birch",
+    })
+    await user.clear(field)
+    await user.type(field, "Alder bend{Enter}")
+    expect(
+      await table.findByRole("button", { name: "Go to Alder bend on the map" })
+    ).toBeVisible()
+  })
+
   it("says why a worked-out fact does not edit", async () => {
     const { user, table } = await openTable()
     await user.click(

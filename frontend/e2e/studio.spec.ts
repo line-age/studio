@@ -75,17 +75,17 @@ test("a filter narrows the table, shows on the map bar and stays in the link", a
   await page.getByRole("button", { name: "Add filter" }).click()
   await page
     .getByRole("list", { name: "Facts" })
-    .getByRole("button", { name: /Length/ })
+    .getByRole("button", { name: /First seen/ })
     .click()
-  await page.getByRole("spinbutton", { name: "Length from" }).fill("100")
-  await page.getByRole("spinbutton", { name: "Length to" }).fill("100000")
+  await page.getByRole("spinbutton", { name: "First seen from" }).fill("1800")
+  await page.getByRole("spinbutton", { name: "First seen to" }).fill("1935")
   await page.keyboard.press("Escape")
 
   await expect.poll(() => sectionRows(page).count()).toBeLessThan(all)
   await expect(
     mapBar(page).getByRole("button", { name: "Filter · 1" })
   ).toBeVisible()
-  await expect(page).toHaveURL(/[?&]r=length/)
+  await expect(page).toHaveURL(/[?&]r=first_seen/)
 })
 
 test("a section's name in the table opens Details, and a cell's edit shows there", async ({

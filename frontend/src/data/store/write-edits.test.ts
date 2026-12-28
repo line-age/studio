@@ -119,17 +119,49 @@ describe("saveEditsToStore", () => {
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
-  it("never writes Status or Geometry as typed text: store needs its own word or a line", async () => {
+  it("never writes Geometry as typed text, nor a Status that is not store's word", async () => {
     const fetchMock = vi.fn()
     vi.stubGlobal("fetch", fetchMock)
     await saveEditsToStore(
+      [{ sectionId: "s-1", attribute: "Geometry", value: "Traced line" }],
+      ""
+    )
+    await expect(
+      saveEditsToStore(
+        [{ sectionId: "s-1", attribute: "Status", value: "Shown by 1932" }],
+        ""
+      )
+    ).rejects.toThrow("Nothing was changed.")
+    expect(typedError("Status", "Shown by 1932")).toMatch(/^Pick one of: /)
+    expect(typedError("Status", "decommissioned")).toBeUndefined()
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it("writes a picked Status with the period it holds from, and with none when no year is given", async () => {
+    const fetchMock = vi.fn<typeof fetch>(() =>
+      Promise.resolve(json({ claims: [] }))
+    )
+    vi.stubGlobal("fetch", fetchMock)
+    await saveEditsToStore(
       [
-        { sectionId: "s-1", attribute: "Status", value: "Shown by 1932" },
-        { sectionId: "s-1", attribute: "Geometry", value: "Traced line" },
+        {
+          sectionId: "s-1",
+          attribute: "Status",
+          value: "decommissioned",
+          valid: "1999/..",
+        },
+        { sectionId: "s-2", attribute: "Status", value: "proposed" },
       ],
       ""
     )
-    expect(fetchMock).not.toHaveBeenCalled()
+    const { claims } = JSON.parse(String(fetchMock.mock.calls[0][1]?.body))
+    expect(claims[0]).toMatchObject({
+      attribute: "status",
+      value_text: "decommissioned",
+      valid_edtf: "1999/..",
+    })
+    expect(claims[1]).toMatchObject({ value_text: "proposed" })
+    expect(claims[1]).not.toHaveProperty("valid_edtf")
   })
 
   it("refuses a diameter that is not a number instead of saving nothing quietly", async () => {

@@ -230,7 +230,9 @@ describe("History", () => {
       "true"
     )
     expect(
-      panel("Details").getByText("Harlow to Brecken, earlier route")
+      panel("Details").getByRole("heading", {
+        name: "Harlow to Brecken, earlier route",
+      })
     ).toBeVisible()
   })
 

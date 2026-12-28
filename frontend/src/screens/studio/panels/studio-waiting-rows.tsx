@@ -24,6 +24,7 @@ import type { Network, Section } from "@/data/schema"
 import { actionKey, messageWords, WriteError } from "@/data/store/write"
 import { pipelineTypedError, typedError } from "@/data/store/write-edits"
 
+import { factEditKind } from "../details/fact-edit-kind"
 import { useStudioData } from "../studio-data"
 import { useStudio, type Editing } from "../studio-store"
 import { useWords } from "../words-context"
@@ -351,7 +352,9 @@ function EditingRow({
   }
 
   // Edit selected: one field per fact the sections can take.
-  const attributes = editableAttributes(sections)
+  const attributes = editableAttributes(sections).filter(
+    (attribute) => factEditKind(attribute).type !== "word"
+  )
   const valuesOf = (attribute: string) =>
     new Set(
       sections.map(

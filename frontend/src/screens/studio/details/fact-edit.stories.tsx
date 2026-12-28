@@ -18,7 +18,7 @@ const meta = {
     label: "Diameter",
     initial: "12 in",
     kind: { type: "quantity", units: ["in", "mm"], unit: "in" },
-    errorOf: (text: string) =>
+    errorOf: (text: string): string | undefined =>
       /^0+(\.0+)?\s/.test(text.trim()) ? "Must be more than 0." : undefined,
     onSave: fn(async () => {}),
     onCancel: fn(),
@@ -124,6 +124,37 @@ export const Name: Story = {
     )
     await userEvent.keyboard("{Enter}")
     await expect(args.onSave).toHaveBeenCalledWith("Harlow Gas Company")
+  },
+}
+
+/** A fact with fixed words: one is picked, with the year it holds from. */
+export const Word: Story = {
+  args: {
+    label: "Status",
+    initial: "Operational",
+    kind: {
+      type: "word",
+      words: [
+        { value: "operational", label: "Operational", note: "12 now" },
+        { value: "decommissioned", label: "Decommissioned" },
+      ],
+    },
+    errorOf: (_: string, since?: string): string | undefined =>
+      since ? undefined : "Give the year it holds from.",
+  },
+  play: async ({ canvas, userEvent, args }) => {
+    await userEvent.click(canvas.getByRole("combobox", { name: "Status" }))
+    await userEvent.click(
+      await screen.findByRole("option", { name: "Decommissioned" })
+    )
+    await waitFor(() =>
+      expect(canvas.getByText("Give the year it holds from.")).toBeVisible()
+    )
+    await userEvent.type(
+      canvas.getByRole("textbox", { name: "Since" }),
+      "1999{Enter}"
+    )
+    await expect(args.onSave).toHaveBeenCalledWith("decommissioned", "1999")
   },
 }
 
