@@ -3,6 +3,7 @@ import { emptyWords } from "@/components/empty-words"
 import { isTyped, ruleFor } from "@/data/edit-rules"
 import type { Network } from "@/data/schema"
 import { attributeStoreKey } from "@/data/store/to-network"
+import { writableOnStore } from "@/data/store/write-edits"
 
 /**
  * What field a fact edits in: a number with its unit beside it, a year, a
@@ -24,6 +25,10 @@ export function notTypedWords(attribute: string): string | null {
   const rule = key ? ruleFor(key) : undefined
   return rule && !isTyped(rule) ? emptyWords.notOffered : null
 }
+
+/** Whether a person can type this fact of a section, in Details as in the table. */
+export const typedByHand = (attribute: string) =>
+  notTypedWords(attribute) === null && writableOnStore(attribute)
 
 /** Names: a person or company, typed again and again. */
 const NAME_KEYS = new Set(["name", "owner", "operator"])

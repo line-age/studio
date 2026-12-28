@@ -79,7 +79,7 @@ describe("what Details reads", () => {
     expect(panel.getByRole("button", { name: "Calder Valley" })).toBeVisible()
     expect(
       panel.getByRole("button", {
-        name: "Owner: Calder Valley Gas Co. from pipeline",
+        name: "Owner: Calder Valley Gas Co.",
       })
     ).toBeVisible()
     expect(panel.queryByRole("region", { name: "Worked out" })).toBeNull()
@@ -360,16 +360,45 @@ describe("editing in Details", () => {
     ).toBeVisible()
   })
 
-  it("sends a section's Owner to its pipeline: it is set there", async () => {
+  it("edits a section's Owner in its row, and says when it is the pipeline's", async () => {
     const user = userEvent.setup()
     await renderScreen()
     act(() => useStudio.getState().selectSection("s-0140"))
     const panel = within(details())
+    await user.click(panel.getByRole("button", { name: /^Owner, / }))
+    expect(panel.getByText(/^This is the pipeline's owner\./)).toBeVisible()
     await user.click(panel.getByRole("button", { name: /^Owner:/ }))
-    expect(panel.queryByRole("combobox", { name: "Owner" })).toBeNull()
-    expect(panel.getByText(/^Owner is set on the pipeline\./)).toBeVisible()
+    expect(panel.getByRole("combobox", { name: "Owner" })).toBeVisible()
+    await user.keyboard("{Escape}{Escape}")
     await user.click(panel.getByRole("button", { name: "Open Calder Valley" }))
     expect(heading()).toHaveTextContent("Calder Valley")
+  })
+
+  it("names a section, and the name shows in its heading", async () => {
+    const user = userEvent.setup()
+    await renderScreen()
+    act(() => useStudio.getState().selectSection("s-0140"))
+    const panel = within(details())
+    await user.click(panel.getByRole("button", { name: /^Name:/ }))
+    const field = panel.getByRole("combobox", { name: "Name" })
+    await user.clear(field)
+    await user.type(field, "Alder bend{Enter}")
+    expect(await screen.findByText(/^Set Name on /)).toBeVisible()
+    expect(heading()).toHaveTextContent("Alder bend")
+  })
+
+  it("sets Owner on several sections at once", async () => {
+    const user = userEvent.setup()
+    await renderScreen()
+    act(() => useStudio.getState().select(["s-0140", "s-0900"]))
+    await user.click(screen.getByRole("button", { name: "Details" }))
+    const panel = within(details())
+    await user.click(panel.getByRole("button", { name: /^Owner:/ }))
+    const field = panel.getByRole("combobox", { name: "Owner" })
+    await user.clear(field)
+    await user.type(field, "Quill Gas Co.")
+    await user.click(panel.getByRole("button", { name: "Save on 2 sections" }))
+    expect(await screen.findByText(/^Set Owner on 2 sections\./)).toBeVisible()
   })
 
   it("opens a fact's claims from its source word, and edits from its value", async () => {
@@ -462,7 +491,7 @@ describe("editing in Details", () => {
     act(() => useStudio.getState().selectSection("s-0140"))
     expect(
       within(details()).getByRole("button", {
-        name: "Owner: Calder Fuel Co. from pipeline",
+        name: "Owner: Calder Fuel Co.",
       })
     ).toBeVisible()
   })

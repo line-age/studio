@@ -159,6 +159,7 @@ export function applySectionEdits(
     }
     return claims
   }
+  const named = edits.find((edit) => edit.attribute === "Name")
   return {
     ...network,
     sections: network.sections.map((section) =>
@@ -166,7 +167,10 @@ export function applySectionEdits(
       // edit is written to store and the network read again instead.
       targets.has(section.id) && section.claims
         ? withDerivedRows(
-            withClaims(section, nextClaims(section.claims)),
+            {
+              ...withClaims(section, nextClaims(section.claims)),
+              ...(named && { name: named.value }),
+            },
             network.pipelines,
             wordsOf(network)
           )

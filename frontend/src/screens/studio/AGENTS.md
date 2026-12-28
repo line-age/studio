@@ -99,9 +99,9 @@ same pull request; do not add a second line that overrules it.
   can say a figure. Rows are 24 high, 28 apart; the left list's rows are 28 high.
 - A section's or a pipeline's value is a box. A darker one edits in its row on a press,
   with Save and Cancel under it, and its source word opens the claims. A lighter one is
-  read from somewhere else: a press opens its claims, and only a section's Name, Owner
-  and Operator say why they do not edit ("Owner is set on the pipeline", with a link to
-  it). Traced by has no claims and opens nothing. Length and State are not in a section's Details (the owner, 2026-12-27, until it is settled where worked-out values come from); the table has them. A section's fact
+  read from somewhere else: a press opens its claims. A section's Name, Owner and Operator
+  edit like any typed fact, on one section or several (the owner, 2026-12-28); one read
+  from the pipeline says so with its claims, with a link to it. Traced by has no claims and opens nothing. Length and State are not in a section's Details (the owner, 2026-12-27, until it is settled where worked-out values come from); the table has them. A section's fact
   edits when store takes it (`writableOnStore`): in Details on the sample too, in the
   table on store's data only. A pipeline's fact edits when its value is typed words or a
   quantity (`notTypedWords`).
@@ -189,9 +189,9 @@ same pull request; do not add a second line that overrules it.
   read again. A proposed end is a link, decided in Details, and does not bring Last seen
   in. A cell shows the latest accepted value. Created is the day the section
   was added. There is no column for a section's code, or for what Studio works out
-  itself: Length, State, Build date, Traced by. A filter row and the Group menu still
-  ask about those four (`askedOnly`), since the Agent sets filters by them; Build date
-  is typed in Details only.
+  itself: Length, State, Build date, Traced by. No menu offers those four
+  (`askedOnly`); a filter or a group by one still works when the Agent or a link sets it.
+  Build date is typed in Details only.
 - A column that is not an attribute says so in a small word after its name: "record"
   (Created), "link" (the pipeline), "maps" (First seen, Last seen); pointing at the head
   names the table it is read from (the owner, 2026-12-27; `origin`
@@ -222,16 +222,19 @@ same pull request; do not add a second line that overrules it.
 ## Filters
 
 - They live in the table's filter (`table/filter-builder.tsx`): the left list's choice
-  first, then one row per fact asked about. Every fact is offered, whatever the sections
-  in view hold (the owner, 2026-12-14). There is no "Any of these" for a person; a group
+  first, then one row per fact asked about. The filter and the Group menu offer what the
+  table shows, from one list (the owner, 2026-12-28; `useHeldColumns` in
+  `table/use-shown-sections.ts`): the columns some section of the network has a value or
+  a proposal for. Section is searched by words, Created by day. There is no "Any of these" for a person; a group
   the Agent sends (`any_group`) still shows. A number with units filters in the
   attribute's base unit.
 - The map bar shows "Filter · n" while filters are on, and it opens the table with its
   filter open (`filtersOpen` in the store); n also counts the left list's choice,
   `scope` and the search (`useFilterCount`), and the choice is not repeated there as a
   chip.
-- The facts a row can ask about come from the table's columns (`table/filter-facts.ts`): a
-  new one is a column with a `filter`.
+- The facts a row can ask about come from the table's columns (`table/filter-facts.ts`),
+  and every column has a `filter`; a new attribute in the rules file comes into all three
+  by itself (`new-attribute.test.tsx`).
 - The filters set whole, by the Agent or a link, are one entry each in `filters.ts`
   (when it is on, what turns it off, its chip, what it asks of a section). Adding a
   filter there: its fields and setter in the store, its words in `url-state.ts`, its key

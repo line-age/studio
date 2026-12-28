@@ -3,19 +3,13 @@ import { useState } from "react"
 import { Icon } from "@/components/icons/icon"
 import { IconButton } from "@/components/icon-button"
 import { Button } from "@/components/ui/button"
-import {
-  editableAttributes,
-  geometryBounds,
-  pipelineLabel,
-  sectionLabel,
-} from "@/data/derive"
+import { geometryBounds, pipelineLabel, sectionLabel } from "@/data/derive"
 import { useSectionDetail } from "@/data/detail-store"
 import { citedCount, valueWords } from "@/data/evidence"
 import { sectionAttributes } from "@/data/fact-catalogue"
 import { entriesOf } from "@/data/facts"
 import type { ClaimValue, Section } from "@/data/schema"
-import { NOT_EDITABLE_ON_SECTION } from "@/data/status"
-import { typedError, writableOnStore } from "@/data/store/write-edits"
+import { typedError } from "@/data/store/write-edits"
 
 import { toastSaved } from "../use-save-change"
 import {
@@ -33,7 +27,7 @@ import { ClaimsBlock } from "./claims-block"
 import { FactEdit } from "./fact-edit"
 import {
   factEditKind,
-  notTypedWords,
+  typedByHand,
   usedValues,
   valueParts,
 } from "./fact-edit-kind"
@@ -43,17 +37,9 @@ import { usePlace } from "./pipeline-pick"
 import { GroupHead } from "./group-head"
 import { RowGlide } from "./row-glide"
 import { ReadingHead } from "./reading-head"
+import { heldValue } from "./shared-values"
 import { ProposalDecide } from "./proposal-decide"
 import { SectionLinks } from "./section-links"
-
-/** Whether a person can set this fact of the section here. */
-function editable(section: Section, attribute: string): boolean {
-  return (
-    notTypedWords(attribute) === null &&
-    editableAttributes([section]).includes(attribute) &&
-    writableOnStore(attribute)
-  )
-}
 
 /**
  * A section's Details (R13): its name and
@@ -61,7 +47,7 @@ function editable(section: Section, attribute: string): boolean {
  * by. Length and State are in the table only. A press on a fact a person can set
  * edits it in its row (saved as "Entered by hand"); its source word opens
  * its claims and their citations, one fact at a time. A press on any other
- * fact opens its claims; Name, Owner and Operator link to the pipeline.
+ * fact opens its claims, and a value read from the pipeline links to it.
  */
 export function SectionDetails({ section }: { section: Section }) {
   const w = useWords()
@@ -90,10 +76,7 @@ export function SectionDetails({ section }: { section: Section }) {
         const p = network.pipelines.find((x) => x.id === m.pipelineId)
         return p ? [p] : []
       })
-  const facts = [
-    ...(section.values.some((v) => v.attribute === "Name") ? ["Name"] : []),
-    ...sectionAttributes(w.key),
-  ]
+  const facts = ["Name", ...sectionAttributes(w.key)]
   const name = sectionLabel(section)
   const toggle = (attribute: string) => {
     setEditing(null)
@@ -121,8 +104,8 @@ export function SectionDetails({ section }: { section: Section }) {
     const claim = detail?.claims.find((c) => c.attribute === attribute)
     const entries = claim ? entriesOf(claim) : []
     const open = openAttribute === attribute
-    const shown =
-      value?.value == null ? null : valueWords(attribute, value.value)
+    const held = heldValue(section, attribute)
+    const shown = held === null ? null : valueWords(attribute, held)
     const kind = factEditKind(attribute, usedValues(network, attribute))
     if (editing?.attribute === attribute) {
       return (
@@ -160,7 +143,7 @@ export function SectionDetails({ section }: { section: Section }) {
       attribute === "Geometry"
         ? undefined
         : () => findSource({ kind: "section", section }, attribute)
-    const canEdit = editable(section, attribute)
+    const canEdit = typedByHand(attribute)
     const parts = canEdit ? valueParts(kind, shown) : { value: shown }
     return (
       <RowGlide key={attribute} view="read">
@@ -212,9 +195,9 @@ export function SectionDetails({ section }: { section: Section }) {
                   Try again
                 </Button>
               )}
-              {NOT_EDITABLE_ON_SECTION.includes(attribute) && (
+              {value?.fromPipeline && (
                 <p className="type-micro text-muted-foreground">
-                  {`${attribute} is set on the ${w.line}.`}
+                  {`This is the ${w.line}'s ${attribute.toLocaleLowerCase()}.`}
                   {pipeline && (
                     <>
                       {" "}

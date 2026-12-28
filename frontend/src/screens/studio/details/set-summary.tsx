@@ -5,7 +5,6 @@ import { IconButton } from "@/components/icon-button"
 import { AttributeRow } from "@/components/attribute-row"
 import { Unfold } from "@/components/unfold"
 import {
-  editableAttributes,
   firstSeenEditionId,
   pipelineLabel,
   formatCount,
@@ -21,7 +20,7 @@ import { sectionAttributes } from "@/data/fact-catalogue"
 import { formatLength } from "@/data/length-unit"
 import { attributeStoreKey } from "@/data/store/to-network"
 import { actionKey } from "@/data/store/write"
-import { typedError, writableOnStore } from "@/data/store/write-edits"
+import { typedError } from "@/data/store/write-edits"
 
 import { savedWords, useSaveSectionEdits } from "../panels/section-edits"
 import { toastSaved } from "../use-save-change"
@@ -33,7 +32,7 @@ import { ChangeLines } from "./change-lines"
 import { FactEdit } from "./fact-edit"
 import {
   factEditKind,
-  notTypedWords,
+  typedByHand,
   usedValues,
   valueParts,
 } from "./fact-edit-kind"
@@ -44,7 +43,7 @@ import { usePlace } from "./pipeline-pick"
 import type { Reading } from "./reading"
 import { SharedRow } from "./shared-row"
 import { SelectedSections } from "./selected-sections"
-import { sharedValues } from "./shared-values"
+import { heldValue, sharedValues } from "./shared-values"
 import { RowGlide } from "./row-glide"
 import { ValueList } from "./value-list"
 import { placeWords, ReadingHead, sectionsWords, totalKm } from "./reading-head"
@@ -135,17 +134,11 @@ function SelectionEdits({ sections }: { sections: readonly ListedSection[] }) {
   const allIn = pipelineIds.size === 1 ? [...pipelineIds][0] : undefined
   const pipeline =
     allIn != null ? network.pipelines.find((p) => p.id === allIn) : undefined
-  // The facts a section's own Details edits, where every one can take them.
-  const can = editableAttributes([...sections])
-  const editable = (attribute: string) =>
-    notTypedWords(attribute) === null &&
-    can.includes(attribute) &&
-    writableOnStore(attribute)
   // A section that says the value already is left as it is.
   const changing = (attribute: string, text: string) =>
     sections.filter((s) => {
-      const held = s.values.find((v) => v.attribute === attribute)?.value
-      return held == null || valueWords(attribute, held) !== text
+      const held = heldValue(s, attribute)
+      return held === null || valueWords(attribute, held) !== text
     })
   const save = async (attribute: string, text: string) => {
     const changed = changing(attribute, text)
@@ -204,9 +197,9 @@ function SelectionEdits({ sections }: { sections: readonly ListedSection[] }) {
           onClose={() => setNaming(null)}
         />
       )}
-      {sectionAttributes(w.key).map((attribute) => {
+      {["Name", ...sectionAttributes(w.key)].map((attribute) => {
         const { known, unknown, one } = sharedValues(attribute, sections)
-        if (!editable(attribute))
+        if (!typedByHand(attribute))
           return (
             <SharedRow
               key={attribute}
