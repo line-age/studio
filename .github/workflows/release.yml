@@ -1,17 +1,17 @@
 name: release
 
-# Makes a release of main: run it by hand with the new version (RELEASING.md). The version
-# names the images main already built and checked for that commit; nothing is rebuilt. The
-# GitHub release and its tag come last, so a release never names an image that is missing.
+# Makes a release of main: run it by hand with the new version (RELEASING.md). It adds the
+# version tag to the images main already built for that commit; nothing is rebuilt. The
+# GitHub release and its git tag come last, so a release never points at a missing image.
 on:
   workflow_dispatch:
     inputs:
       version:
-        description: "New version, without the v: 0.2.0"
+        description: "New version without the v, for example 0.2.0. RELEASING.md says how to pick it"
         required: true
         type: string
       highlights:
-        description: "What matters in this release, in a few sentences; shown above the list of pull requests"
+        description: "What matters in this release, and anything breaking with what to do about it. Shown above the list of pull requests"
         required: false
         type: string
 
@@ -29,6 +29,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
+      actions: read
       contents: write
       packages: write
     env:
@@ -50,34 +51,63 @@ jobs:
           fi
           last=$(gh api --paginate "repos/$GH_REPO/tags" --jq '.[].name' |
             { grep -E "^v$number\.$number\.$number$" || true; } | sed 's/^v//' | sort -V | tail -n 1)
-          if [[ -n "$last" ]]; then
-            highest=$(printf '%s\n' "$last" "$VERSION" | sort -V | tail -n 1)
-            if [[ "$VERSION" == "$last" || "$highest" != "$VERSION" ]]; then
-              echo "::error::$VERSION is not higher than the last release, $last"
-              exit 1
-            fi
+          highest=$(printf '%s\n' "$last" "$VERSION" | sort -V | tail -n 1)
+          if [[ "$highest" == "$last" ]]; then
+            echo "::error::$VERSION is not higher than the last release, $last"
+            exit 1
           fi
           echo "Last release: ${last:-none}. This one: $VERSION, at $SHA."
+      # An image can be published although its part's tests failed, so the runs are asked too.
+      - name: Every part's checks passed for this commit
+        shell: bash
+        run: |
+          set -euo pipefail
+          for part in agent backend frontend; do
+            result=$(gh api "repos/$GH_REPO/actions/workflows/$part.yml/runs?head_sha=$SHA&event=push&branch=main" \
+              --jq '.workflow_runs[0] | .conclusion // .status // "no run"')
+            if [[ "$result" != "success" ]]; then
+              echo "::error::The $part workflow is not green for $SHA: $result. Nothing was released."
+              exit 1
+            fi
+          done
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Name the three images of this commit
+      - name: Add the version to the three images of this commit
         shell: bash
         run: |
           set -euo pipefail
           prefix="ghcr.io/${OWNER,,}/studio"
           built="deploy-${SHA:0:7}"
 
-          # All three are looked up before any is named.
-          declare -A digest
-          for part in agent backend frontend; do
-            if ! digest[$part]=$(docker buildx imagetools inspect --format '{{.Manifest.Digest}}' "$prefix-$part:$built"); then
-              echo "::error::studio-$part:$built could not be read. Wait until main's workflows, deploy-tag last, are green for this commit, then run this again."
+          # Prints the digest, or nothing when the tag does not exist. Any other error fails.
+          digest_of() {
+            local out
+            if out=$(docker buildx imagetools inspect --format '{{.Manifest.Digest}}' "$1" 2>&1); then
+              printf '%s\n' "$out"
+            elif [[ "$out" != *"not found"* ]]; then
+              printf '%s\n' "$out" >&2
               exit 1
             fi
+          }
+
+          # All three are looked up before any is tagged.
+          declare -A digest
+          for part in agent backend frontend; do
+            want=$(digest_of "$prefix-$part:$built")
+            if [[ -z "$want" ]]; then
+              echo "::error::studio-$part:$built does not exist yet. Wait for the deploy-tag workflow to finish, then run this again."
+              exit 1
+            fi
+            have=$(digest_of "$prefix-$part:$VERSION")
+            if [[ -n "$have" && "$have" != "$want" ]]; then
+              echo "::error::studio-$part:$VERSION is already another commit's image. Re-run the failed run that made it, or release the next patch."
+              exit 1
+            fi
+            digest[$part]=$want
           done
 
           for part in agent backend frontend; do

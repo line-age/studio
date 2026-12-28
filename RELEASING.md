@@ -3,6 +3,7 @@
 Studio has one version for all of it: the frontend, the backend and the Agent are built from
 one commit and deployed together. The git tag (`v0.2.0`) is the version. The `version` fields
 in `frontend/package.json` and `agent/pyproject.toml` are not used and are not kept in step.
+The first release is `0.1.0`.
 
 ## Which number
 
@@ -18,8 +19,10 @@ is one they must act on: a setting renamed or newly required, a newer
 
 ## Making a release
 
-1. Wait until `main` is green, `deploy-tag` included.
-2. On GitHub: Actions, `release`, Run workflow, on `main`. Or:
+1. Wait until `frontend`, `backend` and `agent` are green for the newest commit on `main`, and
+   the `deploy-tag` run after the last of them.
+2. On GitHub: Actions, `release`, Run workflow, on `main` (from any other
+   branch the run is skipped). Or:
 
    ```sh
    gh workflow run release.yml -f version=0.2.0 -f highlights="What matters, in a few sentences."
@@ -27,9 +30,12 @@ is one they must act on: a setting renamed or newly required, a newer
 
    Say in the highlights what is breaking and what to do about it.
 
-The workflow checks the number, names the images already built for that commit, then
-publishes the tag and the [release](https://github.com/line-age/studio/releases) with its
-notes. If it stops halfway, run it again with the same version.
+The workflow checks the number and that every part is green, adds the version tag to the images
+already built for that commit, then publishes the git tag and the
+[release](https://github.com/line-age/studio/releases) with its notes.
+
+If it stops halfway, open that run and choose Re-run failed jobs, so it uses the same commit.
+Starting a new run would take a newer one. If the re-run cannot finish, release the next patch.
 
 Do not use "Create a new release" on GitHub: it makes a tag with no images behind it. A
 published version is never moved or reused; a mistake is fixed by the next patch.
@@ -45,5 +51,5 @@ and `bug` under Fixed; without either it is under Other changes.
 | `0.2`             | The newest patch of 0.2                                 | Yes   |
 | `latest`          | The newest release                                      | Yes   |
 | `deploy-<commit>` | A commit on `main` whose three images all exist         | No    |
-| `sha-<commit>`    | One image of a commit; the other two may be missing     | No    |
+| `sha-<commit>`    | One image of a commit; the other two may be missing     | Only if its build is re-run |
 | `main`            | The newest build of `main`                              | Yes   |
