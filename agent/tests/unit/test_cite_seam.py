@@ -89,7 +89,8 @@ def test_lines_arrive_in_order_and_each_is_given_once(service):
 def test_what_our_journals_matched_is_known_once_they_answered(service):
     run = service.start(SECTION)
     follow(run)
-    assert run.matched() == {"passages": 12, "listed": 2}
+    counts = run.matched()
+    assert (counts["passages"], counts["listed"]) == (12, 2)
 
 
 def test_a_search_that_is_done_has_a_result_for_the_section_asked(service):

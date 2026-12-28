@@ -242,7 +242,11 @@ Behaviours are added one at a time, each with its eval first.
   by handle (F1). The result is read through `cite_result.py` (schema 0.4, checked
   against `contract/cite-result.schema.json` by the engine's tests): cite reads
   our journals through corpus (`CITE_CORPUS_URL`; with none no search is offered), with web
-  search off for every search Studio starts (the owner, 2026-12-26), and its code gives each claim a confidence
+  search off for every search Studio starts (the owner, 2026-12-26). Code asks the
+  journals first, strictest first, and the search's own model then asks them itself
+  (the owner, 2026-12-27): each of its questions is checked by code before it is sent
+  (only words it was given or read in this run, years within five of the window, at
+  most eight), and every question is kept in the result, and its code gives each claim a confidence
   from 0 to 1 with the checks behind it. A claim cite marks a lead is shown and is never
   offered to Propose, and neither the model nor this service changes the number. Every
   report says what was searched, with the pages listed; a search that could not run is

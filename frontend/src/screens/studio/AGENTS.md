@@ -252,14 +252,14 @@ same pull request; do not add a second line that overrules it.
 
 ## What goes with a question
 
-- The "Context for this chat" card above the message box says it (the owner,
-  2026-12-26), and stands whenever anything goes along: the selection, what was attached
-  by hand, the filters, and, while nothing is attached, where the map is ("Around Tulsa"
-  up to 160 km across, the state's name further out, `use-map-view.ts`, Mapbox reverse
-  geocoding; "This part of the map" without a token), sent as the view's `map_view`
-  beside the question. The map view or a filter taken off comes back for the next
-  question; a selection taken off or sent does not, until it changes. The card's rules
-  are in `docs/agent-chat.md`.
+- The "Context for this chat" card above the message box says it, and
+  stands only while something is selected, attached by hand or handed over, or sections
+  are being picked; it goes once the question is sent (the owner, 2026-12-28). Filters
+  have a line on it then, and go along without it otherwise. Where the map is goes as
+  background while nothing is attached, sent as the view's `map_view` with the place's
+  name (a town up to 160 km across, the state further out, `use-map-view.ts`, Mapbox
+  reverse geocoding), and is never on the card. A selection taken off or sent does not
+  come back until it changes. The card's rules are in `docs/agent-chat.md`.
 - Picking (`agentPicking`): a click on a section puts it on the question or takes it off
   and selects nothing; the pick bar stands where the selection bar does
   (`map/pick-for-agent-bar.tsx`); Done or Esc ends it. No editions (the owner,

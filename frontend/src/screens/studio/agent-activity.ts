@@ -9,6 +9,9 @@ import { create } from "zustand"
 
 export type AgentActivity = "idle" | "thinking" | "searching"
 
+/** Presses of Esc the map used to close something: they do not stop the Agent. */
+export const escapesUsed = new WeakSet<Event>()
+
 export const useAgentActivity = create<{
   activity: AgentActivity
   setActivity: (activity: AgentActivity) => void

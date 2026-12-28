@@ -62,4 +62,6 @@ def test_a_section_with_no_drawn_line_sends_neither_and_a_town_not_placed_has_no
     sent = cite_input.build(ask, no_route, [], None, Editions([], complete=False))
     assert "line" not in sent and "place_facts" not in sent
     sent = cite_input.build(ask, feature, [], None, Editions([], complete=False))
-    assert sent["place_facts"] == [{"name": "Nowhere Junction", "metres": None, "role": "given"}]
+    assert sent["place_facts"] == [
+        {"name": "Nowhere Junction", "metres": None, "role": "given", "state": None}
+    ]

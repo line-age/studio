@@ -25,7 +25,7 @@ export function ContextCard({
   return (
     <section
       aria-label="Context for this chat"
-      className="flex w-full max-w-140 flex-col gap-2 rounded-lg border border-border bg-background pb-2.5"
+      className="flex w-full flex-col gap-2 rounded-lg border border-border bg-background pb-2.5"
     >
       <header className="flex items-center gap-2 pt-2 pr-1.5 pl-2.5">
         <span className="flex size-6 shrink-0 items-center justify-center rounded-md bg-agent-working-subtle text-agent-working">

@@ -20,13 +20,27 @@ from src.json_types import Json
 
 RESULT_SCHEMA_VERSION = "0.4"
 
-Attribute = Literal["YearConstructed", "Ownership", "Size", "LineType"]
+Attribute = str
 ATTRIBUTES: tuple[Attribute, ...] = ("YearConstructed", "Ownership", "Size", "LineType")
 DateSense = Literal["by", "laying", "completed", "in_operation"]
 LineType = Literal["crude oil", "natural gas", "manufactured gas", "refined products", "other"]
-PlaceFoundIn = Literal["quote", "paragraph", "headline"]
+PlaceFoundIn = Literal["quote", "paragraph", "headline", "sentence that names the line"]
 AttemptStage = Literal["source", "verifier", "ruled_out", "judge"]
 CheckName = Literal["quote_on_page", "company_near", "town_near", "date_fits", "second_source"]
+
+
+class Fact(BaseModel):
+    """An attribute the engine has no rules of its own for: what it means, and what kind
+    of value the passage must state. Its key is the name claims are proposed under."""
+
+    key: str = Field(min_length=1)
+    kind: Literal["words", "number", "choice"]
+    means: str = Field(min_length=1)
+    # A number's units, each with the ways a page writes it.
+    units: dict[str, list[str]] = {}
+    choices: list[str] = []
+    # Words a page writes beside it, to find the pages that speak of it.
+    beside: list[str] = []
 
 
 class Observation(BaseModel):
@@ -69,6 +83,7 @@ class PlaceFact(BaseModel):
     name: str
     metres: float | None = None
     role: Literal["end", "passed", "given"]
+    state: str | None = None
 
 
 class Section(BaseModel):
@@ -87,11 +102,21 @@ class Section(BaseModel):
     places_given: list[str] = []
     observations: list[Observation] = Field(min_length=1)
     attributes: list[Attribute] = list(ATTRIBUTES)
+    # What `attributes` holds besides the engine's own four. Never part of a result.
+    facts: list[Fact] = Field(default=[], exclude=True)
     search_window: SearchWindow | None = None
     ruled_out: list[RuledOut] = []
     # The section's drawn line, as (lon, lat) polylines; empty when not known.
     line: list[list[tuple[float, float]]] = []
     place_facts: list[PlaceFact] = []
+
+    @model_validator(mode="after")
+    def _attributes_known(self):
+        known = {*ATTRIBUTES, *(f.key for f in self.facts)}
+        asked = [*self.attributes, *(r.attribute for r in self.ruled_out)]
+        if unknown := [a for a in asked if a not in known]:
+            raise ValueError(f"no rules for the attribute {unknown[0]}")
+        return self
 
 
 class SearchTerms(BaseModel):
@@ -102,6 +127,9 @@ class SearchTerms(BaseModel):
     places: dict[str, list[str]]  # input place -> itself plus rule variants
     states: dict[str, list[str]]  # state code -> period forms ("Illinois", "Ill.")
     names: list[str]  # line/company name variants: hints only
+    line_words: list[str] = []
+    # What a page writes beside each fact asked for: it finds pages, and proves nothing.
+    fact_words: dict[str, list[str]] = {}
     # The years the person asked for; None: none given.
     window: tuple[int, int] | None = None
     flags: list[str] = []
@@ -239,6 +267,28 @@ class PageLead(BaseModel):
     opened: bool = False  # the model read this page in the run
 
 
+JournalStep = Literal[
+    "name",
+    "name_and_town",
+    "two_towns",
+    "town_and_line",
+    "town_and_fact",
+    "wider_years",
+    "town_alone",
+]
+
+
+class JournalQuery(BaseModel):
+    id: str
+    by: Literal["code", "model"]
+    step: JournalStep | None = None
+    together: list[list[str]]
+    without: list[str] = []
+    years: tuple[int, int]
+    passages: int
+    pages: int
+
+
 class SearchStep(BaseModel):
     """One step of a search, run or not: what "found" and "not found" rest on."""
 
@@ -251,9 +301,12 @@ class SearchStep(BaseModel):
     years: tuple[int, int] | None = None  # the years asked for
     errors: list[str] = []
     page_leads: list[PageLead] = []  # corpus: the pages shown to the model, best first
-    # corpus: the passages its broadest search matched, on however many pages; none when
-    # it did not run.
+    # corpus: the passages matched by the searches its pages came from; none when it
+    # did not run.
     passages: int | None = None
+    asked: list[JournalQuery] = []
+    strength: Literal["strong", "weak"] | None = None
+    empty: Literal["years", "towns"] | None = None
 
 
 class Used(BaseModel):
@@ -265,6 +318,7 @@ class Limits(BaseModel):
     web_searches: Used
     pages_read: Used
     model_calls: Used
+    journal_queries: Used | None = None
 
 
 class Usage(BaseModel):
@@ -332,6 +386,12 @@ def merge_by_id[T: _HasId](left: list[T] | None, right: list[T] | None) -> list[
     return left + [item for item in right or [] if item.id not in seen]
 
 
+def merge_by_url(left: list[PageLead] | None, right: list[PageLead] | None) -> list[PageLead]:
+    left = list(left or [])
+    seen = {lead.url for lead in left}
+    return left + [lead for lead in right or [] if lead.url not in seen]
+
+
 def merge_dict(left: Json | None, right: Json | None) -> Json:
     return {**(left or {}), **(right or {})}
 
@@ -346,6 +406,8 @@ class SectionState(TypedDict, total=False):
     attempts: Annotated[list[Attempt], merge_by_id]
     unknowns: Annotated[list[Unknown], merge_by_id]
     corpus: SearchStep
+    journal_queries: Annotated[list[JournalQuery], merge_by_id]
+    leads_found: Annotated[list[PageLead], merge_by_url]
     pages_read: Annotated[list[PageRead], merge_by_id]
     not_read: Annotated[list[NotRead], merge_by_id]
     usage: Annotated[list[Usage], merge_by_id]
@@ -362,6 +424,8 @@ class CiteAgentState(AgentState):
     section: Section
     terms: SearchTerms
     corpus: SearchStep
+    journal_queries: Annotated[list[JournalQuery], merge_by_id]
+    leads_found: Annotated[list[PageLead], merge_by_url]
     attributes: Annotated[dict[str, str], merge_dict]
     citations: Annotated[list[Citation], merge_by_id]
     claims: Annotated[list[Claim], merge_by_id]
@@ -379,6 +443,8 @@ class Vocab(BaseModel):
     name_rules: dict[str, list[str]]
     date_sense: dict[str, list[str]]
     number_words: dict[str, int]
+    line_words: list[str] = []
+    fact_words: dict[str, list[str]] = {}
 
 
 class Confidence(BaseModel):

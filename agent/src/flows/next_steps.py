@@ -13,7 +13,7 @@ from typing import Any, Literal
 from src.answer.render import Read, as_it, feature_name, short_id
 from src.answer.schemas import Answer, NextStep, Ref, Statement
 from src.flows.cite_flow import offer_line
-from src.flows.cite_networks import cite_network
+from src.flows.cite_networks import searchable
 from src.json_types import Json
 
 
@@ -29,8 +29,7 @@ def _for_unknown(statement: Statement, read: Read, can_search: bool) -> list[Nex
     section_id = _subject(statement, read)
     if not attribute or section_id is None:
         return []
-    entry = cite_network(read.features[section_id].get("network"))
-    if can_search and entry is not None and attribute in entry.facts:
+    if can_search and attribute in searchable(read.features[section_id].get("network")):
         kind, label = "search", offer_line([attribute])
     else:
         kind, label = "set", f"Set the {attribute.replace('_', ' ')}"

@@ -1,4 +1,10 @@
-import type { JournalPage } from "@/data/agent/answer"
+import {
+  agentFinding,
+  type AgentFinding,
+  type AgentStatement,
+  type JournalPage,
+  type JournalQuery,
+} from "@/data/agent/answer"
 import type { SourceRow } from "@/screens/studio/widgets/citation/accept-words"
 import type {
   Given,
@@ -12,24 +18,13 @@ import type {
 
 export const GIVEN: Given[] = [
   {
-    label: "Years",
-    values: ["1947 to 1950"],
-    note: "The last map without the line and the first with it",
-  },
-  {
-    label: "Towns",
-    values: ["Pell Creek", "Orrin", "Harlow"],
-    note: "Along the line, ticked by you. Also searched as Hartsville",
-  },
-  {
-    label: "Pipeline",
+    label: "Name",
     values: ["Harlow to Dunmere trunk"],
-    note: "From store",
+    note: "Pages that name it come first.",
   },
 ]
 
 export const BEFORE: SearchPlace = {
-  cost: "Paid",
   note: "Reads up to 6 of the pages that name it or its towns.",
 }
 
@@ -160,3 +155,86 @@ export const LEAD = {
   ],
   note: 'Sixteen years before the line is first drawn; "is said to be".',
 }
+
+/** What a search asked our journals: three by code, two by the Agent. */
+export const QUERIES: JournalQuery[] = [
+  {
+    by: "code",
+    step: "two_towns",
+    together: [["Pell Creek"], ["Orrin"]],
+    without: [],
+    years: [1947, 1950],
+    passages: 3,
+    pages: 2,
+  },
+  {
+    by: "code",
+    step: "town_and_line",
+    together: [
+      ["Pell Creek", "Orrin"],
+      ["pipe line", "gas line"],
+    ],
+    without: [],
+    years: [1947, 1950],
+    passages: 14,
+    pages: 8,
+  },
+  {
+    by: "code",
+    step: "town_alone",
+    together: [["Pell Creek", "Orrin"]],
+    without: [],
+    years: [1947, 1950],
+    passages: 136,
+    pages: 60,
+  },
+  {
+    by: "model",
+    step: null,
+    together: [["Harlow Gas Company"], ["Pell Creek"]],
+    without: [],
+    years: [1947, 1950],
+    passages: 2,
+    pages: 1,
+  },
+  {
+    by: "model",
+    step: null,
+    together: [["Harlow Gas Company", "Harlow Gas Co."]],
+    without: ["Texas"],
+    years: [1942, 1955],
+    passages: 1,
+    pages: 1,
+  },
+]
+
+/** A finding of a search, sure enough to accept unless told otherwise. */
+export function foundOn(more: Partial<AgentFinding> = {}): AgentStatement {
+  const finding = agentFinding.parse({
+    handle: "F1",
+    section_id: "s-1",
+    attribute: "owner",
+    value: "Harlow Gas Company",
+    date_words: "in 1950",
+    quote: "The Harlow Gas Company will lay the line from Pell Creek to Orrin.",
+    source: "Our journals",
+    title: "Example Gas Journal",
+    page: "41",
+    url: "https://example.org/journal/page/n41",
+    confidence: 0.65,
+    ...more,
+  })
+  return { kind: "finding", text: "", refs: [], finding }
+}
+
+/** A lead: found, but not sure enough to accept. */
+export const leadOn = (more: Partial<AgentFinding> = {}) =>
+  foundOn({
+    lead: true,
+    proposable: false,
+    confidence: 0.5,
+    flags: [
+      { flag: "judge_unclear", reason: "the quote names none of its towns." },
+    ],
+    ...more,
+  })

@@ -4,18 +4,21 @@ The model finds addresses with its web search (websearch.py). These tools are th
 code owns: fetching a page's text, and checking a quote against it.
 """
 
+import re
 from typing import Any
 
 from langchain.tools import ToolRuntime, tool
-from langchain_core.messages import AIMessage, ToolMessage
+from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 from langgraph.types import Command
 from pydantic import BaseModel, Field
 
 from src.cite import confidence, prompts, verifier, where
 from src.cite.agent_limits import PAGE_READS
+from src.cite.confidence import years_that_fit
 from src.cite.judge import review
-from src.cite.progress import progress
+from src.cite.progress import progress, query_line
 from src.cite.schemas import (
+    ATTRIBUTES,
     Attempt,
     AttemptStage,
     Attribute,
@@ -34,6 +37,7 @@ from src.cite.schemas import (
     short_id,
 )
 from src.cite.sources.base import Doc, NotReadable
+from src.cite.sources.corpus import WIDER_YEARS, CorpusUnreachable, page_leads
 from src.cite.sources.web import link_to_quote, place_of
 from src.json_types import Json
 
@@ -50,11 +54,15 @@ ALLOWANCE_USED = (
 )
 
 
-def _reply(runtime: Runtime, text: str, **update: Any) -> Command[Any]:
+def _reply(
+    runtime: Runtime, text: str, *, journal_words: str | None = None, **update: Any
+) -> Command[Any]:
     return Command(
         update={
             **update,
-            "messages": [ToolMessage(text, tool_call_id=runtime.tool_call_id)],
+            "messages": [
+                ToolMessage(text, tool_call_id=runtime.tool_call_id, artifact=journal_words)
+            ],
         }
     )
 
@@ -79,7 +87,9 @@ def read_page(url: str, runtime: Runtime, find: list[str] | None = None) -> Comm
     except NotReadable as e:
         return _reply(runtime, f"Cannot be read: {e}", not_read=[_refused(url, e, runtime)])
     progress(f"reading {doc.label}")
-    return _reply(runtime, passages(doc, find or []), pages_read=[_page_read(doc)])
+    text = passages(doc, find or [])
+    shown = "\n".join(line for line in text.splitlines() if re.match(r"\[\d+\] ", line))
+    return _reply(runtime, text, journal_words=shown, pages_read=[_page_read(doc)])
 
 
 def _refused(url: str, why: NotReadable, runtime: Runtime) -> NotRead:
@@ -147,11 +157,19 @@ class ProposeArgs(BaseModel):
     url: str = Field(description="The address of the page the quote is on")
     quote: str = Field(description="Verbatim, contiguous text copied from read_page")
     claims: list[ClaimIn] = Field(min_length=1)
+    line_quote: str = Field(
+        default="",
+        description="Only when the quote does not name the line: the sentence on the same "
+        "page, verbatim, that says which line it is about",
+    )
 
 
 @tool("propose_claim", description=prompts.PROPOSE_CLAIM, args_schema=ProposeArgs)
-def propose_claim(url: str, quote: str, claims: list[ClaimIn], runtime: Runtime) -> Command[Any]:
+def propose_claim(
+    url: str, quote: str, claims: list[ClaimIn], runtime: Runtime, line_quote: str = ""
+) -> Command[Any]:
     claims = [ClaimIn.model_validate(c) for c in claims]
+    tried = "\n".join(q for q in (quote, line_quote) if q)
     ctx, state = runtime.context, runtime.state
     asked = state["section"].attributes
     if not_asked := [c for c in claims if c.attribute not in asked]:
@@ -161,7 +179,7 @@ def propose_claim(url: str, quote: str, claims: list[ClaimIn], runtime: Runtime)
             f"Not asked for in this run: {names}. Propose only {', '.join(asked)}.",
         )
     previous = {a.id: a for a in state.get("attempts", [])}
-    ids = (_attempt_id(url, quote, c) for c in [None, *claims])
+    ids = (_attempt_id(url, tried, c) for c in [None, *claims])
     repeats = [previous[i] for i in ids if i in previous]
     if repeats and (repeats[0].claim is None or len(repeats) == len(claims)):
         reasons = "; ".join(sorted({a.reason for a in repeats}))
@@ -191,10 +209,12 @@ def propose_claim(url: str, quote: str, claims: list[ClaimIn], runtime: Runtime)
             ctx.vocab,
             ctx.budget.quote_threshold,
             ctx.budget.min_quote_chars,
+            state["section"].facts,
+            line_quote,
         )
     except (NotReadable, verifier.Rejected) as e:
         stage = "source" if isinstance(e, NotReadable) else "verifier"
-        attempt = _attempt(url, quote, None, stage, str(e))
+        attempt = _attempt(url, tried, None, stage, str(e))
         return _reply(
             runtime,
             f"Rejected: {e}",
@@ -203,21 +223,25 @@ def propose_claim(url: str, quote: str, claims: list[ClaimIn], runtime: Runtime)
             not_read=refused,
         )
 
-    attempts = [_attempt(url, quote, c, "verifier", why) for c, why in checked.rejected]
+    attempts = [_attempt(url, tried, c, "verifier", why) for c, why in checked.rejected]
     replies = [f"Rejected {c.attribute}={c.value}: {why}" for c, why in checked.rejected]
-    citation = _citation(doc, quote, checked, lead_of(state["corpus"].page_leads, doc.url))
+    citation = _citation(doc, quote, checked, lead_of(listed(state), doc.url))
     section = state["section"]
     checks = confidence.passage_checks(
         checked, doc, terms, ctx.confidence.weights, section.place_facts
     )
-    elsewhere = where.other_line(checked.context or quote, section.line)
+    # What stands around the quote speaks first: a sentence given to name the line does
+    # not hide that the quote's own paragraph is about another one.
+    elsewhere = where.other_line(checked.own_context, section.line) or where.other_line(
+        checked.context or quote, section.line
+    )
     accepted: list[Claim] = []
     usage: list[Usage] = []
     for n, check in enumerate(checked.accepted):
         c = check.claim
         if _ruled_out(state["section"], c.attribute, check.normalized):
             reason = "this value was ruled out before the run"
-            attempts.append(_attempt(url, quote, c, "ruled_out", reason))
+            attempts.append(_attempt(url, tried, c, "ruled_out", reason))
             replies.append(f"Rejected {c.attribute}={c.value}: {reason}")
             continue
         failure = "the reviewer gave no verdict"
@@ -244,7 +268,7 @@ def propose_claim(url: str, quote: str, claims: list[ClaimIn], runtime: Runtime)
         ]
         if verdict is None or verdict.verdict == "does_not_support":
             reason = failure if verdict is None else verdict.reason
-            attempt = _attempt(url, quote, c, "judge", reason)
+            attempt = _attempt(url, tried, c, "judge", reason)
             # An outage is not a verdict: keep the id unique so a retry reaches the judge.
             if verdict is None:
                 attempt.id += f":{runtime.tool_call_id}"
@@ -295,6 +319,10 @@ class UnknownArgs(BaseModel):
 
 @tool("mark_unknown", description=prompts.MARK_UNKNOWN, args_schema=UnknownArgs)
 def mark_unknown(attribute: Attribute, note: str, runtime: Runtime) -> Command[Any]:
+    known = {*ATTRIBUTES, *runtime.state["section"].attributes}
+    if attribute not in known:
+        asked = ", ".join(runtime.state["section"].attributes)
+        return _reply(runtime, f"Not asked for in this run: {attribute}. Asked for: {asked}.")
     if runtime.state.get("attributes", {}).get(attribute) == "found":
         return _reply(runtime, f"{attribute} already has a verified claim; not marked unknown.")
     return _reply(
@@ -305,7 +333,141 @@ def mark_unknown(attribute: Attribute, note: str, runtime: Runtime) -> Command[A
     )
 
 
-TOOLS = [read_page, propose_claim, mark_unknown]
+NEW_PAGES = 8
+MOST_GROUPS = 4
+MOST_IN_GROUP = 20
+MOST_PHRASES = 50
+
+
+class JournalArgs(BaseModel):
+    together: list[list[str]] = Field(
+        min_length=1,
+        max_length=MOST_GROUPS,
+        description=(
+            "Groups of phrases. A passage is found when it holds one phrase of every "
+            'group: [["Velmoor"], ["Tarn Hollow"]] is both towns in one passage; '
+            '[["Velmoor", "Tarn Hollow"], ["pipe line", "gas line"]] is either town '
+            "with either word"
+        ),
+    )
+    without: list[str] = Field(
+        default=[], description="Phrases a passage must not hold, e.g. another state"
+    )
+    from_year: int | None = Field(default=None, description="First year; default: the window's")
+    to_year: int | None = Field(default=None, description="Last year; default: the window's")
+
+
+@tool("search_journals", description=prompts.SEARCH_JOURNALS, args_schema=JournalArgs)
+def search_journals(
+    together: list[list[str]],
+    runtime: Runtime,
+    without: list[str] | None = None,
+    from_year: int | None = None,
+    to_year: int | None = None,
+) -> Command[Any]:
+    ctx, state = runtime.context, runtime.state
+    if ctx.corpus is None:
+        return _reply(runtime, "Not asked: our journals are not set up in this run.")
+    terms = state["terms"]
+    low, high = years_that_fit(terms)
+    first, last = low - WIDER_YEARS, high + WIDER_YEARS
+    years = (from_year or low, to_year or high)
+    if years[0] > years[1] or years[0] < first or years[1] > last:
+        return _reply(
+            runtime,
+            f"Not asked: the years must lie within {first} to {last}; the window is "
+            f"{low} to {high}.",
+        )
+    groups = [kept for group in together if (kept := _phrases(group))]
+    left_out = _phrases(without or [])
+    if not groups:
+        return _reply(runtime, "Not asked: give at least one phrase to look for.")
+    count = sum(len(group) for group in groups) + len(left_out)
+    if count > MOST_PHRASES or any(len(group) > MOST_IN_GROUP for group in [*groups, left_out]):
+        return _reply(
+            runtime,
+            f"Not asked: at most {MOST_IN_GROUP} phrases a group and {MOST_PHRASES} in all.",
+        )
+    if unseen := _unseen([*(p for group in groups for p in group), *left_out], runtime):
+        return _reply(
+            runtime,
+            f"Not asked: {', '.join(repr(w) for w in unseen)} is in nothing you were given "
+            "or have read in this run. Ask with the section's places and states, the words "
+            "for a line, or a name a page you read gives.",
+        )
+    try:
+        asked = ctx.corpus.asked_by_model(runtime.tool_call_id, groups, left_out, years)
+    except CorpusUnreachable as e:
+        return _reply(runtime, f"Our journals could not be reached: {e}. Go on with the pages.")
+    places = [form for forms in terms.places.values() for form in forms]
+    known = listed(state)
+    new = [
+        lead
+        for lead in page_leads(asked.hits, terms.names, places)
+        if lead_of(known, lead.url) is None
+    ][:NEW_PAGES]
+    query = asked.query
+    progress(query_line(query.together, query.years, query.passages, query.pages))
+    said = f"{query.passages} passages on {query.pages} pages; {len(new)} not listed before." + (
+        "" if new else " Nothing new to open: ask another way, or go on."
+    )
+    leads = [
+        line for n, lead in enumerate(new, len(known) + 1) for line in prompts.page_lead(n, lead)
+    ]
+    return _reply(
+        runtime,
+        "\n".join([said, *leads]),
+        journal_words="\n".join(leads),
+        journal_queries=[query],
+        leads_found=new,
+    )
+
+
+def _phrases(group: list[str]) -> list[str]:
+    return list(dict.fromkeys(p.strip() for p in group if len(p.strip()) >= 2))
+
+
+def _unseen(phrases: list[str], runtime: Runtime) -> list[str]:
+    state = runtime.state
+    terms, section = state["terms"], state["section"]
+    given = [
+        *(form for forms in terms.places.values() for form in forms),
+        *terms.names,
+        *terms.line_words,
+        *(word for words in terms.fact_words.values() for word in words),
+        *(form for forms in terms.states.values() for form in forms),
+        *(
+            form
+            for fact in section.place_facts
+            if fact.state
+            for form in [fact.state, *runtime.context.vocab.states.get(fact.state, [])]
+        ),
+    ]
+    read = [
+        text
+        for m in state["messages"]
+        for text in [
+            m.content
+            if isinstance(m, HumanMessage)
+            else m.artifact
+            if isinstance(m, ToolMessage)
+            else None
+        ]
+        if isinstance(text, str)
+    ]
+    seen = set(_words(" ".join([*given, *read])))
+    return [phrase for phrase in phrases if any(word not in seen for word in _words(phrase))]
+
+
+def _words(text: str) -> list[str]:
+    return re.findall(r"[a-z0-9]+", text.casefold())
+
+
+def listed(state: CiteAgentState) -> list[PageLead]:
+    return [*state["corpus"].page_leads, *state.get("leads_found", [])]
+
+
+TOOLS = [search_journals, read_page, propose_claim, mark_unknown]
 
 
 def flag_reasons(terms: SearchTerms) -> dict[str, str]:
@@ -351,8 +513,7 @@ def lead_of(leads: list[PageLead], url: str) -> PageLead | None:
 def _off_limits(url: str, runtime: Runtime) -> bool:
     """With web search off only the pages corpus listed may be read: the prompt says so,
     and this holds it."""
-    listed = runtime.state["corpus"].page_leads
-    return not runtime.context.web_search and lead_of(listed, url) is None
+    return not runtime.context.web_search and lead_of(listed(runtime.state), url) is None
 
 
 def _citation(

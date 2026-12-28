@@ -26,6 +26,8 @@ async function carrying(state: Partial<StudioState>, network = testNetwork()) {
 const takeOff = (name: string) =>
   screen.getByRole("button", { name: `Take off ${name}` })
 
+const picked = [{ pipelineId: "p-1", sectionIds: ["s-1"] }]
+
 const owner: AgentRef = {
   kind: "claim",
   owner: "pipeline",
@@ -118,16 +120,22 @@ it("says which pipeline a whole selection is", async () => {
   expect(lines()).toEqual(["Selection2 sectionsNorth line"])
 })
 
+it("is not there for filters alone, which the map and table say", async () => {
+  await carrying({ companies: ["Alder Gas Co."], query: "birch" })
+  expect(screen.queryByRole("region")).toBeNull()
+})
+
 it("lists each filter, and its cross keeps it from the question, not the screen", async () => {
   const user = await carrying({
+    agentSelection: picked,
     companies: ["Alder Gas Co."],
     query: "birch",
   })
-  const [company, search] = lines()
+  const [selected, company, search] = lines()
   expect(company).toContain("Alder Gas Co.")
   expect(search).toBe("FilterSearch “birch”")
   await user.click(takeOff("filter Search “birch”"))
-  expect(lines()).toEqual([company])
+  expect(lines()).toEqual([selected, company])
   const state = useStudio.getState()
   expect(state.query).toBe("birch")
   const told = lookingOf(state, testNetwork(), state.filtersLeftOut)
@@ -136,11 +144,11 @@ it("lists each filter, and its cross keeps it from the question, not the screen"
 })
 
 it("lists a search again once it is another", async () => {
-  const user = await carrying({ query: "birch" })
+  const user = await carrying({ agentSelection: picked, query: "birch" })
   await user.click(takeOff("filter Search “birch”"))
-  expect(lines()).toEqual([])
+  expect(lines()).toHaveLength(1)
   act(() => useStudio.getState().setQuery("dale"))
-  expect(lines()).toEqual(["FilterSearch “dale”"])
+  expect(lines()[1]).toBe("FilterSearch “dale”")
 })
 
 it("clears everything that goes along, and touches no filter", async () => {

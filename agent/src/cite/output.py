@@ -111,7 +111,7 @@ def build_result(state: SectionState, ctx: CiteContext) -> RunResult:
         terms=terms,
         citations=citations,
         claims=claims,
-        unknowns=[unknowns[a] for a in ATTRIBUTES if a in unknowns],
+        unknowns=sorted(unknowns.values(), key=lambda u: _place(u.attribute)),
         attempts=attempts,
         searched=steps,
         web_searches=searches,
@@ -122,6 +122,10 @@ def build_result(state: SectionState, ctx: CiteContext) -> RunResult:
         cost=cost(state, ctx, len(searches)),
         models=ctx.models,
     )
+
+
+def _place(attribute: str) -> int:
+    return ATTRIBUTES.index(attribute) if attribute in ATTRIBUTES else len(ATTRIBUTES)
 
 
 def missed(state: SectionState) -> list[NotRead]:
@@ -145,11 +149,19 @@ def searched(state: SectionState, searches: list[WebSearch], ctx: CiteContext) -
     corpus = state.get("corpus") or SearchStep(step="corpus", ran=False, why_not="not asked")
     read = state.get("pages_read", [])
     opened = {place_of(p.url) for p in read}
-    leads = [p.model_copy(update={"opened": place_of(p.url) in opened}) for p in corpus.page_leads]
+    by_model = state.get("leads_found", [])
+    found = [*corpus.page_leads, *by_model]
+    leads = [p.model_copy(update={"opened": place_of(p.url) in opened}) for p in found]
     listed = {place_of(p.url) for p in leads}
     pages_read = [p for p in read if place_of(p.url) not in listed]
     corpus = corpus.model_copy(
-        update={"pages_read": len(read) - len(pages_read), "page_leads": leads}
+        update={
+            "pages_read": len(read) - len(pages_read),
+            "page_leads": leads,
+            "asked": [*corpus.asked, *state.get("journal_queries", [])],
+            "strength": None if by_model and corpus.strength == "weak" else corpus.strength,
+            "empty": None if by_model else corpus.empty,
+        }
     )
     not_read = missed(state)
     ran = [s for s in searches if not s.error]
@@ -189,6 +201,9 @@ def limits(state: SectionState, searches: list[WebSearch]) -> Limits:
         web_searches=Used(used=len(searches), allowed=agent_limits.WEB_SEARCHES),
         pages_read=Used(used=len(state.get("pages_read", [])), allowed=agent_limits.PAGE_READS),
         model_calls=Used(used=calls, allowed=agent_limits.MODEL_CALLS),
+        journal_queries=Used(
+            used=len(state.get("journal_queries", [])), allowed=agent_limits.JOURNAL_QUERIES
+        ),
     )
 
 
@@ -320,7 +335,7 @@ def render_html(r: RunResult) -> str:
     parts.append("<h2>Claims</h2><table><tr><th>Attribute</th><th>Value</th>"
                  "<th>Kind</th><th>Confidence</th><th>Citation</th></tr>")  # fmt: skip
     citations = {c.id: c for c in r.citations}
-    for claim in sorted(r.claims, key=lambda c: ATTRIBUTES.index(c.attribute)):
+    for claim in sorted(r.claims, key=lambda c: _place(c.attribute)):
         checks = ", ".join(
             f"{'+' if c.passed else '-'} {c.name.replace('_', ' ')}" for c in claim.checks
         )

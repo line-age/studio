@@ -10,12 +10,13 @@
 """
 
 import re
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from functools import lru_cache
 
 from rapidfuzz import fuzz, process
 
-from src.cite.schemas import ClaimIn, DateSense, PlaceFoundIn, SearchTerms, Vocab
+from src.cite.schemas import ClaimIn, DateSense, Fact, PlaceFoundIn, SearchTerms, Vocab
 from src.cite.sources.base import Doc
 from src.json_types import Json
 
@@ -166,6 +167,11 @@ class Match:
     span: Text  # the aligned words, normalized
 
 
+# A sentence that names the line speaks for a quote this many words away at most: past it,
+# a page of several items is likely on another line.
+ONE_ARTICLE_WORDS = 800
+
+
 @dataclass
 class ClaimCheck:
     claim: ClaimIn
@@ -183,6 +189,7 @@ class Verification:
     place_found_in: PlaceFoundIn | None
     name_found: bool  # the section's name is in the quote, its paragraph or headline
     context: str  # headline + paragraph(s) around the quote, for the judge
+    own_context: str  # the same without the sentence given to name the line
 
 
 def match_quote(page: Doc, quote: str, threshold: float, min_chars: int) -> Match:
@@ -312,7 +319,74 @@ def owner_tokens(name: str) -> list[str]:
     return [b for b in Text(split_words(name)).bare if b and b not in _OWNER_NOISE]
 
 
-def normalize_value(claim: ClaimIn, vocab: Vocab) -> Json:
+def _fact_of(claim: ClaimIn, facts: Sequence[Fact]) -> Fact:
+    fact = next((f for f in facts if f.key == claim.attribute), None)
+    if fact is None:
+        raise Rejected(f"unsupported attribute {claim.attribute}")
+    return fact
+
+
+def _numbers(text: str, forms: Sequence[str], vocab: Vocab) -> set[float]:
+    """The numbers a text gives, only those followed by one of `forms` when it has any."""
+    after = (
+        rf"\s?(?:{'|'.join(re.escape(normalize(f)) for f in forms)})(?!\w)" if forms else r"(?!\w)"
+    )
+    found = {
+        float(m.group(1).replace(",", ""))
+        for m in re.finditer(rf"(?<![\w.,])(\d[\d,]*(?:\.\d+)?){after}", text)
+    }
+    for word, n in vocab.number_words.items():
+        if re.search(rf"\b{re.escape(word)}{after}", text):
+            found.add(float(n))
+    return found
+
+
+def _fact_value(claim: ClaimIn, fact: Fact, vocab: Vocab) -> Json:
+    if fact.kind == "words":
+        tokens = owner_tokens(claim.value) or [b for b in Text(split_words(claim.value)).bare if b]
+        if not tokens:
+            raise Rejected(f"'{claim.value}' holds no words")
+        return {"words": " ".join(tokens)}
+    value = normalize(claim.value)
+    if fact.kind == "choice":
+        for choice in fact.choices:
+            if value.replace("_", " ") == normalize(choice.replace("_", " ")):
+                return {"choice": choice}
+        raise Rejected(f"{fact.key} is one of: {', '.join(fact.choices)}")
+    for unit, forms in fact.units.items():
+        if numbers := _numbers(value, [unit, *forms], vocab):
+            return {"number": min(numbers), "unit": unit}
+    if fact.units:
+        raise Rejected(f"{fact.key} needs a number with its unit: {' or '.join(fact.units)}")
+    if numbers := _numbers(value, (), vocab):
+        return {"number": min(numbers)}
+    raise Rejected(f"cannot read a number from '{claim.value}'")
+
+
+def _check_fact(claim: ClaimIn, fact: Fact, value: Json, span: Text, vocab: Vocab) -> None:
+    if fact.kind == "words":
+        if not _names(span, value["words"].split()):
+            raise Rejected(f"{fact.key} '{claim.value}' is not named in the quote")
+    elif fact.kind == "choice":
+        if not span.find(value["choice"].replace("_", " ")):
+            raise Rejected(f"the quote does not say {value['choice'].replace('_', ' ')}")
+    else:
+        unit = value.get("unit")
+        forms = [unit, *fact.units[unit]] if unit else []
+        if value["number"] not in _numbers(span.norm, forms, vocab):
+            raise Rejected(f"{fact.key} {claim.value} is not stated in the quote")
+
+
+def _names(span: Text, tokens: list[str]) -> bool:
+    words = set(span.bare)
+    for token in tokens:
+        best = process.extractOne(token, words, scorer=fuzz.ratio) if words else None
+        if best is None or best[1] < 85:
+            return False
+    return True
+
+
+def normalize_value(claim: ClaimIn, vocab: Vocab, facts: Sequence[Fact] = ()) -> Json:
     """The value as compared across passages, without looking at any page.
 
     Raises Rejected when the value cannot be read at all. `check_value` adds what the
@@ -335,7 +409,7 @@ def normalize_value(claim: ClaimIn, vocab: Vocab) -> Json:
         if line_type is None:
             raise Rejected(f"unknown line type '{claim.value}'")
         return {"line_type": line_type}
-    raise Rejected(f"unsupported attribute {claim.attribute}")
+    return _fact_value(claim, _fact_of(claim, facts), vocab)
 
 
 def same_value(a: Json, b: Json) -> bool:
@@ -352,9 +426,10 @@ def check_value(
     sense: DateSense,
     map_year: int,
     vocab: Vocab,
+    facts: Sequence[Fact] = (),
 ) -> Json:
     """Return the normalized value, or raise Rejected if the page text doesn't state it."""
-    value = normalize_value(claim, vocab)
+    value = normalize_value(claim, vocab, facts)
     if claim.attribute == "Size":
         if value["inches"] not in diameters(span, vocab):
             raise Rejected(f"diameter {claim.value} is not stated in the quote")
@@ -380,11 +455,11 @@ def check_value(
             )
         return {"year": year, "basis": "issue_date"}
     if claim.attribute == "Ownership":
-        span_words = set(span.bare)
-        for token in value["owner"].split():
-            best = process.extractOne(token, span_words, scorer=fuzz.ratio) if span_words else None
-            if best is None or best[1] < 85:
-                raise Rejected(f"owner '{claim.value}' is not named in the quote")
+        if not _names(span, value["owner"].split()):
+            raise Rejected(f"owner '{claim.value}' is not named in the quote")
+        return value
+    if claim.attribute != "LineType":
+        _check_fact(claim, _fact_of(claim, facts), value, span, vocab)
         return value
     line_type = value["line_type"]
     if not any(span.find(w) for w in vocab.line_types[line_type]["words"]):
@@ -464,14 +539,25 @@ def check(
     vocab: Vocab,
     threshold: float = 90.0,
     min_chars: int = 20,
+    facts: Sequence[Fact] = (),
+    line_quote: str = "",
 ) -> Verification:
-    """Run every check. Raises Rejected if the quote itself fails; claims that fail
+    """Run every check. `line_quote` is where the same page names the line, when the quote
+    does not: it ties the quote to the section and never proves a value. Raises Rejected
+    if either is not on the page; claims that fail
     their value check come back in `rejected`, the rest in `accepted`."""
     match = match_quote(page, quote, threshold, min_chars)
     sense = date_sense(match.span, vocab)
     paragraphs = {page.words[i].paragraph for i in match.word_ids}
     para_ids = _paragraph_words(page, paragraphs)
     head_ids = _headline(page, min(paragraphs))
+    line_ids: list[int] = []
+    if line_quote:
+        line = match_quote(page, line_quote, threshold, min_chars)
+        apart = max(line.word_ids[0] - match.word_ids[-1], match.word_ids[0] - line.word_ids[-1])
+        if apart > ONE_ARTICLE_WORDS:
+            raise Rejected("the sentence that names the line is too far from the quote")
+        line_ids = _paragraph_words(page, {page.words[i].paragraph for i in line.word_ids})
     # A state alone confirms the location only for a section without place names.
     confirming = set(terms.places) or set(terms.states)
     where: PlaceFoundIn | None = None
@@ -480,6 +566,7 @@ def check(
         ("quote", match.span),
         ("paragraph", Text([page.words[i].text for i in para_ids])),
         ("headline", Text([page.words[i].text for i in head_ids])),
+        ("sentence that names the line", Text([page.words[i].text for i in line_ids])),
     )
     for name, text in looked_in:
         found = find_places(text, terms)
@@ -491,13 +578,16 @@ def check(
     rejected: list[tuple[ClaimIn, str]] = []
     for claim in claims:
         try:
-            normalized = check_value(claim, match.span, page.year, sense, terms.map_year, vocab)
+            normalized = check_value(
+                claim, match.span, page.year, sense, terms.map_year, vocab, facts
+            )
         except Rejected as e:
             rejected.append((claim, str(e)))
             continue
         accepted.append(ClaimCheck(claim, normalized, list(flags)))
-    context = " ".join(page.words[i].text for i in head_ids + para_ids)
-    name_found = find_name(Text([page.words[i].text for i in head_ids + para_ids]), terms)
+    around = [i for i in line_ids if i not in para_ids and i not in head_ids]
+    context = " ".join(page.words[i].text for i in around + head_ids + para_ids)
+    name_found = find_name(Text([page.words[i].text for i in around + head_ids + para_ids]), terms)
     return Verification(
         match=match,
         accepted=accepted,
@@ -507,4 +597,5 @@ def check(
         place_found_in=where,
         name_found=name_found,
         context=context,
+        own_context=" ".join(page.words[i].text for i in head_ids + para_ids),
     )

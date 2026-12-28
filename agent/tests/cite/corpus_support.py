@@ -7,6 +7,7 @@ place, journal and page here is made up.
 import dataclasses
 import gzip
 import json
+import re
 from pathlib import Path
 from typing import Any
 
@@ -171,3 +172,86 @@ def corpus_context(
     return dataclasses.replace(
         context(model, judge), source=source, corpus=asked, web_search=web_search
     )
+
+
+WINTER = "sim_example-gas-journal_1948-02-05_30_2"
+SPRING = "sim_example-gas-journal_1948-05-06_30_5"
+LATER = "sim_example-gas-journal_1953-06-04_35_6"
+WINTER_DOC = document(WINTER, "1948-02-05", "30", "2")
+SPRING_DOC = document(SPRING, "1948-05-06", "30", "5")
+LATER_DOC = document(LATER, "1953-06-04", "35", "6")
+
+DIRECTORY = "Dunmore Supply Co., Box 12, Pell Creek ........ Harlan Tool Co., Box 4, Wessex"
+SURNAME = "Orrin has been named sales manager of the northern districts."
+COUNTY = "Crews finished 40 miles of 20-in. pipe line from Vale County to Orrin County, Texas."
+LAYING = "The Kestrel Gas Co. is laying a 12-in. line from Pell Creek to Orrin."
+COMPANY = "Kestrel Gas Co. said its new 12-in. gas line will be in service by fall."
+LATE = "A gas line reached Pell Creek this spring."
+
+PAGES |= {
+    WINTER: [f"{DIRECTORY}\n", f"{SURNAME}\n", f"{COUNTY}\n"],
+    SPRING: [f"PIPE LINE NEWS\n{LAYING}\n", f"{COMPANY}\n"],
+    LATER: [f"{LATE}\n"],
+}
+PASSAGES = [
+    (WINTER_DOC, 0, "10", DIRECTORY),
+    (WINTER_DOC, 1, "11", SURNAME),
+    (WINTER_DOC, 2, "12", COUNTY),
+    (SPRING_DOC, 0, "40", LAYING),
+    (SPRING_DOC, 1, "41", COMPANY),
+    (LATER_DOC, 0, "7", LATE),
+]
+
+
+def page_of(doc: dict, leaf: int) -> str:
+    return f"{doc['source_url']}/page/n{leaf}"
+
+
+def _at(phrase: str, text: str) -> re.Match[str] | None:
+    return re.search(rf"(?<!\w){re.escape(phrase)}(?!\w)", text, re.IGNORECASE)
+
+
+class Journal:
+    def __init__(self, *passages: tuple[dict, int, str, str]):
+        self.passages = passages
+        self.asked: list[dict] = []
+
+    def __call__(self, request: httpx.Request) -> httpx.Response:
+        assert (request.method, request.url.path) == ("POST", "/api/v1/search")
+        body = json.loads(request.content)
+        self.asked.append(body)
+        query = body["query"]["bool"]
+        dates = query["filter"]["date"]
+        hits = []
+        for doc, leaf, page, text in self.passages:
+            if not dates["gte"] <= doc["publication_date"] <= dates["lte"]:
+                continue
+            groups = [
+                [p["phrase"] for p in clause["bool"]["should"] if _at(p["phrase"], text)]
+                for clause in query["must"]
+            ]
+            if not all(groups) or any(_at(p["phrase"], text) for p in query.get("must_not", [])):
+                continue
+            found = dict.fromkeys(phrase for group in groups for phrase in group)
+            snippets = []
+            for phrase in found:
+                match = _at(phrase, text)
+                assert match
+                snippets.append(
+                    {
+                        "phrase": phrase,
+                        "text": text,
+                        "match_start": match.start(),
+                        "match_end": match.end(),
+                    }
+                )
+            hits.append(hit(doc, leaf, page, *snippets))
+        return httpx.Response(
+            200,
+            json={
+                "total": len(hits),
+                "from": 0,
+                "size": body["size"],
+                "results": hits[: body["size"]],
+            },
+        )

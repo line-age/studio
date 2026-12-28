@@ -414,12 +414,6 @@ export interface StudioState {
   /** Empty the composer after a question went to the Agent service. */
   clearAgentDraft: () => void
   /**
-   * The person took the map view off the question being written; it
-   * comes back with the next one (plan 003, C12).
-   */
-  mapViewOff: boolean
-  leaveOutMapView: () => void
-  /**
    * Pick on the map: while on, a click on a section adds it
    * to the question being written, or takes it off, and selects nothing.
    */
@@ -533,7 +527,6 @@ export type QuestionBeingWritten = Pick<
   | "agentRefs"
   | "agentDraft"
   | "agentDraftTags"
-  | "mapViewOff"
   | "filtersLeftOut"
 >
 
@@ -543,7 +536,6 @@ const NOTHING_ON_QUESTION: QuestionBeingWritten = {
   agentRefs: [],
   agentDraft: null,
   agentDraftTags: [],
-  mapViewOff: false,
   filtersLeftOut: NONE_LEFT_OUT,
 }
 
@@ -1002,8 +994,6 @@ export const useStudio = create<StudioState>((set) => ({
       ...NOTHING_ON_QUESTION,
     })),
   clearAgentDraft: () => set(NOTHING_ON_QUESTION),
-  mapViewOff: false,
-  leaveOutMapView: () => set({ mapViewOff: true }),
   agentPicking: false,
   setAgentPicking: (agentPicking) => set({ agentPicking }),
   pickForAgent: (sectionId, group) =>
@@ -1022,14 +1012,13 @@ export const useStudio = create<StudioState>((set) => ({
       }
     }),
   clearAgentContext: (filters) =>
-    set((s) => ({
+    set({
       agentAttachments: [],
       agentSelection: [],
       agentRefs: [],
       filtersLeftOut: new Set(filters),
-      mapViewOff: s.mapViewOff || carriesNothing(s),
       agentPicking: false,
-    })),
+    }),
   edit: (editing) => set({ editing }),
   detachFromAgent: (pipelineId) =>
     set((s) => ({

@@ -12,7 +12,7 @@ from src.answer.schemas import Finding, Ref
 from src.flows import cite_flow
 from src.flows.cite_flow import CITE_LINES
 from src.flows.cite_input import default_window
-from src.flows.cite_result import CiteResult
+from src.flows.cite_result import CiteJournalQuery, CiteResult
 from src.worked_out.context import Editions
 from tests.support import scripted, studio_message
 from tests.unit.test_cite import Chat, offered, request
@@ -173,6 +173,20 @@ def test_the_counts_and_every_page_listed_reach_the_card_in_order():
         (
             searched(4, *[lead(n, "Its name", opened=n == 0) for n in range(4)]),
             (
+                "4 pages listed from our journals mention its name or towns for 1929 to 1931. "
+                "1 of them was opened, and it did not give the owner or the diameter."
+            ),
+        ),
+        (
+            searched(4, *[lead(n, "Its name", opened=n < 3) for n in range(4)]),
+            (
+                "4 pages listed from our journals mention its name or towns for 1929 to 1931. "
+                "3 of them were opened, and none gave the owner or the diameter."
+            ),
+        ),
+        (
+            searched(4, *[lead(n, "Its name", opened=True) for n in range(4)]),
+            (
                 "4 pages listed from our journals mention its name or towns for 1929 to 1931, "
                 "but none gave the owner or the diameter."
             ),
@@ -192,11 +206,63 @@ def test_the_counts_and_every_page_listed_reach_the_card_in_order():
             ),
         ),
     ],
-    ids=["no page", "pages without the fact", "one page", "none opened"],
+    ids=["no page", "one of four opened", "some opened", "all opened", "one page", "none opened"],
 )
 def test_nothing_found_says_why(result, line):
     [step] = cite_flow.search_steps(result, SECTION, ["owner", "diameter"], found=False)
     assert step.text == line and step.journals.listed == len(step.journals.pages)
+
+
+def asked(by, step, years, passages):
+    return {
+        "by": by,
+        "step": step,
+        "together": [["Sampleton"]],
+        "years": years,
+        "passages": passages,
+        "pages": passages,
+    }
+
+
+@pytest.mark.parametrize(
+    ("queries", "said"),
+    [
+        (
+            [asked("code", "two_towns", (1929, 1931), 2)],
+            "mentions its name or towns for 1929 to 1931",
+        ),
+        (
+            [
+                asked("code", "two_towns", (1929, 1931), 0),
+                asked("code", "wider_years", (1924, 1936), 1),
+            ],
+            "mentions its name or towns for 1924 to 1936",
+        ),
+        (
+            [
+                asked("code", "two_towns", (1929, 1931), 1),
+                asked("model", None, (1929, 1936), 1),
+            ],
+            "mentions what the Agent asked about for 1929 to 1936",
+        ),
+    ],
+)
+def test_pages_are_said_for_the_years_and_words_that_found_them(queries, said):
+    result = searched(1, lead(1, "Its words", opened=True))
+    step = result.searched[0].model_copy(
+        update={"asked": [CiteJournalQuery.model_validate(q) for q in queries]}
+    )
+    result = result.model_copy(update={"searched": [step]})
+    [line] = cite_flow.search_steps(result, SECTION, ["owner"], found=False)
+    assert said in line.text
+
+
+def test_years_the_journals_do_not_cover_are_not_said_to_be_unsearched():
+    result = searched(0)
+    step = result.searched[0].model_copy(update={"empty": "years"})
+    result = result.model_copy(update={"searched": [step]})
+    [line] = cite_flow.search_steps(result, SECTION, ["owner"], found=False)
+    assert line.text == "Our journals hold nothing about a line for 1929 to 1931."
 
 
 def test_what_matched_shows_while_it_runs_and_gives_way_to_the_report(world):
@@ -213,7 +279,10 @@ def test_what_matched_shows_while_it_runs_and_gives_way_to_the_report(world):
             stream_mode="values",
         )
     ]
-    assert [{"passages": 12, "listed": 2, "opened": None, "pages": []}] in seen
+    running = next(journals for journals in seen if journals)
+    assert [(j["passages"], j["listed"], j["opened"], j["pages"]) for j in running] == [
+        (12, 2, None, [])
+    ]
     # The running counts give way to the final ones: never both.
     assert max(map(len, seen)) == 1
     [done] = seen[-1]
@@ -227,7 +296,15 @@ def test_a_search_with_no_page_listed_ends_with_empty_counts(world):
     _, missing, step = out["answer"]["statements"]
     assert missing["text"].startswith("Searched, not found: the owner of")
     assert step["text"].startswith("No page in our journals mentions its name or towns")
-    assert step["journals"] == {"passages": 0, "listed": 0, "opened": 0, "pages": []}
+    assert step["journals"] == {
+        "passages": 0,
+        "listed": 0,
+        "strength": None,
+        "empty": None,
+        "queries": [],
+        "opened": 0,
+        "pages": [],
+    }
 
 
 @pytest.mark.parametrize(

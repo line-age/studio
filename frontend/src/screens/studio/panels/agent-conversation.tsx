@@ -42,11 +42,11 @@ import {
 import { stopChat } from "@/data/agent/chats"
 import { useChats } from "@/data/agent/use-chats"
 import { networkKey, wordsOf } from "@/data/network-words"
-import type { Question } from "@/data/question"
+import type { Question, SearchChange } from "@/data/question"
 import { useSession } from "@/data/session-context"
 import type { Section } from "@/data/schema"
 
-import { useReportAgentActivity } from "../agent-activity"
+import { escapesUsed, useReportAgentActivity } from "../agent-activity"
 import { useRevealSection, useStudioData } from "../studio-data"
 import { useStudio } from "../studio-store"
 import { AgentSources } from "./agent-sources"
@@ -61,6 +61,7 @@ import {
   AgentCards,
   CardQuestion,
   drawnStatements,
+  changeOf,
   isPress,
   outcomesIn,
   searchesIn,
@@ -78,11 +79,16 @@ import {
 import { AgentSteps } from "./agent-steps"
 import { StepEnd } from "../widgets/step-end"
 import { useChatScroll } from "./use-chat-scroll"
+import { useAcceptQueue, type Accepting } from "./use-accept-queue"
 import { forgetOutcomes, useOutcomeQueue } from "./use-outcome-queue"
 import { EmptyChat } from "./empty-chat"
 import { STATEMENT_KINDS } from "./statement-kinds"
 import { StudioWaitingRows } from "./studio-waiting-rows"
 import { Waits } from "./waits"
+
+/** Where Esc has its own work: it leaves a field, or closes a menu or a dialog. */
+const OWN_ESCAPE =
+  "input, textarea, select, [contenteditable], [role=dialog], [role=alertdialog], [role=menu], [role=listbox]"
 
 /*
  * The conversation with the Agent service, on store's data. Every answer shown
@@ -528,7 +534,7 @@ function Conversation({
   useReportAgentActivity(
     agent.searching ? "searching" : agent.working ? "thinking" : "idle"
   )
-  const { network, sectionById, reload } = useStudioData()
+  const { network, sectionById, reload, change } = useStudioData()
   const [confirmClear, setConfirmClear] = useState(false)
   // A hint, not a warning: the Agent reads no earlier turn, so a long chat does
   // not make answers worse; it buries the current turn and loads slower.
@@ -600,15 +606,32 @@ function Conversation({
       setArrived(last?.id ?? null)
     }
   }, [agent.working, last?.id])
-  const report = useOutcomeQueue(agent, networkKey(network), saved?.threadId)
+  const [toAccept, setToAccept] = useState<readonly Accepting[]>([])
+  const report = useOutcomeQueue(
+    agent,
+    networkKey(network),
+    saved?.threadId,
+    toAccept.length > 0
+  )
+  const accepting = useAcceptQueue({
+    agent,
+    network: networkKey(network),
+    isPipeline: (id) => network.pipelines.some((p) => p.id === id),
+    change,
+    report,
+    queue: toAccept,
+    setQueue: setToAccept,
+  })
   const cards: AgentCardsValue = {
+    accept: accepting.accept,
+    accepting: accepting.stateOf,
     outcome: (id) => outcomesIn(agent.turns).get(id),
     search: (id) =>
       searchesIn(agent.turns, agent.working, agent.liveSteps).get(id),
     report: async (id, state, detail) => report(id, state, detail),
     start: agent.busy
       ? null
-      : (id: string) =>
+      : (id: string, change?: SearchChange) =>
           new Promise<boolean>((resolve) => {
             let refused = false
             void Promise.resolve(
@@ -617,7 +640,11 @@ function Conversation({
                   words: "Search",
                   about: [],
                   network: networkKey(network),
-                  action: { kind: "search", offer: id },
+                  action: {
+                    kind: "search",
+                    offer: id,
+                    ...(change ? { change } : {}),
+                  },
                 },
                 () => {
                   refused = true
@@ -628,6 +655,7 @@ function Conversation({
               if (!refused) resolve(true)
             })
           }),
+    changed: (id) => changeOf(agent.turns, id),
     stop,
     ask: agent.busy ? null : (question: Question) => void agent.ask(question),
     draft: (words: string) => askAgent([], { words }),
@@ -638,6 +666,24 @@ function Conversation({
         []
       ).some((statement) => statement.view?.id === viewId),
   }
+  const stopFromPage = useEffectEvent(stop)
+  const chatRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!agent.working) return
+    const onKey = (event: KeyboardEvent) => {
+      const { target } = event
+      if (event.key !== "Escape" || !(target instanceof Element)) return
+      if (chatRef.current?.contains(target) || target.closest(OWN_ESCAPE))
+        return
+      // Heard first, as a tooltip keeps Esc to itself; acted on last, once the
+      // map has said whether it closed something with it.
+      setTimeout(() => {
+        if (!escapesUsed.has(event)) stopFromPage()
+      })
+    }
+    window.addEventListener("keydown", onKey, true)
+    return () => window.removeEventListener("keydown", onKey, true)
+  }, [agent.working])
   // A card acts on the network it was asked about. While another is on screen
   // it is only read: nothing is searched, proposed, saved or asked again.
   const elsewhere = (turn: AgentTurn) => {
@@ -646,6 +692,7 @@ function Conversation({
   }
   const onlyRead: AgentCardsValue = {
     ...cards,
+    accept: null,
     report: null,
     start: null,
     ask: null,
@@ -655,10 +702,17 @@ function Conversation({
   const empty = agent.turns.length === 0 && !agent.working
   return (
     <div
+      ref={chatRef}
       className="flex min-h-0 flex-1 flex-col"
       // Esc with focus in the Agent stops what it is doing (WorkingLine).
       onKeyDown={(event) => {
         if (event.key !== "Escape" || !agent.working) return
+        // A menu of a card is drawn outside the chat; Esc there closes the menu.
+        if (
+          event.target instanceof Node &&
+          !event.currentTarget.contains(event.target)
+        )
+          return
         event.preventDefault()
         stop()
       }}

@@ -258,6 +258,8 @@ export function StudioMap({ token }: { token: string }) {
         return true
       },
       measure.clear,
+    ],
+    escLast: [
       () => {
         if (!barShown) return false
         dismissAgentBar()

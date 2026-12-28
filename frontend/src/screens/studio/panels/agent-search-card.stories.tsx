@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { expect, fn } from "storybook/test"
 
-import { PAGES } from "@/test/citation-examples"
+import { PAGES, foundOn } from "@/test/citation-examples"
 import { inStudio, type CardStoryArgs } from "@/test/studio-story"
 
 import { AgentSearchCard } from "./agent-search-card"
@@ -24,6 +24,8 @@ const meta = {
       id: "search-1",
       section_id: "s-1",
       attributes: ["owner"],
+      searchable: ["owner", "diameter", "status", "operator", "name"],
+      name: "Alder to Birch line",
       years: [1931, 1932],
       places: ["Alder", "Birch"],
       from_line: true,
@@ -44,19 +46,20 @@ const meta = {
 export default meta
 type Story = StoryObj<Args>
 
-/** Ready: nothing runs until Search; Change towns puts words in the box. */
+/** Ready: facts, years and towns are chips to change; nothing runs until Search. */
 export const Ready: Story = {
   play: async ({ canvas, userEvent, args, step }) => {
-    await step("Change towns spends nothing", async () => {
+    await step("Taking a town off spends nothing", async () => {
       await userEvent.click(
-        canvas.getByRole("button", { name: "Change towns" })
+        canvas.getByRole("button", { name: "Remove Birch" })
       )
-      await expect(args.onDraft).toHaveBeenCalledWith("Search by Alder, Birch")
       await expect(args.onStart).not.toHaveBeenCalled()
     })
     await step("Search starts it", async () => {
       await userEvent.click(canvas.getByRole("button", { name: "Search" }))
-      await expect(args.onStart).toHaveBeenCalledWith("search-1")
+      await expect(args.onStart).toHaveBeenCalledWith("search-1", {
+        places: ["Alder"],
+      })
     })
   },
 }
@@ -142,16 +145,14 @@ export const Searching: Story = {
   },
 }
 
-const found = { kind: "finding" as const, text: "Found", refs: [] }
-
-/** Done: how much matched, and the pages listed; what was found follows it. */
+/** Done: what was found, each to accept, then how much matched and the pages listed. */
 export const Done: Story = {
   args: {
     run: {
       state: "done",
       statements: [
-        found,
-        found,
+        foundOn(),
+        foundOn({ handle: "F2", attribute: "diameter", value: "16-inch" }),
         {
           kind: "search_step",
           text: "Searched our journals: 81 passages, 2 pages listed, 1 opened.",
@@ -162,7 +163,9 @@ export const Done: Story = {
     },
   },
   play: async ({ canvas, userEvent }) => {
-    await expect(canvas.getByText("2 passages found, below.")).toBeVisible()
+    await expect(
+      canvas.getByRole("checkbox", { name: "Diameter: 16-inch" })
+    ).toBeVisible()
     await userEvent.click(
       canvas.getByRole("button", { name: "Show the 2 pages" })
     )

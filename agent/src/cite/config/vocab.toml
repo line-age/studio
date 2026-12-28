@@ -1,6 +1,24 @@
 # Search and verification vocabulary (versioned with the code).
 # Era vocabulary matters: 1930s OGJ writes "pipe line", rarely "pipeline".
 
+line_words = [
+    "pipe line",
+    "pipeline",
+    "gas line",
+    "inch line",
+    "trunk line",
+    "main line",
+    "transmission line",
+]
+
+# What a page writes beside a fact: finds the pages that speak of it, proves nothing.
+[fact_words]
+Ownership = ["owned by", "company", "corporation", "built by", "purchased", "subsidiary"]
+Size = ["inch", "in. pipe", "in. line", "diameter"]
+YearConstructed = [
+    "laid", "laying", "completed", "construction", "under way", "in service",
+    "placed in operation", "contract",
+]
 
 [line_types."crude oil"]
 aliases = ["crude oil", "crude", "oil"]

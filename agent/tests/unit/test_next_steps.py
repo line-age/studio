@@ -63,12 +63,20 @@ def test_with_no_town_along_the_line_the_card_waits_for_one(world, monkeypatch):
     assert chat.cite.inputs == []
 
 
-def test_a_fact_cite_does_not_look_for_is_set_by_hand_and_not_kept(world):
+def test_an_unknown_operator_offers_the_search(world):
     s01 = world["codes"]["s01"]
     chat = Chat(world, unknown(s01, "operator"))
     out = chat.ask("Who operated it?", [s01], press=False)
     [way] = out["answer"]["statements"][0]["way"]
-    assert (way["kind"], way["label"]) == ("set", "Set the operator")
+    assert (way["kind"], way["label"]) == ("search", "Search our sources for the operator")
+
+
+def test_a_fact_cite_does_not_look_for_is_set_by_hand_and_not_kept(world):
+    s01 = world["codes"]["s01"]
+    chat = Chat(world, unknown(s01, "commodity"))
+    out = chat.ask("What did it carry?", [s01], press=False)
+    [way] = out["answer"]["statements"][0]["way"]
+    assert (way["kind"], way["label"]) == ("set", "Set the commodity")
     # Studio's own: the Agent keeps nothing to answer it with.
     assert way["id"] not in (out.get("cite") or {}).get("ways", {})
 
@@ -334,6 +342,8 @@ def test_search_pressed_on_an_unknown_fact_in_details_brings_the_search_card(wor
 def test_search_pressed_on_a_fact_cite_does_not_look_for_says_so(world):
     s01 = world["codes"]["s01"]
     chat = Chat(world)
-    action = {"kind": "way", "section_id": s01, "attribute": "operator"}
-    [line] = chat.ask("Search for the operator", action=action, press=False)["answer"]["statements"]
-    assert line["text"] == CITE_LINES["not_implemented"].format(what="operator")
+    action = {"kind": "way", "section_id": s01, "attribute": "commodity"}
+    [line] = chat.ask("Search for the commodity", action=action, press=False)["answer"][
+        "statements"
+    ]
+    assert line["text"].startswith("I cannot look for the commodity yet.")
