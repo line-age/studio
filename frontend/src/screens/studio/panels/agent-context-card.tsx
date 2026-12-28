@@ -12,7 +12,7 @@ import { useStudioData } from "../studio-data"
 import { useStudio } from "../studio-store"
 import { factLabelIn } from "../table/filter-facts"
 import { useLengthUnit } from "../units/length-unit-store"
-import { useMapViewChip, useNameMapView } from "../use-map-view"
+import { useNameMapView } from "../use-map-view"
 import { useWords } from "../words-context"
 import { REFERENCE_ICON, useReferences } from "./agent-references"
 
@@ -22,11 +22,15 @@ const listed = (names: readonly string[], most: number) =>
     ...(names.length > most ? [`and ${names.length - most} more`] : []),
   ].join(", ")
 
-export function AgentContextCard({ tagged = false }: { tagged?: boolean }) {
+/**
+ * What goes with the next question: there while something is selected, attached
+ * or handed over, and gone once it is sent. The map view and the filters go
+ * along as background and never bring the card by themselves.
+ */
+export function AgentContextCard() {
   useNameMapView()
   const picking = useStudio((s) => s.agentPicking)
   const setPicking = useStudio((s) => s.setAgentPicking)
-  const leaveOutMapView = useStudio((s) => s.leaveOutMapView)
   const leaveOutFilter = useStudio((s) => s.leaveOutFilter)
   const detach = useStudio((s) => s.detachFromAgent)
   const detachRef = useStudio((s) => s.detachRef)
@@ -37,9 +41,11 @@ export function AgentContextCard({ tagged = false }: { tagged?: boolean }) {
   const attached = useStudio((s) => s.agentAttachments)
   const refs = useStudio((s) => s.agentRefs)
   const byHand = useReferences(useBesideTheSelection(attached), refs)
-  const mapView = useMapViewChip()
   const filters = useFiltersOnScreen().filter((f) => !leftOut.has(f.key))
 
+  const given =
+    selection !== null || byHand.attached.length + byHand.handed.length > 0
+  if (!given && !picking) return null
   const rows: (ContextRow & { takeOff: () => void })[] = [
     ...(selection
       ? [{ ...selection, takeOff: () => attachSelection([]) }]
@@ -62,17 +68,6 @@ export function AgentContextCard({ tagged = false }: { tagged?: boolean }) {
       title: r.title,
       takeOff: () => detachRef(r.key),
     })),
-    ...(mapView && !tagged
-      ? [
-          {
-            id: "view",
-            icon: "pin" as const,
-            label: "Map view",
-            ...mapView,
-            takeOff: leaveOutMapView,
-          },
-        ]
-      : []),
     ...filters.map((filter) => ({
       id: `filter:${filter.key}`,
       icon: "filter" as const,
@@ -82,7 +77,6 @@ export function AgentContextCard({ tagged = false }: { tagged?: boolean }) {
       takeOff: () => leaveOutFilter(filter.key),
     })),
   ]
-  if (rows.length === 0 && !picking) return null
   return (
     <ContextCard
       rows={rows}

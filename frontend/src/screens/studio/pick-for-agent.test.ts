@@ -80,18 +80,11 @@ describe("picking for the question", () => {
     ).toEqual(["s-1", "s-2", "s-9"])
   })
 
-  it("clears the map view off when nothing else is on the question", () => {
-    useStudio.getState().setAgentPicking(true)
-    useStudio.getState().clearAgentContext([])
-    expect(useStudio.getState().mapViewOff).toBe(true)
-  })
-
-  it("clears what is attached, leaves the map view to come back, and ends picking", () => {
+  it("clears what is attached, and ends picking", () => {
     useStudio.getState().setAgentPicking(true)
     useStudio.getState().pickForAgent("s-1", P1)
     useStudio.getState().clearAgentContext([])
     expect(on()).toEqual([])
-    expect(useStudio.getState().mapViewOff).toBe(false)
     expect(useStudio.getState().agentPicking).toBe(false)
   })
 })

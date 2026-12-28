@@ -130,6 +130,13 @@ _UNITS_WRITTEN = (
 )
 
 
+UNIT_WORDS = {
+    "in": ["inch", "inches", "in."],
+    "mm": ["mm.", "millimeter", "millimeters", "millimetre", "millimetres"],
+    "kV": ["kv.", "kilovolt", "kilovolts"],
+}
+
+
 def units_as_stored(text: str) -> str:
     for unit, written in _UNITS_WRITTEN:
         text = re.sub(rf"(?<=\d)(?: |-| - )?(?:{written})\b", f" {unit}", text, flags=re.IGNORECASE)
@@ -220,6 +227,21 @@ def _read_quantity(rule: Json, text: str) -> Json:
 
 # How each typed value type is read; the others are drawn or chosen, never typed.
 _READERS = {"text": _read_text, "quantity": _read_quantity}
+
+
+def found_value(record: Json) -> Json:
+    """A finding's value as store holds it, by the attribute's kind of value."""
+    normalized = record["normalized"]
+    kind = RULES[record["store_key"]]["value_type"]
+    if kind == "quantity":
+        # cite's own size rule gives inches; any other number comes with its unit, if any.
+        inches = normalized.get("inches")
+        if inches is not None:
+            return {"value_num": float(inches), "value_unit": "in"}
+        return {"value_num": float(normalized["number"]), "value_unit": normalized.get("unit")}
+    if kind == "enum":
+        return {"value_text": normalized["choice"]}
+    return {"value_text": record["finding"]["value"]}
 
 
 def read_typed(key: str, text: str) -> Json:

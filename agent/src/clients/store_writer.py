@@ -17,6 +17,7 @@ from pydantic import TypeAdapter, ValidationError
 
 from src.clients import value_rules
 from src.clients.store_client import StoreError, check_store_url
+from src.clients.value_rules import found_value
 from src.json_types import Json
 
 _BODY: TypeAdapter[Json] = TypeAdapter(Json)
@@ -114,15 +115,8 @@ def bundle(record: Json, feature: str | None = None) -> Json:
         "citations": [{"citation": "page", "role": "states"}],
     }
     key = record["store_key"]
-    if key == "owner":
-        claim |= {"attribute": "owner", "value_text": f["value"], "start_latest": f["date"]}
-    elif key == "diameter":
-        claim |= {
-            "attribute": "diameter",
-            "value_num": float(record["normalized"]["inches"]),
-            "value_unit": "in",
-            "start_latest": f["date"],
-        }
+    if key != "status":
+        claim |= {"attribute": key, **found_value(record), "start_latest": f["date"]}
     else:
         year = int(record["normalized"]["year"])
         status = STATUS_OF_SENSE[record["date_sense"]]

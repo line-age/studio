@@ -282,6 +282,8 @@ export function StudioMap({ token }: { token: string }) {
       },
       measure.clear,
       geometryEdit.cancel,
+    ],
+    escLast: [
       () => {
         if (!barShown) return false
         dismissAgentBar()

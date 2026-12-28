@@ -9,7 +9,6 @@ import {
   readLengthUnit,
   wholeLength,
 } from "@/data/length-unit"
-import { mapViewWords } from "@/data/map-view"
 import { GAS_WORDS } from "@/data/network-words"
 import type { Session } from "@/data/session"
 import { SessionContext } from "@/data/session-context"
@@ -61,13 +60,7 @@ describe("a length in words", () => {
     expect(wholeLength(3218.688, "mi")).toBe("2,000 mi")
   })
 
-  it("says the map's width and a measured line in miles", () => {
-    expect(mapViewWords("Tulsa", [-97, 36, -95, 37], "mi").note).toBe(
-      "about 111 mi across"
-    )
-    expect(mapViewWords("Tulsa", [-97, 36, -95, 37]).note).toBe(
-      "about 179 km across"
-    )
+  it("says a measured line in miles", () => {
     const line = addPoint(addPoint(startMeasure(), [0, 10]), [1, 10])
     expect(measureWords(line, null, "mi")).toBe("68 mi")
     expect(measureWords(line, null)).toBe("110 km")

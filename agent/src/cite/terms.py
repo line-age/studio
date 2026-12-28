@@ -16,7 +16,7 @@ class InvalidSection(Exception):
 def load_section(raw: object, vocab: Vocab) -> Section:
     """Validate and normalize one section."""
     if isinstance(raw, Section):
-        raw = raw.model_dump()
+        raw = {**raw.model_dump(), "facts": [f.model_dump() for f in raw.facts]}
     try:
         section = Section.model_validate(raw)
     except ValidationError as e:
@@ -38,7 +38,9 @@ def load_section(raw: object, vocab: Vocab) -> Section:
     ruled_out: list[RuledOut] = []
     for n, r in enumerate(section.ruled_out):
         try:
-            value = normalize_value(ClaimIn(attribute=r.attribute, value=r.value), vocab)
+            value = normalize_value(
+                ClaimIn(attribute=r.attribute, value=r.value), vocab, section.facts
+            )
         except Rejected as e:
             raise InvalidSection(f"ruled_out.{n}: {e}") from None
         ruled_out.append(r.model_copy(update={"normalized": value}))
@@ -51,7 +53,10 @@ def load_section(raw: object, vocab: Vocab) -> Section:
             "places": places,
             "places_given": given,
             # Kept in the canonical order, so prompts and unknowns read the same way.
-            "attributes": [a for a in ATTRIBUTES if a in section.attributes],
+            "attributes": [
+                *(a for a in ATTRIBUTES if a in section.attributes),
+                *dict.fromkeys(a for a in section.attributes if a not in ATTRIBUTES),
+            ],
             "ruled_out": ruled_out,
             "name": name,
             "line_type": line_type,
@@ -78,9 +83,30 @@ def search_terms(section: Section, vocab: Vocab) -> SearchTerms:
         places={p: variants(p, vocab.place_rules) for p in section.places},
         states={code: vocab.states[code] for code in section.states},
         names=name_variants(section.name, vocab) if section.name else [],
+        line_words=line_words(section.line_type, vocab),
+        fact_words=fact_words(section, vocab),
         window=window,
         flags=[] if section.places else ["low_confidence_no_places"],
     )
+
+
+def fact_words(section: Section, vocab: Vocab) -> dict[str, list[str]]:
+    """The words a page writes beside each fact asked for; a fact with none is left out."""
+    facts = {f.key: f for f in section.facts}
+    words: dict[str, list[str]] = {}
+    for key in section.attributes:
+        fact = facts.get(key)
+        words[key] = (
+            [*fact.beside, *(f for forms in fact.units.values() for f in forms), *fact.choices]
+            if fact
+            else vocab.fact_words.get(key, [])
+        )
+    return {key: [w.replace("_", " ") for w in found] for key, found in words.items() if found}
+
+
+def line_words(line_type: str | None, vocab: Vocab) -> list[str]:
+    own = vocab.line_types[line_type]["words"] if line_type in vocab.line_types else []
+    return list(dict.fromkeys([*vocab.line_words, *(w for w in own if "line" in w.split())]))
 
 
 def variants(text: str, rules: dict[str, list[str]]) -> list[str]:

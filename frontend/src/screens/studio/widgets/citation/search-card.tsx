@@ -1,24 +1,25 @@
-import { useState } from "react"
+import { useState, type ReactNode } from "react"
 
 import { Icon } from "@/components/icons/icon"
 import { StatusWord } from "@/components/status-word"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import type { JournalPage } from "@/data/agent/answer"
+import type { JournalPage, JournalQuery } from "@/data/agent/answer"
 
 import { CardFrame, CardHeading, LINK } from "./card-frame"
 import { JournalPages } from "./journal-pages"
+import { JournalQueries } from "./journal-queries"
 
 /** Where a search looks: our journals, and nowhere else. */
 export type SearchPlace = {
-  /** Before it runs: "Paid". */
-  cost?: string
   /** Before it runs, what it will read; after, its counts. */
   note: string
   /** While it runs: its latest lines, the running one last. */
   lines?: string[]
   /** Once it ended: the pages it listed, best first. */
   pages?: readonly JournalPage[]
+  /** Once it ended: every question it put to our journals, in order. */
+  queries?: readonly JournalQuery[]
   /** While and after: how far it got, as the mark before its name. */
   state?: "done" | "running"
 }
@@ -43,12 +44,13 @@ function PlaceMark({ state }: { state: SearchPlace["state"] }) {
 export type Given = { label: string; values: string[]; note: string }
 
 type SearchState =
-  "request" | "searching" | "done" | "nothing" | "stopped" | "failed"
+  "request" | "searching" | "done" | "lead" | "nothing" | "stopped" | "failed"
 
 const TITLE: Record<SearchState, (fact: string) => string> = {
-  request: (f) => `Find a source: ${f}`,
+  request: (f) => (f ? `Find a source: ${f}` : "Find a source"),
   searching: (f) => `Finding a source: ${f}`,
   done: (f) => `Found a source: ${f}`,
+  lead: (f) => `Found a lead: ${f}`,
   nothing: (f) => `No source found: ${f}`,
   stopped: (f) => `Search stopped: ${f}`,
   failed: (f) => `Search failed: ${f}`,
@@ -65,13 +67,17 @@ const TITLE: Record<SearchState, (fact: string) => string> = {
 export function SearchCard({
   state,
   fact,
+  verb = "is",
   section,
   code,
   value,
+  terms,
   given,
   givenLine,
   place,
   status,
+  results,
+  actions,
   summary,
   note,
   ways,
@@ -82,30 +88,36 @@ export function SearchCard({
   onWay,
   searchDisabled = false,
   notNowDisabled = false,
-  blocked,
-  onChangeTowns,
   onSearchAgain,
 }: {
   state: SearchState
-  /** The fact looked for: "Owner". */
+  /** The fact looked for, "Owner", or how many: "3 facts"; "" for none left. */
   fact: string
+  /** "are" when several facts are looked for. */
+  verb?: "is" | "are"
   /** "Pell Creek to Orrin". */
   section: string
   /** "GS-0413". */
   code: string
   /** What store holds now; null is Unknown. */
   value: string | null
-  /** Before it runs, in full. */
+  /** Before it runs: the facts, years and towns, for the person to change. */
+  terms?: ReactNode
+  /** Before it runs: what else it is given, not the person's to change. */
   given: Given[]
   /** Once it runs, what was given in one line: "1947 to 1950 · 3 towns". */
   givenLine?: string
   place: SearchPlace
   /** The word on the right: "Waits for you", "Searching", "2 passages". */
   status: string
+  /** Done: what it found, a line per fact. */
+  results?: ReactNode
+  /** Done: the buttons for what it found, in place of Search again. */
+  actions?: ReactNode
   /** Done: the one line under our journals. */
   summary?: string
   /** The line at the foot. */
-  note: string
+  note?: string
   /** Nothing found, stopped, failed: the ways on, each a new request. */
   ways?: string[]
   /** While running: how many steps "Show all" opens. */
@@ -118,10 +130,6 @@ export function SearchCard({
   searchDisabled?: boolean
   /** Not now is off while the Agent is busy. */
   notNowDisabled?: boolean
-  /** Why Search is off, said under what is given. */
-  blocked?: string
-  /** Puts the towns in the message box for the person to change. */
-  onChangeTowns?: () => void
   /** Done: a new request for the same search, at the foot. */
   onSearchAgain?: () => void
 }) {
@@ -160,51 +168,57 @@ export function SearchCard({
           <Button size="sm" variant="outline" onClick={onStop}>
             Stop
           </Button>
-        ) : state === "done" && onSearchAgain ? (
+        ) : actions ? (
+          actions
+        ) : (state === "done" || state === "lead") && onSearchAgain ? (
           <Button size="sm" variant="outline" onClick={onSearchAgain}>
             Search again
           </Button>
         ) : null
       }
     >
-      <div className="flex flex-col">
-        <p className="type-label-strong text-strong-foreground">{section}</p>
-        <p className="flex items-baseline gap-1 type-micro text-muted-foreground">
-          {request ? (
-            <>
-              {code} · {fact} is{" "}
-              {value === null ? (
-                <StatusWord kind="unknown" className="type-micro" />
-              ) : (
-                <span className="text-foreground">{value}</span>
-              )}
-            </>
+      {request ? (
+        <div className="flex items-center gap-2 rounded-lg border border-border px-2 py-1.5">
+          <Icon name="section-card" className="size-4 text-muted-foreground" />
+          <div className="flex min-w-0 flex-1 flex-col">
+            <p className="truncate type-label-strong text-strong-foreground">
+              {section}
+            </p>
+            <p className="truncate type-micro text-muted-foreground">
+              {code} · {fact ? `${fact} ${verb}` : "nothing is looked for"}
+            </p>
+          </div>
+          {!fact ? null : value === null ? (
+            <StatusWord kind="unknown" className="type-label" />
           ) : (
-            givenLine
+            <span className="type-label text-foreground">{value}</span>
           )}
-        </p>
-      </div>
+        </div>
+      ) : (
+        <div className="flex flex-col">
+          <p className="type-label-strong text-strong-foreground">{section}</p>
+          <p className="type-micro text-muted-foreground">{givenLine}</p>
+        </div>
+      )}
+
+      {results}
 
       {request ? (
         <>
-          <div className="flex flex-col gap-2">
-            <CardHeading>Given</CardHeading>
+          {terms}
+          {given.length > 0 ? (
             <dl className="flex flex-col gap-2">
               {given.map((g) => (
-                <div key={g.label} className="flex gap-2">
+                <div
+                  key={`${g.label} ${g.values.join()}`}
+                  className="flex gap-2"
+                >
                   <dt className="w-16 shrink-0 type-label text-muted-foreground">
                     {g.label}
                   </dt>
-                  <dd className="flex min-w-0 flex-1 flex-col gap-0.5">
-                    <span className="flex flex-wrap gap-1">
-                      {g.values.map((v) => (
-                        <span
-                          key={v}
-                          className="rounded-sm bg-input px-1.5 py-0.5 type-label text-foreground"
-                        >
-                          {v}
-                        </span>
-                      ))}
+                  <dd className="flex min-w-0 flex-1 flex-col">
+                    <span className="type-label text-foreground">
+                      {g.values.join(", ")}
                     </span>
                     <span className="type-micro text-muted-foreground">
                       {g.note}
@@ -213,30 +227,12 @@ export function SearchCard({
                 </div>
               ))}
             </dl>
-            {blocked ? (
-              <p className="type-label text-muted-foreground">{blocked}</p>
-            ) : null}
-            {onChangeTowns ? (
-              <Button
-                size="sm"
-                variant="ghost"
-                className="self-start"
-                onClick={onChangeTowns}
-              >
-                Change towns
-              </Button>
-            ) : null}
-          </div>
+          ) : null}
           <div className="flex flex-col gap-2">
             <CardHeading>Where</CardHeading>
             <div className="flex flex-col">
-              <span className="flex items-center gap-2">
-                <span className="flex-1 type-label-strong text-strong-foreground">
-                  Our journals
-                </span>
-                {place.cost ? (
-                  <Badge variant="secondary">{place.cost}</Badge>
-                ) : null}
+              <span className="type-label-strong text-strong-foreground">
+                Our journals
               </span>
               <span className="type-micro text-muted-foreground">
                 {place.note}
@@ -286,6 +282,7 @@ export function SearchCard({
               </button>
             ) : null}
             {place.pages ? <JournalPages pages={place.pages} /> : null}
+            {place.queries ? <JournalQueries queries={place.queries} /> : null}
           </div>
         </div>
       )}

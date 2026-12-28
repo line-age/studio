@@ -1,6 +1,7 @@
 import type { Decorator } from "@storybook/react-vite"
 import { Suspense, useState } from "react"
 
+import type { SearchChange } from "@/data/question"
 import type { Network } from "@/data/schema"
 import {
   AgentCards,
@@ -15,7 +16,7 @@ import { testNetwork } from "./network"
 /** The spies a story of a chat card passes, and what the thread holds. */
 export interface CardStoryArgs {
   onReport: (id: string, state: string, detail?: string) => void
-  onStart: (id: string) => void
+  onStart: (id: string, change?: SearchChange) => void
   onStop: () => void
   onAsk: (words: string) => void
   onDraft: (words: string) => void
@@ -41,7 +42,9 @@ export function inStudio(network: () => Network = testNetwork): Decorator {
       report: a.busy
         ? null
         : async (id, state, detail) => a.onReport(id, state, detail),
-      start: a.busy ? null : (id) => a.onStart(id),
+      start: a.busy
+        ? null
+        : (id, change) => (change ? a.onStart(id, change) : a.onStart(id)),
       stop: () => a.onStop(),
       ask: a.busy ? null : (question) => a.onAsk(question.words),
       draft: (words) => a.onDraft(words),

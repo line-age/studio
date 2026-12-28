@@ -12,9 +12,9 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-# cite's attribute names, and the ones the Agent asks for (plan D1). LineType is never
-# asked for: store refuses `commodity`.
-CiteAttribute = Literal["YearConstructed", "Ownership", "Size", "LineType"]
+# cite's own attribute names, or store's key for any other. LineType is never asked for:
+# store refuses `commodity`.
+CiteAttribute = str
 DateSense = Literal["by", "laying", "completed", "in_operation"]
 
 
@@ -90,6 +90,30 @@ class CitePageLead(_Read):
     opened: bool = False
 
 
+JournalStep = Literal[
+    "name",
+    "name_and_town",
+    "two_towns",
+    "town_and_line",
+    "town_and_fact",
+    "wider_years",
+    "town_alone",
+]
+
+
+class CiteJournalQuery(_Read):
+    """One question put to our journals in a search: by code, strictest first, or by
+    the search's model."""
+
+    by: Literal["code", "model"]
+    step: JournalStep | None = None
+    together: list[list[str]]
+    without: list[str] = Field(default_factory=list)
+    years: tuple[int, int]
+    passages: int
+    pages: int
+
+
 class CiteSearchStep(_Read):
     """One step of a search, run or not. Corpus, our journals, comes first; the web step
     searches the listed sources only, and never runs in a search Studio starts."""
@@ -100,6 +124,9 @@ class CiteSearchStep(_Read):
     errors: list[str] = Field(default_factory=list)
     page_leads: list[CitePageLead] = Field(default_factory=list)  # corpus: best first
     passages: int | None = None  # corpus: how many matched
+    asked: list[CiteJournalQuery] = Field(default_factory=list)
+    strength: Literal["strong", "weak"] | None = None
+    empty: Literal["years", "towns"] | None = None
 
 
 class CiteNotRead(_Read):

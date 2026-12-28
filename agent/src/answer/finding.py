@@ -44,7 +44,7 @@ def finding_sentence(f: Finding, subject: str) -> str:
     if f.attribute == "built":
         said = f"{subject}, {f.date_words}"
     else:
-        said = f"{f.value} as the {f.attribute} of {subject}, {f.date_words}"
+        said = f"{f.value} as the {f.attribute.replace('_', ' ')} of {subject}, {f.date_words}"
     return one_full_stop(f"{lead}: {said}. {reference(f)}. Confidence {f.confidence:.2f}.")
 
 

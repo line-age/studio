@@ -80,7 +80,6 @@ const writtenNow = ({
   agentRefs,
   agentDraft,
   agentDraftTags,
-  mapViewOff,
   filtersLeftOut,
 }: QuestionBeingWritten): QuestionBeingWritten => ({
   agentAttachments,
@@ -88,7 +87,6 @@ const writtenNow = ({
   agentRefs,
   agentDraft,
   agentDraftTags,
-  mapViewOff,
   filtersLeftOut,
 })
 
@@ -384,7 +382,6 @@ export function AgentPanel() {
       })
     })
   }
-  const [tagged, setTagged] = useState(false)
   const typedRef = useRef<{
     message: string
     tags: readonly Tag<Mentioned>[]
@@ -419,13 +416,12 @@ export function AgentPanel() {
       {held === "down" && fromStore && !agent && (
         <DoneLine sentence="The Agent is not running. Your message waits here." />
       )}
-      <AgentContextCard tagged={tagged} />
+      <AgentContextCard />
       <ChatComposer
         placeholder={AGENT_PLACEHOLDER}
         lastAnswer={
           agent?.turns.findLast((turn) => turn.answer)?.answer?.statements
         }
-        onTagged={setTagged}
         onWritten={(message, tags) => {
           typedRef.current = { message, tags }
         }}
