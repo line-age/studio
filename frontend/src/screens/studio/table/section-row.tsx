@@ -1,6 +1,8 @@
 import { useState } from "react"
 
 import { toastFailed, toastKept } from "@/components/toast"
+import { Icon } from "@/components/icons/icon"
+import { IconButton } from "@/components/icon-button"
 import { Checkbox } from "@/components/ui/checkbox"
 import {
   Popover,
@@ -260,6 +262,21 @@ export function SectionRow({
           />
         </div>
       </Cell>
+      <td className="h-table-row border-r border-b border-border-subtle p-0">
+        <div className="flex h-[calc(var(--spacing-table-row)-1px)] items-center justify-center">
+          <IconButton
+            label={`Zoom to ${name}`}
+            className="size-6"
+            onClick={() =>
+              useStudio
+                .getState()
+                .requestFit(geometryBounds(section.geometry), true)
+            }
+          >
+            <Icon name="focus" className="size-4" />
+          </IconButton>
+        </div>
+      </td>
       {columns.map(cellOf)}
       <Filler />
     </tr>

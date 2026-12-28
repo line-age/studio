@@ -187,6 +187,19 @@ export function shownBy(citation: Citation): string | null {
   return date ? `Shown by ${words(date)}` : null
 }
 
+export function goneYear(
+  citations: readonly Pick<Citation, "role" | "asOf">[]
+): number | null {
+  const years = citations.flatMap((c) => {
+    const year = c.role === "map_omits" ? c.asOf?.match(/^\d{4}/)?.[0] : null
+    return year ? [Number(year)] : []
+  })
+  return years.length > 0 ? Math.min(...years) : null
+}
+
+export const goneWords = (year: number | null | undefined): string =>
+  year == null ? "Line traced as gone" : `Line gone by ${year}`
+
 /**
  * The ends or cuts proposed for a section that belong on one claim: an end on
  * Last seen, a cut on Geometry. Any other attribute has none.

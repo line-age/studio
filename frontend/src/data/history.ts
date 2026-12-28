@@ -366,7 +366,7 @@ function sectionRecord(
   }
   // A proposed link is not known yet: it waits in Details (R1).
   const links = (detail.links ?? [])
-    .filter((link) => link.status !== "proposed")
+    .filter((link) => link.status !== "proposed" && !link.gone)
     .map((link): TimelineItem => ({
       id: `${section.id}-link-${link.id}`,
       at: null,

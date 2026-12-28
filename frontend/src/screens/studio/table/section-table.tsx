@@ -39,6 +39,7 @@ import { FilterButton } from "./filter-button"
 import { groupChoices, groupIdOf, groupKeyOf } from "./group-keys"
 import { GroupMenu } from "./group-menu"
 import { COLUMN_MAX, COLUMN_MIN, HeadCell } from "./head-cell"
+import { leadWidth, spanOf } from "./lead-columns"
 import { keep, keptSizes } from "./kept"
 import { SearchField } from "./search-field"
 import { TableBar } from "./table-bar"
@@ -191,7 +192,7 @@ export function SectionTable({ onClose }: { onClose: () => void }) {
         ...c,
         width: table.getColumn(c.id)?.getSize() ?? c.width,
       })),
-    room - 32
+    room - leadWidth(true)
   )
   const rows = table.getRowModel().rows
   const listed = useMemo(() => rows.map((row) => row.original), [rows])
@@ -285,6 +286,7 @@ export function SectionTable({ onClose }: { onClose: () => void }) {
         <CloseTable onClose={onClose} />
       </TableBar>
       <TableFrame
+        zoom
         columns={visible}
         roomRef={roomOf}
         rowCount={rows.length > 0 ? bodyRows + 2 : undefined}
@@ -335,7 +337,7 @@ export function SectionTable({ onClose }: { onClose: () => void }) {
       >
         {rows.length === 0 ? (
           <NothingMatches
-            columns={visible.length + 2}
+            columns={spanOf(visible.length, true)}
             leftOut={total - shown.length}
             filters={filterCount}
             onClear={clearAll}

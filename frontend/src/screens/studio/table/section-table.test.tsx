@@ -69,6 +69,18 @@ describe("the table", { timeout: 30_000 }, () => {
     expect(useStudio.getState().pointedIds).toBeNull()
   })
 
+  it("zooms the map to a row's section from its first column, and selects nothing", async () => {
+    const { user, table } = await openTable()
+    expect(table.getByRole("columnheader", { name: "Zoom to" })).toBeVisible()
+    expect(useStudio.getState().fit).toBeNull()
+    await user.click(
+      table.getByRole("button", { name: "Zoom to Alder to Birch" })
+    )
+    expect(useStudio.getState().fit?.follow).toBe(true)
+    expect(useStudio.getState().selection.size).toBe(0)
+    expect(useStudio.getState().clicked).toBeNull()
+  })
+
   it("on a pipeline drops the Pipeline column and names the choice in a chip", async () => {
     const { user, table } = await openTable()
     await user.click(
@@ -192,7 +204,7 @@ describe("the table", { timeout: 30_000 }, () => {
       table
         .getAllByRole("row")
         .slice(1, -1)
-        .map((row: HTMLElement) => row.children[10]?.textContent ?? "")
+        .map((row: HTMLElement) => row.children[11]?.textContent ?? "")
     await user.click(table.getByRole("button", { name: "Last seen" }))
     await user.click(
       await screen.findByRole("menuitem", { name: "Sort A to Z" })
@@ -243,8 +255,9 @@ describe("the table", { timeout: 30_000 }, () => {
       .map((cell: HTMLElement) =>
         (cell.textContent ?? "").replace(/, show only .*$/, "")
       )
-    // Row number, Section, Code, Pipeline, Owner, Operator, Diameter, Status, Build date, First seen.
-    expect(cells.slice(0, 10)).toEqual([
+    // Row number, Zoom to, Section, Code, Pipeline, Owner, Operator, Diameter, Status, Build date, First seen.
+    expect(cells.slice(0, 11)).toEqual([
+      "",
       "",
       "5 sections",
       "",
@@ -256,7 +269,7 @@ describe("the table", { timeout: 30_000 }, () => {
       "3 Unknown",
       "1931 to 1937",
     ])
-    expect(cells[11]).toMatch(/^Sum: [\d,]+ km$/)
+    expect(cells[12]).toMatch(/^Sum: [\d,]+ km$/)
   })
 
   it("says a section is in no pipeline in the same words in the cell, the footer and the filter", async () => {

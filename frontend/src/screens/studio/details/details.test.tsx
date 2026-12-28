@@ -82,11 +82,8 @@ describe("what Details reads", () => {
         name: "Owner: Calder Valley Gas Co. from pipeline",
       })
     ).toBeVisible()
-    expect(
-      within(panel.getByRole("region", { name: "Worked out" })).getByText(
-        "Length"
-      )
-    ).toBeVisible()
+    expect(panel.queryByRole("region", { name: "Worked out" })).toBeNull()
+    expect(panel.queryByText("Length")).toBeNull()
   })
 
   it("shows All sections and then Unplaced as a summary while nothing is clicked", async () => {
@@ -449,13 +446,6 @@ describe("editing in Details", () => {
     expect(field).toHaveAttribute("aria-invalid", "true")
     expect(field).toHaveAccessibleDescription("Must be more than 0.")
     expect(field).toHaveFocus()
-  })
-
-  it("does not edit Length: it is worked out", async () => {
-    await renderScreen()
-    act(() => useStudio.getState().selectSection("s-0140"))
-    const length = within(details()).getByText("Length").parentElement
-    expect(within(length ?? document.body).queryByRole("button")).toBeNull()
   })
 
   it("edits a pipeline's Owner in place, and its sections read the new one", async () => {
